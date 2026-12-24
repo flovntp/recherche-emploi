@@ -1,0 +1,23 @@
+{
+  "evenements": [
+    {
+      "id": "EV1",
+      "titre": "Salon de l'emploi numérique",
+      "typeEvenement": "Salon de recrutement",
+      "dateDebut": "2027-01-14T09:00:00+01:00",
+      "lieu": {"libelle": "Parc des expositions, Exempleville"},
+      "url": "https://exemple.test/salon"
+    },
+    {
+      "id": "EV2",
+      "titre": "Job dating data et IA",
+      "type": "Job-dating",
+      "date": "2027-02-04T14:00:00+01:00",
+      "lieu": "Espace Mairie, Exempleville"
+    },
+    {
+      "id": "EV3",
+      "titre": "Événement sans date"
+    }
+  ]
+}

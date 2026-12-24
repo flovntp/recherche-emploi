@@ -1,0 +1,15 @@
+{# État vide, chargement ou erreur (R3). Le contenu du bloc sert aux actions (bouton, formulaire). #}
+{% props type = 'vide', titre = null, message = null, icone = null %}
+{% if type == 'chargement' %}
+    <div {{ attributes.defaults({class: 'chargement', 'aria-busy': 'true', role: 'status'}) }}>
+        <span class="sr-only">{{ titre ?? 'Chargement en cours…' }}</span>
+        <div class="squelette"></div><div class="squelette"></div><div class="squelette"></div>
+    </div>
+{% else %}
+    <div {{ attributes.defaults({class: 'vide' ~ (type == 'erreur' ? ' erreur' : ''), role: type == 'erreur' ? 'alert' : null}) }}>
+        {{ ux_icon(icone ?? (type == 'erreur' ? 'lucide:triangle-alert' : 'lucide:inbox'), {'aria-hidden': 'true'}) }}
+        {% if titre %}<p><strong>{{ titre }}</strong></p>{% endif %}
+        {% if message %}<p class="doux">{{ message }}</p>{% endif %}
+        {% block content %}{% endblock %}
+    </div>
+{% endif %}

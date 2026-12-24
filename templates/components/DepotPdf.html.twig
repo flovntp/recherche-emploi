@@ -1,0 +1,12 @@
+{# Dépôt d'un CV en PDF (R10). Le champ s'appelle « cv », le jeton « _token » : contrat du contrôleur. #}
+{% props action, jeton, libelle = 'Analyser le CV', aide = 'PDF uniquement, 10 Mo au plus. Le traitement peut durer une à deux minutes.' %}
+<form {{ attributes.defaults({class: 'pile depot', method: 'post', action: action, enctype: 'multipart/form-data'}) }}>
+    <input type="hidden" name="_token" value="{{ jeton }}">
+    <label class="champ">Fichier PDF
+        <input type="file" name="cv" accept="application/pdf,.pdf" required aria-describedby="depot-aide">
+        <small id="depot-aide">{{ aide }}</small>
+    </label>
+    <button type="submit" class="bouton" data-turbo-submits-with="Analyse en cours…">
+        {{ ux_icon('lucide:file-up', {'aria-hidden': 'true'}) }}{{ libelle }}
+    </button>
+</form>

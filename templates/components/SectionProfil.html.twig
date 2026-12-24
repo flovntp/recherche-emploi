@@ -1,0 +1,7 @@
+{# Section du profil (identité, expériences, compétences…) : titre, texte d'aide facultatif, puis les champs du bloc. #}
+{% props titre, aide = null %}
+<section {{ attributes.defaults({class: 'carte pile'}) }}>
+    <h2>{{ titre }}</h2>
+    {% if aide %}<p class="doux petit">{{ aide }}</p>{% endif %}
+    {% block content %}{% endblock %}
+</section>

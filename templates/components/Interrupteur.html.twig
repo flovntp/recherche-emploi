@@ -1,0 +1,6 @@
+{# Interrupteur (case à cocher en rôle switch). Les attributs (name, id, data-action…) vont sur la case. #}
+{% props libelle, coche = false %}
+<label class="interrupteur">
+    <span>{{ libelle }}</span>
+    <input {{ attributes.defaults({type: 'checkbox', role: 'switch'}) }}{% if coche %} checked{% endif %}>
+</label>

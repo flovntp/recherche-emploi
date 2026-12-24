@@ -1,0 +1,9 @@
+{
+  "job-count": 4,
+  "jobs": [
+    {"id": 9001, "url": "https://remotive.com/remote-jobs/software-dev/developpeur-php-9001", "title": "Développeur PHP Senior", "company_name": "Exemplia", "category": "Software Development", "job_type": "full_time", "publication_date": "2026-12-23T10:00:00", "candidate_required_location": "Europe", "salary": "50k-60k EUR", "description": "<p>Rejoignez <b>Exemplia</b> en télétravail.</p>"},
+    {"id": 9002, "url": "https://remotive.com/remote-jobs/software-dev/consultant-symfony-9002", "title": "Consultant Symfony", "company_name": "Fictiva", "category": "Software Development", "job_type": "freelance", "publication_date": "2026-12-22T08:00:00", "candidate_required_location": "Worldwide", "salary": "", "description": "<p>Mission Symfony.</p>"},
+    {"id": 9003, "url": "javascript:alert(1)", "title": "Designer produit", "company_name": "Inventis", "category": "Design", "job_type": "part_time", "publication_date": "2026-12-21T08:00:00", "candidate_required_location": "USA", "salary": "", "description": "Design."},
+    {"id": 9004, "url": "https://remotive.com/remote-jobs/support/agent-9004", "title": "", "company_name": "Sansnom", "category": "Customer Support", "job_type": "contract", "publication_date": "2026-12-20T08:00:00", "candidate_required_location": "", "salary": "", "description": ""}
+  ]
+}

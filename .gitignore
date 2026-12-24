@@ -1,0 +1,41 @@
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> symfony/asset-mapper ###
+/public/assets/
+/assets/vendor/
+###< symfony/asset-mapper ###
+
+###> VNTP Emploi ###
+# Données utilisateur (base SQLite, CV PDF importés ou générés) : jamais dans le dépôt
+/var/data/
+/data/
+*.sqlite
+*.sqlite3
+*.db
+*.pdf
+!/tests/Fixtures/*.pdf
+# Secrets : .env ignoré ; .env.example et .env.test restent versionnés
+/.env
+/.env.*
+!/.env.example
+!/.env.test
+###< VNTP Emploi ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
+
+###> Horus ###
+# Espace de travail d'Horus (conversations, missions, journaux) : local, jamais dans le dépôt
+/.agentstudio/
+###< Horus ###

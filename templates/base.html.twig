@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="color-scheme" content="light dark">
+        <title>{% block title %}VNTP Emploi{% endblock %}</title>
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body>
+        <div class="principal">
+            <twig:BarreEcran :titre="titre_ecran ?? 'VNTP Emploi'" />
+            <main class="contenu">
+                <twig:MessagesFlash />
+                {% block body %}{% endblock %}
+            </main>
+        </div>
+        <twig:Navigation />
+    </body>
+</html>

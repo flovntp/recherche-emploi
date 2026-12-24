@@ -1,0 +1,14 @@
+{# Une ligne par fournisseur d'IA : nom, état du programme et bouton « Tester » (R21, résultat en message flash). #}
+{% props identifiant, nom, disponible = false %}
+<form {{ attributes.defaults({class: 'rangee entre', method: 'post', action: path('reglages_tester', {identifiant: identifiant})}) }}>
+    <input type="hidden" name="_token" value="{{ csrf_token('tester-' ~ identifiant) }}">
+    <span class="plein"><strong>{{ nom }}</strong></span>
+    {% if disponible %}
+        <twig:Badge couleur="vert">Programme trouvé</twig:Badge>
+    {% else %}
+        <twig:Badge couleur="rouge">Programme introuvable</twig:Badge>
+    {% endif %}
+    <button type="submit" class="bouton secondaire" data-turbo-submits-with="Test en cours…" aria-label="Tester {{ nom }}">
+        {{ ux_icon('lucide:plug-zap', {'aria-hidden': 'true'}) }}Tester
+    </button>
+</form>

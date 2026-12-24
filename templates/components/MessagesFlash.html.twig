@@ -1,0 +1,10 @@
+{# Messages flash (R24) : annoncés aux lecteurs d'écran, sans fenêtre bloquante. Types : succes, erreur, info, avertissement. #}
+{% set styles = {succes: 'ok', erreur: 'alerte', info: 'info', avertissement: ''} %}
+{% set icones = {succes: 'lucide:circle-check', erreur: 'lucide:circle-alert', info: 'lucide:info', avertissement: 'lucide:triangle-alert'} %}
+{% for type, messages in app.flashes %}
+    {% for message in messages %}
+        <p class="bandeau {{ styles[type] ?? '' }}" role="{{ type == 'erreur' ? 'alert' : 'status' }}">
+            {{ ux_icon(icones[type] ?? 'lucide:info', {'aria-hidden': 'true'}) }}<span>{{ message }}</span>
+        </p>
+    {% endfor %}
+{% endfor %}

@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Evenement;
+
+use App\Evenement\ActualisationEvenements;
+use App\Evenement\EvenementBrut;
+use App\Evenement\FranceTravailEvenements;
+use App\Evenement\ImporteurEvenements;
+use App\Evenement\TypeEvenement;
+use App\FranceTravail\GeocodeurCommune;
+use App\FranceTravail\JetonFranceTravail;
+use App\Recherche\Recherche;
+use App\Recherche\ZoneParDefaut;
+use App\Tests\Support\BaseDeDonneesTestCase;
+use App\Tests\Support\Montage;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+final class EvenementsTest extends BaseDeDonneesTestCase
+{
+    private const URL_JETON = 'https://auth.exemple.test/token';
+
+    /** @var list<string> */
+    private array $urls = [];
+
+    private function source(?string $identifiant = 'id-fictif'): FranceTravailEvenements
+    {
+        $client = new MockHttpClient(function (string $methode, string $url): MockResponse {
+            $this->urls[] = $url;
+            if (self::URL_JETON === $url) {
+                return new MockResponse('{"access_token":"jeton-fictif","expires_in":1499}');
+            }
+
+            return new MockResponse((string) file_get_contents(__DIR__.'/../Fixtures/france_travail/evenements.json'));
+        }, 'https://api.exemple.test');
+        $cache = new ArrayAdapter();
+        $jeton = new JetonFranceTravail($client, $cache, $identifiant, 'secret-fictif', self::URL_JETON);
+        $geo = new GeocodeurCommune(new MockHttpClient(new MockResponse('[{"code":"99999"}]'), 'https://geo.exemple.test'), $cache);
+
+        return new FranceTravailEvenements($client, $jeton, $geo, 'scope-evenements', '/partenaire/evenements/v1/evenements');
+    }
+
+    private function actualisation(FranceTravailEvenements $source, string $villeEnv = ''): ActualisationEvenements
+    {
+        return new ActualisationEvenements(
+            $source,
+            new ImporteurEvenements($this->em, $this->evenements()),
+            $this->recherches(),
+            new ZoneParDefaut(Montage::stockReglages(), $villeEnv, ''),
+        );
+    }
+
+    public function testMappeLesEvenements(): void
+    {
+        $evenements = $this->source()->chercher('Exempleville', 30);
+
+        self::assertCount(2, $evenements, 'l\'événement sans date est ignoré');
+        self::assertSame('EV1', $evenements[0]->idExterne);
+        self::assertSame(TypeEvenement::Salon, $evenements[0]->type);
+        self::assertSame('Parc des expositions, Exempleville', $evenements[0]->lieu);
+        self::assertSame('https://exemple.test/salon', $evenements[0]->url);
+        self::assertSame(TypeEvenement::JobDating, $evenements[1]->type);
+        self::assertSame('Espace Mairie, Exempleville', $evenements[1]->lieu);
+        self::assertNull($evenements[1]->url);
+        self::assertStringContainsString('commune=99999&distance=30', implode(' ', $this->urls));
+    }
+
+    public function testTypes(): void
+    {
+        self::assertSame(TypeEvenement::Forum, TypeEvenement::depuisLibelle('Forum emploi'));
+        self::assertSame(TypeEvenement::JobDating, TypeEvenement::depuisLibelle('JOB_DATING'));
+        self::assertSame(TypeEvenement::Reunion, TypeEvenement::depuisLibelle('Réunion d\'information'));
+        self::assertSame(TypeEvenement::Reunion, TypeEvenement::depuisLibelle(''));
+    }
+
+    public function testImportConserveLeSuivi(): void
+    {
+        $importeur = new ImporteurEvenements($this->em, $this->evenements());
+        $brut = new EvenementBrut('france_travail', 'EV1', 'Salon', TypeEvenement::Salon, new \DateTimeImmutable('2027-01-14 09:00'), 'Exempleville');
+
+        self::assertSame(1, $importeur->importer([$brut, $brut]));
+        $evenement = $this->evenements()->findAll()[0];
+        $evenement->setSuivi(true);
+        $this->em->flush();
+
+        $modifie = new EvenementBrut('france_travail', 'EV1', 'Salon (nouveau titre)', TypeEvenement::Salon, new \DateTimeImmutable('2027-01-15 09:00'), 'Exempleville');
+        self::assertSame(0, $importeur->importer([$modifie]));
+        self::assertCount(1, $this->evenements()->findAll());
+        self::assertSame('Salon (nouveau titre)', $evenement->getTitre());
+        self::assertTrue($evenement->isSuivi());
+    }
+
+    public function testListeAVenirFiltreParTypeEtSuivi(): void
+    {
+        $importeur = new ImporteurEvenements($this->em, $this->evenements());
+        $importeur->importer([
+            new EvenementBrut('france_travail', 'P', 'Passé', TypeEvenement::Salon, new \DateTimeImmutable('2026-12-01 09:00')),
+            new EvenementBrut('france_travail', 'S', 'Salon', TypeEvenement::Salon, new \DateTimeImmutable('2027-01-14 09:00')),
+            new EvenementBrut('france_travail', 'F', 'Forum', TypeEvenement::Forum, new \DateTimeImmutable('2027-01-10 09:00')),
+        ]);
+        $this->evenements()->trouverParExterne('france_travail', 'F')?->setSuivi(true);
+        $this->em->flush();
+        $maintenant = new \DateTimeImmutable('2026-12-24 10:00:00');
+
+        $titres = static fn (array $liste): array => array_map(static fn ($e): string => $e->getTitre(), $liste);
+        self::assertSame(['Forum', 'Salon'], $titres($this->evenements()->aVenir($maintenant, null, false)));
+        self::assertSame(['Salon'], $titres($this->evenements()->aVenir($maintenant, TypeEvenement::Salon, false)));
+        self::assertSame(['Forum'], $titres($this->evenements()->aVenir($maintenant, null, true)));
+        self::assertSame(1, $this->evenements()->compterSuivis($maintenant));
+    }
+
+    public function testActualisationSansIdentifiants(): void
+    {
+        $bilan = $this->actualisation($this->source(null))->actualiser();
+
+        self::assertSame([ActualisationEvenements::NON_CONFIGUREE], $bilan['erreurs']);
+        self::assertStringContainsString('source non configurée', ActualisationEvenements::NON_CONFIGUREE);
+        self::assertSame([], $this->urls, 'aucun appel réseau sans identifiants');
+    }
+
+    public function testActualisationUtiliseLaZoneDesRecherches(): void
+    {
+        $zone = new Recherche();
+        $zone->setIntitules(['PHP']);
+        $zone->setRemote(false);
+        $zone->setVille('Exempleville');
+        $zone->setRayonKm(30);
+        $doublon = clone $zone;
+        $remote = new Recherche();
+        $remote->setIntitules(['PHP']);
+        foreach ([$zone, $doublon, $remote] as $r) {
+            $this->em->persist($r);
+        }
+        $this->em->flush();
+
+        $actualisation = $this->actualisation($this->source());
+        self::assertSame([['Exempleville', 30]], $actualisation->zones());
+        $bilan = $actualisation->actualiser();
+
+        self::assertSame(2, $bilan['crees']);
+        self::assertSame([], $bilan['erreurs']);
+    }
+
+    public function testActualisationSansZone(): void
+    {
+        self::assertSame([ActualisationEvenements::AUCUNE_ZONE], $this->actualisation($this->source())->actualiser()['erreurs']);
+    }
+}

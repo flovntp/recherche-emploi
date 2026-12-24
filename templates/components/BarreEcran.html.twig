@@ -1,0 +1,6 @@
+{# Barre d'écran : titre de la page (le seul h1) et, au besoin, des actions à droite. #}
+{% props titre %}
+<header {{ attributes.defaults({class: 'barre'}) }}>
+    <h1 class="titre">{{ titre }}</h1>
+    {% block content %}{% endblock %}
+</header>

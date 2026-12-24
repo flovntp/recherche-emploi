@@ -1,0 +1,6 @@
+{# Carte de la charte. Titre facultatif (h2) ; niveau pour garder la hiérarchie des titres. #}
+{% props titre = null, niveau = 2 %}
+<section {{ attributes.defaults({class: 'carte pile'}) }}>
+    {% if titre %}<h{{ niveau }}>{{ titre }}</h{{ niveau }}>{% endif %}
+    {% block content %}{% endblock %}
+</section>

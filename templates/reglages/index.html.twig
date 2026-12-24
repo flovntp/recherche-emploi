@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% form_theme formulaire 'form/theme.html.twig' %}
+
+{% set titre_ecran = 'Réglages' %}
+
+{% block title %}Réglages · VNTP Emploi{% endblock %}
+
+{% block body %}
+    <twig:Carte titre="Fournisseur d'IA">
+        <p class="doux petit">
+            L'IA passe par la CLI officielle installée sur ce serveur. Les jetons et clés (<code>CLAUDE_CODE_OAUTH_TOKEN</code>,
+            <code>MISTRAL_API_KEY</code>) se règlent dans l'environnement, jamais ici. Enregistrez avant de tester.
+        </p>
+
+        {{ form_start(formulaire, {attr: {class: 'pile'}}) }}
+            {{ form_errors(formulaire) }}
+            {{ form_row(formulaire.fournisseur) }}
+            {% for identifiant, fournisseur in fournisseurs %}
+                <details class="carte depliant"{% if formulaire.vars.submitted %} open{% endif %}>
+                    <summary>{{ fournisseur.nom }}</summary>
+                    <div class="pile">
+                        {{ form_row(formulaire.parametres[identifiant].binaire) }}
+                        {{ form_row(formulaire.parametres[identifiant].delai) }}
+                    </div>
+                </details>
+            {% endfor %}
+            {{ form_rest(formulaire) }}
+            <button type="submit" class="bouton">Enregistrer</button>
+        {{ form_end(formulaire) }}
+    </twig:Carte>
+
+    <twig:Carte titre="Tester la connexion">
+        {% for identifiant, fournisseur in fournisseurs %}
+            <twig:FournisseurIaLigne :identifiant="identifiant" :nom="fournisseur.nom" :disponible="fournisseur.disponible" />
+        {% endfor %}
+        <p class="doux petit">Le test envoie une demande minimale et peut prendre quelques secondes. Le résultat s'affiche en haut de la page.</p>
+    </twig:Carte>
+{% endblock %}

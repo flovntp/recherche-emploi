@@ -1,0 +1,45 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # Note that the session will be started ONLY if you read or write from it.
+    session: true
+
+    http_client:
+        scoped_clients:
+            # Import d'un CV publié en ligne (page web ou PDF distant).
+            cv_en_ligne.client:
+                scope: 'https?://'
+                timeout: 15
+                max_duration: 30
+                max_redirects: 3
+
+            # Sources d'offres et d'événements (un client nommé par source).
+            adzuna.client:
+                base_uri: 'https://api.adzuna.com'
+                timeout: 20
+                max_duration: 40
+            france_travail.client:
+                base_uri: '%env(FRANCE_TRAVAIL_API_URL)%'
+                timeout: 20
+                max_duration: 40
+            remotive.client:
+                base_uri: 'https://remotive.com'
+                headers:
+                    User-Agent: 'VNTP Emploi (open source)'
+                    Accept: 'application/json'
+                timeout: 30
+                max_duration: 60
+            geo.client:
+                base_uri: 'https://geo.api.gouv.fr'
+                timeout: 10
+                max_duration: 20
+
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

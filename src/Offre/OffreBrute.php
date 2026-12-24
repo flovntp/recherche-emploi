@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Offre;
+
+/** Une offre telle que renvoyée par une source, avant fusion et enregistrement. */
+final readonly class OffreBrute
+{
+    public function __construct(
+        public string $source,
+        public string $idExterne,
+        public string $intitule,
+        public ?string $entreprise = null,
+        public ?string $lieu = null,
+        public bool $remote = false,
+        public ?string $contrat = null,
+        public ?\DateTimeImmutable $publieeLe = null,
+        public ?string $salaireTexte = null,
+        public ?int $salaireMin = null,
+        public ?int $salaireMax = null,
+        public ?string $url = null,
+        public ?string $description = null,
+        public ?\DateTimeImmutable $expireLe = null,
+    ) {
+    }
+}

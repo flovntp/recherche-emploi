@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+
+{% form_theme formulaire 'form/theme.html.twig' %}
+
+{% set titre_ecran = 'Profil' %}
+
+{% block title %}Profil · VNTP Emploi{% endblock %}
+
+{% block body %}
+    {# États (R10, R11) : vide (pas de CV), questions (l'IA demande des précisions), complet (profil éditable). #}
+    {% if question %}
+        <twig:QuestionIa :question="question" :restantes="restantes" />
+    {% elseif profil.cvFichier %}
+        <p><twig:Badge couleur="vert">Profil complet</twig:Badge></p>
+    {% else %}
+        <twig:Etat titre="Déposez votre CV pour commencer." message="L'IA en extrait votre profil, puis vous pose quelques questions. Vous pourrez tout corriger." icone="lucide:file-up" />
+    {% endif %}
+
+    {% if profil.cvFichier %}
+        <details class="carte depliant">
+            <summary>Remplacer le CV</summary>
+            <div class="pile">
+                <p class="doux">Un nouveau dépôt remplace l'extraction du profil.</p>
+                <twig:DepotPdf :action="path('profil_cv')" :jeton="csrf_token('profil-cv')" />
+            </div>
+        </details>
+    {% else %}
+        <twig:Carte titre="Votre CV">
+            <twig:DepotPdf :action="path('profil_cv')" :jeton="csrf_token('profil-cv')" />
+        </twig:Carte>
+    {% endif %}
+
+    <details class="carte depliant">
+        <summary>Importer un CV en ligne</summary>
+        <form method="post" action="{{ path('profil_cv_url') }}" class="pile">
+            <input type="hidden" name="_token" value="{{ csrf_token('profil-cv') }}">
+            <label class="champ">Adresse du CV
+                <input type="url" name="url" placeholder="https://…" required>
+            </label>
+            <button type="submit" class="bouton secondaire" data-turbo-submits-with="Import en cours…">Importer</button>
+        </form>
+    </details>
+
+    {{ form_start(formulaire, {attr: {class: 'pile'}}) }}
+        {{ form_errors(formulaire) }}
+        <twig:SectionProfil titre="Identité">
+            {% for champ in ['nomComplet', 'titre', 'email', 'telephone', 'ville', 'resume'] %}
+                {{ form_row(attribute(formulaire, champ)) }}
+            {% endfor %}
+        </twig:SectionProfil>
+
+        <twig:SectionProfil titre="Parcours" aide="Une entrée par ligne.">
+            {% for champ in ['competences', 'formations', 'langues', 'liens'] %}
+                {{ form_row(attribute(formulaire, champ)) }}
+            {% endfor %}
+        </twig:SectionProfil>
+
+        <twig:SectionProfil titre="Expériences">
+            <div class="pile" data-controller="collection"
+                 data-collection-prototype-value="{{ form_widget(formulaire.experiences.vars.prototype)|e('html_attr') }}"
+                 data-collection-index-value="{{ formulaire.experiences|length }}">
+                <div class="pile" data-collection-target="liste">
+                    {% for experience in formulaire.experiences %}
+                        <div class="experience">
+                            {{ form_widget(experience) }}
+                            <button type="button" class="bouton secondaire" data-action="collection#retirer">Retirer</button>
+                        </div>
+                    {% endfor %}
+                </div>
+                <button type="button" class="bouton secondaire" data-action="collection#ajouter">
+                    {{ ux_icon('lucide:plus', {'aria-hidden': 'true'}) }}Ajouter une expérience
+                </button>
+            </div>
+            {% do formulaire.experiences.setRendered %}
+        </twig:SectionProfil>
+
+        {{ form_rest(formulaire) }}
+        <button type="submit" class="bouton">Enregistrer le profil</button>
+    {{ form_end(formulaire) }}
+{% endblock %}

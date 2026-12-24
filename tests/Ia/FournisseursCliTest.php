@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Ia;
+
+use App\Ia\ErreurFournisseur;
+use App\Ia\ExtracteurJson;
+use App\Ia\Fournisseur\ClaudeCode;
+use App\Ia\Fournisseur\CodexCli;
+use App\Ia\Fournisseur\GeminiCli;
+use App\Ia\Fournisseur\MistralVibe;
+use App\Ia\LanceurProcessus;
+use App\Ia\ReglagesIa;
+use App\Ia\SortieCommande;
+use App\Ia\ValidateurSchema;
+use App\Tests\Support\LanceurFactice;
+use App\Tests\Support\Montage;
+use PHPUnit\Framework\TestCase;
+
+/** Les adaptateurs de CLI, testés avec un faux lanceur de processus (rien n'est exécuté). */
+final class FournisseursCliTest extends TestCase
+{
+    private const SCHEMA = ['type' => 'object', 'required' => ['ville'], 'properties' => ['ville' => ['type' => 'string']]];
+    private const REPONSE = '{"ville": "Exempleville"}';
+
+    public function testClaudeCodeUtiliseLeFormatJsonEtLeJeton(): void
+    {
+        $enveloppe = json_encode(['type' => 'result', 'is_error' => false, 'result' => "Voici :\n".self::REPONSE]);
+        $lanceur = LanceurFactice::sortie((string) $enveloppe);
+        $claude = new ClaudeCode($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'claude', 'jeton-fictif');
+
+        self::assertSame(['ville' => 'Exempleville'], $claude->demander('Où ?', self::SCHEMA));
+
+        $appel = $lanceur->appels[0];
+        self::assertSame(['claude', '-p', '--output-format', 'json'], $appel['commande']);
+        self::assertStringContainsString('Où ?', $appel['entree']);
+        self::assertStringContainsString('"ville"', $appel['entree'], 'le schéma attendu est joint au prompt');
+        self::assertSame(['CLAUDE_CODE_OAUTH_TOKEN' => 'jeton-fictif'], $appel['env']);
+    }
+
+    public function testClaudeCodeSignaleUnJetonRefuse(): void
+    {
+        $enveloppe = json_encode(['is_error' => true, 'result' => 'Invalid API key · Please run /login']);
+        $claude = new ClaudeCode(LanceurFactice::sortie((string) $enveloppe), $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'claude');
+
+        $this->expectException(ErreurFournisseur::class);
+        $this->expectExceptionMessage('Invalid API key');
+
+        $claude->demander('Où ?', self::SCHEMA);
+    }
+
+    public function testGeminiLitLaReponseDeLEnveloppe(): void
+    {
+        $lanceur = LanceurFactice::sortie((string) json_encode(['response' => self::REPONSE, 'stats' => []]));
+        $gemini = new GeminiCli($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'gemini');
+
+        self::assertSame(['ville' => 'Exempleville'], $gemini->demander('Où ?', self::SCHEMA));
+        self::assertSame('-p', $lanceur->appels[0]['commande'][1]);
+        self::assertStringContainsString('Où ?', $lanceur->appels[0]['entree']);
+    }
+
+    public function testVibeLitLeDernierMessageDeLAssistant(): void
+    {
+        $messages = [['role' => 'user', 'content' => 'x'], ['role' => 'assistant', 'content' => 'Voilà '.self::REPONSE]];
+        $lanceur = LanceurFactice::sortie((string) json_encode($messages));
+        $vibe = new MistralVibe($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'vibe', 'cle-fictive');
+
+        self::assertSame(['ville' => 'Exempleville'], $vibe->demander('Où ?', self::SCHEMA));
+
+        $appel = $lanceur->appels[0];
+        self::assertSame(['vibe', '-p'], array_slice($appel['commande'], 0, 2));
+        self::assertStringContainsString('Où ?', $appel['commande'][2]);
+        self::assertSame('', $appel['entree']);
+        self::assertSame(['MISTRAL_API_KEY' => 'cle-fictive'], $appel['env']);
+    }
+
+    public function testCodexLitLeFichierDeDerniereReponse(): void
+    {
+        $lanceur = new LanceurFactice(static function (array $commande): SortieCommande {
+            $fichier = $commande[array_search('--output-last-message', $commande, true) + 1];
+            file_put_contents($fichier, 'Réponse : '.self::REPONSE);
+
+            return new SortieCommande(0, 'bruit de la console', '');
+        });
+        $codex = new CodexCli($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'codex');
+
+        self::assertSame(['ville' => 'Exempleville'], $codex->demander('Où ?', self::SCHEMA));
+
+        $commande = $lanceur->appels[0]['commande'];
+        self::assertSame(['codex', 'exec'], array_slice($commande, 0, 2));
+        self::assertSame('-', end($commande), 'le prompt est lu sur l\'entrée standard');
+        self::assertFileDoesNotExist($commande[array_search('--output-last-message', $commande, true) + 1]);
+    }
+
+    public function testLeBinaireEtLeDelaiViennentDesReglages(): void
+    {
+        $lanceur = LanceurFactice::sortie((string) json_encode(['response' => self::REPONSE]));
+        $reglages = new ReglagesIa(Montage::stockReglages(null, ['gemini' => ['binaire' => '/opt/outils/gemini', 'delai' => 42]]));
+        $gemini = new GeminiCli($lanceur, $reglages, new ExtracteurJson(), new ValidateurSchema(), 'gemini');
+
+        $gemini->demander('Où ?', self::SCHEMA);
+
+        self::assertSame('/opt/outils/gemini', $lanceur->appels[0]['commande'][0]);
+        self::assertSame(42, $lanceur->appels[0]['delai']);
+    }
+
+    public function testErreurClairesQuandLaCliEchoue(): void
+    {
+        $gemini = $this->gemini(LanceurFactice::sortie('', 1, 'Please sign in with Google'));
+
+        $this->expectException(ErreurFournisseur::class);
+        $this->expectExceptionMessage('connexion ou jeton à vérifier');
+
+        $gemini->demander('Où ?', self::SCHEMA);
+    }
+
+    public function testReponseHorsSchemaRefusee(): void
+    {
+        $gemini = $this->gemini(LanceurFactice::sortie((string) json_encode(['response' => '{"pays": "X"}'])));
+
+        $this->expectException(ErreurFournisseur::class);
+        $this->expectExceptionMessage('« réponse.ville » est manquant');
+
+        $gemini->demander('Où ?', self::SCHEMA);
+    }
+
+    public function testTestDeConnexionReussi(): void
+    {
+        $gemini = $this->gemini(LanceurFactice::sortie((string) json_encode(['response' => '{"ok": true}'])));
+
+        self::assertTrue($gemini->disponible());
+        $resultat = $gemini->testerConnexion();
+        self::assertTrue($resultat->reussi);
+        self::assertStringContainsString('Gemini CLI', $resultat->message);
+    }
+
+    public function testTestDeConnexionSansProgrammeInstalle(): void
+    {
+        $gemini = $this->gemini(new LanceurFactice(static fn (): SortieCommande => new SortieCommande(0, '', ''), false));
+
+        self::assertFalse($gemini->disponible());
+        $resultat = $gemini->testerConnexion();
+        self::assertFalse($resultat->reussi);
+        self::assertStringContainsString('introuvable', $resultat->message);
+    }
+
+    private function gemini(LanceurProcessus $lanceur): GeminiCli
+    {
+        return new GeminiCli($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'gemini');
+    }
+
+    private function reglages(): ReglagesIa
+    {
+        return new ReglagesIa(Montage::stockReglages());
+    }
+}

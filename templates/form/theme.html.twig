@@ -1,0 +1,12 @@
+{# Thème des formulaires : chaque ligne devient un champ de la charte (.champ) : libellé, saisie, erreurs, aide.
+   On surcharge form_row_render (et non form_row) pour garder les aria-describedby / aria-invalid que form_row prépare. #}
+{% extends 'form_div_layout.html.twig' %}
+
+{% block form_row_render -%}
+    <div{% with {attr: row_attr|merge({class: ('champ ' ~ (row_attr.class|default('')))|trim})} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_errors(form) -}}
+        {{- form_help(form) -}}
+    </div>
+{%- endblock form_row_render %}

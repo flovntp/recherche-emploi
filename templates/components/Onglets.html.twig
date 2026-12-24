@@ -1,0 +1,7 @@
+{# Onglets de navigation : de vrais liens (Turbo), l'actif est marqué aria-current. elements = [{cle, libelle, url}]. #}
+{% props elements, actif = null, libelle = 'Sections' %}
+<nav {{ attributes.defaults({class: 'onglets', 'aria-label': libelle}) }}>
+    {% for element in elements %}
+        <a href="{{ element.url }}"{% if element.cle == actif %} aria-current="page"{% endif %}>{{ element.libelle }}</a>
+    {% endfor %}
+</nav>

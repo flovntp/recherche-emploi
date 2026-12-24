@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% form_theme formulaire 'form/theme.html.twig' %}
+
+{% set titre_ecran = recherche.id ? 'Modifier la recherche' : 'Nouvelle recherche' %}
+
+{% block title %}{{ titre_ecran }} · VNTP Emploi{% endblock %}
+
+{% block body %}
+    {{ form_start(formulaire, {attr: {class: 'pile'}}) }}
+        {{ form_errors(formulaire) }}
+        {{ form_row(formulaire.intitules) }}
+        {{ form_row(formulaire.remote) }}
+        {{ form_row(formulaire.ville) }}
+        {{ form_row(formulaire.rayonKm) }}
+        {{ form_row(formulaire.active) }}
+        {{ form_rest(formulaire) }}
+        <div class="rangee">
+            <a class="bouton secondaire" href="{{ path('recherches') }}">Annuler</a>
+            <button type="submit" class="bouton">Enregistrer</button>
+        </div>
+    {{ form_end(formulaire) }}
+{% endblock %}

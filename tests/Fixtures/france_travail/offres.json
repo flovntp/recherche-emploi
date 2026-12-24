@@ -1,0 +1,25 @@
+{
+  "resultats": [
+    {
+      "id": "FT001",
+      "intitule": "Développeur PHP Senior",
+      "description": "Poste en télétravail complet pour Acme.",
+      "dateCreation": "2026-12-23T07:00:00.000Z",
+      "lieuTravail": {"libelle": "75 - Exempleville"},
+      "entreprise": {"nom": "ACME"},
+      "typeContrat": "CDI",
+      "salaire": {"libelle": "Annuel de 52000,00 Euros à 60000,00 Euros"},
+      "origineOffre": {"urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/FT001"}
+    },
+    {
+      "id": "FT002",
+      "intitule": "Technicien support",
+      "description": "Présence sur site obligatoire.",
+      "dateCreation": "2026-12-20T07:00:00.000Z",
+      "lieuTravail": {"libelle": "75 - Exempleville"},
+      "entreprise": {"nom": "Initech"},
+      "typeContrat": "CDD",
+      "origineOffre": {"urlOrigine": "javascript:alert(1)"}
+    }
+  ]
+}

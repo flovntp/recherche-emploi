@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Événements emploi' %}
+
+{% block title %}Événements · VNTP Emploi{% endblock %}
+
+{% block body %}
+    <twig:Onglets libelle="Événements" :actif="onglet" :elements="[
+        {cle: 'tous', libelle: 'À venir', url: path('evenements', type ? {type: type.value} : {})},
+        {cle: 'suivis', libelle: 'Suivis (' ~ nombreSuivis ~ ')', url: path('evenements', {onglet: 'suivis'}|merge(type ? {type: type.value} : {}))},
+    ]" />
+
+    <div class="puces" role="group" aria-label="Type d'événement">
+        <a class="puce" href="{{ path('evenements', onglet == 'suivis' ? {onglet: 'suivis'} : {}) }}"{% if not type %} aria-current="true"{% endif %}>Tous</a>
+        {% for t in types %}
+            <a class="puce" href="{{ path('evenements', {type: t.value}|merge(onglet == 'suivis' ? {onglet: 'suivis'} : {})) }}"{% if type and type.value == t.value %} aria-current="true"{% endif %}>{{ t.libelle }}</a>
+        {% endfor %}
+    </div>
+
+    {% if not sourceConfiguree %}
+        <p class="message message-erreur" role="alert">Source non configurée : renseignez FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET pour récupérer les événements de votre zone.</p>
+    {% else %}
+        <form method="post" action="{{ path('evenements_actualiser') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('evenement') }}">
+            <button type="submit" class="bouton secondaire">Actualiser les événements</button>
+        </form>
+    {% endif %}
+
+    {% if evenements is empty %}
+        <twig:Etat titre="Aucun événement à venir." message="Les événements de votre zone apparaissent après une actualisation." />
+    {% else %}
+        <div class="cartes">
+            {% for evenement in evenements %}
+                <article class="carte pile evenement">
+                    <div class="rangee entre">
+                        <twig:Badge couleur="bleu">{{ evenement.type.libelle }}</twig:Badge>
+                        <form method="post" action="{{ path('evenement_suivre', {id: evenement.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('evenement') }}">
+                            {% if type %}<input type="hidden" name="type" value="{{ type.value }}">{% endif %}
+                            {% if onglet == 'suivis' %}<input type="hidden" name="onglet" value="suivis">{% endif %}
+                            <button type="submit" class="puce" aria-pressed="{{ evenement.suivi ? 'true' : 'false' }}" aria-label="{{ evenement.suivi ? 'Ne plus suivre' : 'Suivre' }} {{ evenement.titre }}">{{ evenement.suivi ? '★ Suivi' : '☆ Suivre' }}</button>
+                        </form>
+                    </div>
+                    <h2>{{ evenement.titre }}</h2>
+                    <p class="doux">{{ evenement.date|date('d/m/Y H:i') }}{% if evenement.lieu %} · {{ evenement.lieu }}{% endif %}</p>
+                    {% if evenement.url %}<a href="{{ evenement.url }}" target="_blank" rel="noopener noreferrer">Voir le site de l'événement</a>{% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

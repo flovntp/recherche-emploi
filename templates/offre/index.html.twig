@@ -1,0 +1,87 @@
+{% extends 'base.html.twig' %}
+
+{% form_theme formulaire 'form/theme.html.twig' %}
+
+{% set titre_ecran = 'Offres' %}
+
+{% block title %}Offres · VNTP Emploi{% endblock %}
+
+{% block body %}
+    {% if nouvelles > 0 %}
+        <p><twig:Badge couleur="bleu">{{ nouvelles }} nouvelle{{ nouvelles > 1 ? 's' : '' }}</twig:Badge></p>
+    {% endif %}
+
+    <details class="filtres carte">
+        <summary>Filtres</summary>
+        {{ form_start(formulaire, {attr: {class: 'pile'}}) }}
+            {{ form_errors(formulaire) }}
+            {{ form_row(formulaire.texte) }}
+            <div class="cartes">
+                {{ form_row(formulaire.source) }}
+                {{ form_row(formulaire.contrat) }}
+                {{ form_row(formulaire.lieu) }}
+            </div>
+            {{ form_row(formulaire.nouvellesSeulement) }}
+            {{ form_row(formulaire.masquerExpirees) }}
+            {{ form_row(formulaire.ecartees) }}
+            {{ form_rest(formulaire) }}
+            <div class="rangee">
+                <button type="submit" class="bouton">Filtrer</button>
+                <a class="bouton secondaire" href="{{ path('offres') }}">Réinitialiser</a>
+            </div>
+        {{ form_end(formulaire) }}
+    </details>
+
+    <p class="doux" role="status">{{ offres|length }} offre{{ offres|length > 1 ? 's' : '' }}</p>
+
+    {% if offres is empty %}
+        {% if not sourceEnZoneConfiguree %}
+            <twig:Etat titre="Aucune source d'offres configurée." message="Adzuna n'est pas configurée : renseignez ADZUNA_APP_ID et ADZUNA_APP_KEY dans l'environnement. Remotive, active par défaut, ne couvre que les recherches en full remote.">
+                <a class="bouton" href="{{ path('recherches') }}">Recherches</a>
+            </twig:Etat>
+        {% else %}
+            <twig:Etat titre="Aucune offre pour l'instant." message="Lancez une recherche ou assouplissez les filtres.">
+                <a class="bouton" href="{{ path('recherches') }}">Recherches</a>
+            </twig:Etat>
+        {% endif %}
+    {% else %}
+        <div class="pile" id="liste-offres">
+            {% for offre in offres %}
+                {% set nouvelle = reference is null or offre.premiereVue > reference %}
+                <article class="carte offre" id="offre-{{ offre.id }}">
+                    <div class="rangee entre">
+                        <h2>{{ offre.intitule }}</h2>
+                        <span>
+                            {% if nouvelle and not offre.expiree %}<twig:Badge couleur="bleu">Nouvelle</twig:Badge>{% endif %}
+                            {% if offre.expiree %}<twig:Badge couleur="jaune">Expirée</twig:Badge>{% endif %}
+                        </span>
+                    </div>
+                    <p>{{ offre.entreprise ?? 'Entreprise non indiquée' }}{% if offre.lieuAffiche %} · {{ offre.lieuAffiche }}{% endif %}</p>
+                    <p class="doux petit">
+                        {% for lien in offre.liens %}{{ loop.first ? 'via ' : '' }}{{ sources[lien.source] ?? lien.source }}{{ not loop.last ? ' + ' : '' }}{% endfor %}
+                        {% if offre.publieeLe %} · publiée le {{ offre.publieeLe|date('d/m/Y') }}{% endif %}
+                        {% if offre.contrat %} · {{ offre.contrat }}{% endif %}
+                        · {{ offre.salaireTexte ?? 'salaire non indiqué' }}
+                    </p>
+                    {% if offre.description %}<p class="petit">{{ offre.description }}</p>{% endif %}
+                    <div class="rangee actions">
+                        {% if offre.expiree %}
+                            <span class="bouton" aria-disabled="true">Postuler</span>
+                        {% else %}
+                            <a class="bouton" href="/offres/{{ offre.id }}/postuler">Postuler</a>
+                        {% endif %}
+                        {% for lien in offre.liens %}
+                            {% if lien.url %}
+                                <a class="bouton secondaire" href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Voir l'annonce{% if offre.liens|length > 1 %} ({{ sources[lien.source] ?? lien.source }}){% endif %}</a>
+                            {% endif %}
+                        {% endfor %}
+                        <form method="post" action="{{ path(offre.ecartee ? 'offre_retablir' : 'offre_ecarter', {id: offre.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('offre-' ~ offre.id) }}">
+                            <button type="submit" class="bouton secondaire">{{ offre.ecartee ? 'Rétablir' : 'Écarter' }}</button>
+                        </form>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

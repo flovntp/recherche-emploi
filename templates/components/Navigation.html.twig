@@ -1,0 +1,19 @@
+{# Navigation principale (règle R1). Marque l'onglet actif d'après le chemin courant. #}
+{% macro lien(entree) %}
+    <a href="{{ entree.chemin }}"{% if entree.actif %} aria-current="page"{% endif %}>
+        {{ ux_icon(entree.icone, {'aria-hidden': 'true'}) }}<span>{{ entree.court }}</span>
+    </a>
+{% endmacro %}
+{% import _self as nav %}
+
+<nav class="nav" aria-label="Navigation principale">
+    <span class="marque">VNTP Emploi</span>
+    {% for entree in this.entrees %}{% if not entree.plus %}{{ nav.lien(entree) }}{% endif %}{% endfor %}
+    <input type="checkbox" class="plus-case" id="plus" aria-label="Plus d'écrans">
+    <label for="plus" class="nav-plus-label{{ this.plusActif ? ' actif' : '' }}">
+        {{ ux_icon('lucide:ellipsis', {'aria-hidden': 'true'}) }}<span>Plus</span>
+    </label>
+    <div class="menu">
+        {% for entree in this.entrees %}{% if entree.plus %}{{ nav.lien(entree) }}{% endif %}{% endfor %}
+    </div>
+</nav>

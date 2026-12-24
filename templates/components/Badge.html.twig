@@ -1,0 +1,3 @@
+{# Pastille : toujours un libellé (R2), la couleur ne suffit pas. Couleurs : gris, vert, rouge, jaune, bleu. #}
+{% props couleur = 'gris' %}
+<span {{ attributes.defaults({class: 'badge ' ~ couleur}) }}>{% block content %}{% endblock %}</span>

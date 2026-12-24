@@ -1,0 +1,77 @@
+# Point d'entrée de la configuration des services de l'application.
+# Valeurs par défaut génériques : surchargeables par l'environnement (.env.local, variables du serveur).
+parameters:
+    env(APP_SECRET): 'change-me-in-env-local'
+    env(DEFAULT_URI): 'http://localhost'
+    env(DATA_DIR): '%kernel.project_dir%/var/data'
+    env(DATABASE_URL): 'sqlite:///%env(resolve:DATA_DIR)%/app.db'
+    env(MESSENGER_TRANSPORT_DSN): 'doctrine://default?auto_setup=0'
+    env(CLAUDE_BIN): 'claude'
+    env(CODEX_BIN): 'codex'
+    env(GEMINI_BIN): 'gemini'
+    env(VIBE_BIN): 'vibe'
+    # Veille : zone par défaut (vide : à saisir dans l'outil), sources d'offres et d'événements.
+    env(DEFAULT_CITY): ''
+    env(DEFAULT_RADIUS_KM): ''
+    env(ADZUNA_COUNTRY): 'fr'
+    # Remotive (offres en télétravail, sans clé) : mettre false pour la couper.
+    env(REMOTIVE_ENABLED): 'true'
+    env(FRANCE_TRAVAIL_API_URL): 'https://api.francetravail.io'
+    env(FRANCE_TRAVAIL_TOKEN_URL): 'https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%%2Fpartenaire'
+    env(FRANCE_TRAVAIL_SCOPES): 'api_offresdemploiv2 o2dsoffre'
+    env(FRANCE_TRAVAIL_EVENTS_SCOPES): 'api_evenementsv1 evenements'
+    env(FRANCE_TRAVAIL_EVENTS_PATH): '/partenaire/evenements/v1/evenements'
+    # Une offre est expirée quand aucune de ses sources ne la renvoie pendant ce nombre d'exécutions complètes.
+    env(OFFRE_ABSENCES_MAX): '3'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        # Entités, objets valeur et exceptions ne sont pas des services.
+        exclude:
+            - '../src/Kernel.php'
+            - '../src/Reglages/Reglages.php'
+            - '../src/Profil/{Profil,Experience,QuestionProfil,ErreurProfil,Normalisation,SchemasProfil,PromptsProfil}.php'
+            - '../src/Ia/{ResultatTest,ErreurFournisseur,ParametresFournisseur,SortieCommande}.php'
+            - '../src/Offre/{Offre,OffreSource,OffreBrute,ResultatSource,FiltreOffres,ErreurSource,Empreinte,DetecteurTeletravail}.php'
+            - '../src/Offre/Source/ReponseJson.php'
+            - '../src/Recherche/{Recherche,CritereRecherche,ResultatExecution,NouvellesOffresTrouvees,LancerVeille}.php'
+            - '../src/Evenement/{Evenement,EvenementBrut,TypeEvenement}.php'
+
+    # Fournisseurs d'IA : toute classe implémentant FournisseurIa est taguée automatiquement
+    # (AutoconfigureTag sur l'interface). Les secrets viennent uniquement de l'environnement
+    # et ne sont jamais écrits en base.
+    App\Ia\Fournisseur\ClaudeCode:
+        arguments:
+            $binaireParDefaut: '%env(CLAUDE_BIN)%'
+            $jeton: '%env(default::CLAUDE_CODE_OAUTH_TOKEN)%'
+
+    App\Ia\Fournisseur\CodexCli:
+        arguments:
+            $binaireParDefaut: '%env(CODEX_BIN)%'
+
+    App\Ia\Fournisseur\GeminiCli:
+        arguments:
+            $binaireParDefaut: '%env(GEMINI_BIN)%'
+
+    App\Ia\Fournisseur\MistralVibe:
+        arguments:
+            $binaireParDefaut: '%env(VIBE_BIN)%'
+            $cle: '%env(default::MISTRAL_API_KEY)%'
+
+    App\Profil\DepotCv:
+        arguments:
+            $dossierDonnees: '%env(resolve:DATA_DIR)%'
+
+    # Import de CV par URL : le client refuse toute IP privée ou réservée (IP résolue et chaque redirection).
+    cv_en_ligne.client.protege:
+        class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
+        arguments: ['@cv_en_ligne.client']
+
+    App\Profil\ImportCvEnLigne:
+        arguments:
+            $client: '@cv_en_ligne.client.protege'
