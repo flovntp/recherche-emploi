@@ -41,6 +41,7 @@ services:
             - '../src/Offre/Source/ReponseJson.php'
             - '../src/Recherche/{Recherche,CritereRecherche,ResultatExecution,NouvellesOffresTrouvees,LancerVeille}.php'
             - '../src/Evenement/{Evenement,EvenementBrut,TypeEvenement}.php'
+            - '../src/Bibliotheque/{ContenuCv,Metier,VarianteCv,VarianteGeneree,ErreurBibliotheque,LibellesCv,NomsFichiers,SchemasCv,PromptsCv}.php'
 
     # Fournisseurs d'IA : toute classe implémentant FournisseurIa est taguée automatiquement
     # (AutoconfigureTag sur l'interface). Les secrets viennent uniquement de l'environnement
@@ -66,6 +67,11 @@ services:
     App\Profil\DepotCv:
         arguments:
             $dossierDonnees: '%env(resolve:DATA_DIR)%'
+
+    # PDF des CV et lettres : cache des polices de dompdf dans le cache de l'application (jamais dans vendor/).
+    App\Bibliotheque\GenerateurPdf:
+        arguments:
+            $dossierCache: '%kernel.cache_dir%/dompdf'
 
     # Import de CV par URL : le client refuse toute IP privée ou réservée (IP résolue et chaque redirection).
     cv_en_ligne.client.protege:

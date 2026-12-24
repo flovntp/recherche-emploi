@@ -1,0 +1,32 @@
+{# Corps d'un CV (titre, accroche, rubriques) : partagé par le PDF et l'aperçu. Variables : contenu (ContenuCv), libelles. #}
+{% if contenu.titre %}<h2>{{ contenu.titre }}</h2>{% endif %}
+{% if contenu.accroche %}<p>{{ contenu.accroche }}</p>{% endif %}
+
+{% if contenu.competences %}
+    <h3>{{ libelles.competences }}</h3>
+    <p>{{ contenu.competences|join(' · ') }}</p>
+{% endif %}
+
+{% if contenu.experiences %}
+    <h3>{{ libelles.experiences }}</h3>
+    {% for experience in contenu.experiences %}
+        <div class="bloc">
+            <p class="ligne"><strong>{{ experience.poste }}</strong>{% if experience.entreprise %} · {{ experience.entreprise }}{% endif %}{% if experience.periode %} <span class="periode">({{ experience.periode }})</span>{% endif %}</p>
+            {% if experience.points %}
+                <ul>{% for point in experience.points %}<li>{{ point }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endif %}
+
+{% if contenu.formations %}
+    <h3>{{ libelles.formations }}</h3>
+    {% for formation in contenu.formations %}
+        <p class="ligne">{{ formation.intitule }}{% if formation.etablissement %} · {{ formation.etablissement }}{% endif %}{% if formation.annee %} ({{ formation.annee }}){% endif %}</p>
+    {% endfor %}
+{% endif %}
+
+{% if contenu.langues %}
+    <h3>{{ libelles.langues }}</h3>
+    <p>{% for langue in contenu.langues %}{{ langue.langue }}{% if langue.niveau %} ({{ langue.niveau }}){% endif %}{{ not loop.last ? ' · ' : '' }}{% endfor %}</p>
+{% endif %}

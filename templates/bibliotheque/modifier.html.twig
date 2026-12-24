@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Modifier le CV' %}
+
+{% block title %}Modifier le CV · VNTP Emploi{% endblock %}
+
+{% block body %}
+    {% set experiences = contenu.experiences|merge([{poste: '', entreprise: '', periode: '', points: []}]) %}
+    {% set formations = contenu.formations|merge([{intitule: '', etablissement: '', annee: ''}]) %}
+    {% set langues = contenu.langues|merge([{langue: '', niveau: ''}]) %}
+
+    <form method="post" action="{{ path('bibliotheque_modifier', {id: metier.id}) }}" class="pile">
+        <input type="hidden" name="_token" value="{{ csrf_token('bibliotheque') }}">
+
+        <twig:Carte :titre="'CV de base · ' ~ metier.libelle">
+            <label class="champ">Titre
+                <input type="text" name="cv[titre]" value="{{ contenu.titre }}">
+            </label>
+            <label class="champ">Accroche
+                <textarea name="cv[accroche]" rows="4">{{ contenu.accroche }}</textarea>
+            </label>
+            <label class="champ">Compétences <small>une par ligne</small>
+                <textarea name="cv[competences]" rows="5">{{ contenu.competences|join("\n") }}</textarea>
+            </label>
+        </twig:Carte>
+
+        <twig:Carte titre="Expériences" niveau="2">
+            <p class="doux petit">La dernière ligne, vide, sert à en ajouter une. Une ligne entièrement vide est ignorée.</p>
+            {% for i, experience in experiences %}
+                <fieldset class="carte pile">
+                    <legend>Expérience {{ i + 1 }}</legend>
+                    <label class="champ">Poste <input type="text" name="cv[experiences][{{ i }}][poste]" value="{{ experience.poste }}"></label>
+                    <label class="champ">Entreprise <input type="text" name="cv[experiences][{{ i }}][entreprise]" value="{{ experience.entreprise }}"></label>
+                    <label class="champ">Période <input type="text" name="cv[experiences][{{ i }}][periode]" value="{{ experience.periode }}"></label>
+                    <label class="champ">Réalisations <small>une par ligne</small>
+                        <textarea name="cv[experiences][{{ i }}][points]" rows="4">{{ experience.points|join("\n") }}</textarea>
+                    </label>
+                </fieldset>
+            {% endfor %}
+        </twig:Carte>
+
+        <twig:Carte titre="Formation">
+            {% for i, formation in formations %}
+                <div class="cartes">
+                    <label class="champ">Intitulé <input type="text" name="cv[formations][{{ i }}][intitule]" value="{{ formation.intitule }}"></label>
+                    <label class="champ">Établissement <input type="text" name="cv[formations][{{ i }}][etablissement]" value="{{ formation.etablissement }}"></label>
+                    <label class="champ">Année <input type="text" name="cv[formations][{{ i }}][annee]" value="{{ formation.annee }}"></label>
+                </div>
+            {% endfor %}
+        </twig:Carte>
+
+        <twig:Carte titre="Langues">
+            {% for i, langue in langues %}
+                <div class="cartes">
+                    <label class="champ">Langue <input type="text" name="cv[langues][{{ i }}][langue]" value="{{ langue.langue }}"></label>
+                    <label class="champ">Niveau <input type="text" name="cv[langues][{{ i }}][niveau]" value="{{ langue.niveau }}"></label>
+                </div>
+            {% endfor %}
+        </twig:Carte>
+
+        <div class="rangee">
+            <button type="submit" class="bouton" data-turbo-submits-with="Génération du PDF…">Enregistrer et régénérer le PDF</button>
+            <a class="bouton secondaire" href="{{ path('bibliotheque') }}">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

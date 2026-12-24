@@ -1,0 +1,3 @@
+{# Nom et coordonnées du candidat, en tête du CV et de la lettre. Variable : profil. #}
+<h1>{{ profil.nomComplet }}</h1>
+<p class="contact">{{ [profil.email, profil.telephone, profil.ville]|filter(v => v)|join(' · ') }}</p>

@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'CV' %}
+
+{% block title %}CV · VNTP Emploi{% endblock %}
+
+{% block body %}
+    {# États (R3) : vide (une phrase + créer un métier), rempli (arbre), chargement (bouton occupé), erreur (par métier, avec « Réessayer »). #}
+    <twig:Carte titre="Nouveau métier">
+        <form method="post" action="{{ path('bibliotheque_creer') }}" class="pile">
+            <input type="hidden" name="_token" value="{{ csrf_token('bibliotheque') }}">
+            <label class="champ">Métier visé
+                <input type="text" name="libelle" maxlength="200" required placeholder="Architecte IA">
+            </label>
+            <button type="submit" class="bouton" data-turbo-submits-with="Génération du CV en cours…">Créer et générer le CV de base</button>
+            <p class="doux petit">L'IA prépare le CV à partir de votre profil ; cela peut prendre une minute.</p>
+        </form>
+    </twig:Carte>
+
+    {% if metiers is empty %}
+        <twig:Etat titre="Aucun CV pour l'instant." message="Saisissez un métier ci-dessus : l'IA génère votre CV de base, puis une variante pour chaque offre." />
+    {% else %}
+        <div class="pile">
+            {% for metier in metiers %}
+                <twig:ArbreMetier :metier="metier" />
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

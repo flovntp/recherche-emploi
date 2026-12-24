@@ -19,7 +19,7 @@ final class Navigation
         ['libelle' => 'Offres', 'court' => 'Offres', 'chemin' => '/offres', 'icone' => 'lucide:briefcase', 'plus' => false],
         ['libelle' => 'Suivi', 'court' => 'Suivi', 'chemin' => '/suivi', 'icone' => 'lucide:list-checks', 'plus' => false],
         ['libelle' => 'Tableau de bord', 'court' => 'Tableau', 'chemin' => '/tableau-de-bord', 'icone' => 'lucide:chart-column', 'plus' => false],
-        ['libelle' => 'CV', 'court' => 'CV', 'chemin' => '/cv', 'icone' => 'lucide:folder', 'plus' => false],
+        ['libelle' => 'CV', 'court' => 'CV', 'chemin' => '/bibliotheque', 'icone' => 'lucide:folder', 'plus' => false],
         ['libelle' => 'Événements', 'court' => 'Événements', 'chemin' => '/evenements', 'icone' => 'lucide:calendar', 'plus' => true],
         ['libelle' => 'Profil', 'court' => 'Profil', 'chemin' => '/profil', 'icone' => 'lucide:user', 'plus' => true],
         ['libelle' => 'Réglages', 'court' => 'Réglages', 'chemin' => '/reglages', 'icone' => 'lucide:settings', 'plus' => true],
