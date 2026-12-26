@@ -1,0 +1,40 @@
+# Emploi sur le VPS : installé en ~/emploi/compose.override.yaml par
+# remote-deploy.sh, à côté de compose.yaml (php, worker). Joignable seulement
+# par Tailscale, en https://emploi.<tailnet>.ts.net : le nœud « emploi »
+# (service tailscale) sert les pages en HTTPS. Aucun port n'est publié.
+#
+#   code        ~/emploi/app, monté dans php et worker (le même dossier)
+#   tailscale   le nœud « emploi » du tailnet, `tailscale serve` -> php:8080
+# Réglages : ~/emploi/.env (mode 600, créé par remote-deploy.sh).
+# Pas de sauvegarde automatique : la base SQLite est dans le volume « data »
+# (voir la documentation de déploiement pour une sauvegarde manuelle).
+services:
+  php:
+    volumes:
+      - ./app:/var/www/html
+      - ./docker/Caddyfile:/etc/frankenphp/Caddyfile:ro
+
+  worker:
+    volumes:
+      - ./app:/var/www/html
+
+  tailscale:
+    image: tailscale/tailscale:v1.106.5
+    hostname: emploi
+    environment:
+      TS_HOSTNAME: emploi
+      # Utilisée au premier démarrage seulement : l'état du nœud est ensuite dans le volume.
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_AUTH_ONCE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale-serve.json:/config/serve.json:ro
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    restart: unless-stopped
+
+volumes:
+  tailscale-state:

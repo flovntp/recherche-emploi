@@ -1,0 +1,111 @@
+# Pile de VNTP Emploi : FrankenPHP (php) et le planificateur Messenger (worker,
+# profil « scheduler »). La base est un fichier SQLite dans un volume nommé.
+#
+# Ce fichier est la partie commune aux deux endroits où l'appli tourne. Le
+# propre à chacun est dans le fichier override que Compose lit à côté :
+#   en local     compose.override.yaml (port publié sur la boucle locale)
+#   sur le VPS   vps/compose.override.yaml, installé en ~/emploi/
+#                compose.override.yaml par vps/remote-deploy.sh (code dans
+#                app/, Tailscale, aucun port publié)
+#
+# Les réglages viennent de l'environnement, jamais de ce fichier. En local :
+# copier docker/env.example en .env.docker.local (ignoré par git, mode 600),
+# le remplir, et lancer chaque commande avec :
+#   docker compose --env-file .env.docker.local up -d
+# (le .env à la racine est celui de Symfony : Compose le lirait sinon.)
+# Sur le VPS ils sont dans ~/emploi/.env (créé par remote-deploy.sh).
+name: emploi
+
+x-app: &app
+  image: emploi-php:latest
+  user: www-data
+  # Une liste, pour qu'une variable puisse figurer SANS valeur (clés
+  # facultatives) : elle n'arrive alors au conteneur que si elle est définie.
+  # Une valeur vide écraserait celle saisie dans l'interface (en base).
+  environment:
+    # EMPLOI_APP_ENV=dev suffit pour le mode local : Symfony déboguée et
+    # recompile son cache seul (APP_DEBUG suit APP_ENV).
+    - APP_ENV=${EMPLOI_APP_ENV:-prod}
+    - APP_SECRET=${EMPLOI_APP_SECRET:?renseigner EMPLOI_APP_SECRET}
+    # Clé maîtresse du chiffrement des secrets saisis dans l'appli (32 octets
+    # en base64) : sans elle l'appli refuse d'enregistrer une clé.
+    - APP_CLE_SECRETS=${EMPLOI_APP_CLE_SECRETS:?renseigner EMPLOI_APP_CLE_SECRETS}
+    - DEFAULT_URI=${EMPLOI_DEFAULT_URI:?renseigner EMPLOI_DEFAULT_URI}
+    - APP_TIMEZONE=${EMPLOI_APP_TIMEZONE:-Europe/Paris}
+    # Base SQLite et PDF : le volume « data », partagé par php et worker.
+    - DATA_DIR=/var/lib/emploi
+    - DATABASE_URL=sqlite:////var/lib/emploi/app.db
+    # CLI Claude Code (dans l'image) ; sa connexion est dans le volume
+    # « claude », qui sert de dossier personnel pour que ~/.claude et
+    # ~/.claude.json survivent aux reconstructions.
+    - CLAUDE_BIN=/usr/local/bin/claude
+    - HOME=/claude
+    - CLAUDE_CONFIG_DIR=/claude/.claude
+    - COMPOSER_HOME=/var/www/.composer
+    # Facultatifs, sans valeur : définis dans l'environnement ou absents.
+    - MCP_HOTES_AUTORISES
+    - MCP_TOKEN
+    - ADZUNA_APP_ID
+    - ADZUNA_APP_KEY
+    - ADZUNA_COUNTRY
+    - FRANCE_TRAVAIL_CLIENT_ID
+    - FRANCE_TRAVAIL_CLIENT_SECRET
+    - CLAUDE_CODE_OAUTH_TOKEN
+    - MISTRAL_API_KEY
+    - DEFAULT_CITY
+    - DEFAULT_RADIUS_KM
+    - REMOTIVE_ENABLED
+    - OFFRE_ABSENCES_MAX
+  # Même dossier de code pour php et worker.
+  volumes:
+    - .:/var/www/html
+    - data:/var/lib/emploi
+    - claude:/claude
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  php:
+    <<: *app
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        DEBIAN_REFRESH: ${DEBIAN_REFRESH:-}
+    volumes:
+      - .:/var/www/html
+      - data:/var/lib/emploi
+      - claude:/claude
+      - ./docker/Caddyfile:/etc/frankenphp/Caddyfile:ro
+    # Le healthcheck de l'image ne sonde que l'API d'administration de Caddy
+    # (coupée ici) : on sonde /healthz.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    # Marge pour la CLI Claude, lancée par l'appli pendant la discussion.
+    mem_limit: 512m
+
+  # Planificateur de la veille des offres (transport `scheduler_default`).
+  # Sous un profil : en local il démarre avec `--profile scheduler` ; sur le
+  # VPS COMPOSE_PROFILES=scheduler dans ~/emploi/.env le démarre avec le reste.
+  # Il s'arrête chaque heure et Docker le relance.
+  worker:
+    <<: *app
+    profiles: [scheduler]
+    command: ["php", "bin/console", "messenger:consume", "scheduler_default", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
+    # Pas de serveur web ici : le healthcheck de l'image échouerait.
+    healthcheck:
+      disable: true
+    # Attend que php soit sain : son entrypoint a appliqué les migrations.
+    depends_on:
+      php:
+        condition: service_healthy
+    # La veille peut lancer la CLI Claude (analyse des offres).
+    mem_limit: 384m
+
+volumes:
+  data:
+  claude:

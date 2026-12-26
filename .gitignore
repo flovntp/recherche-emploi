@@ -28,6 +28,8 @@
 /.env.*
 !/.env.example
 !/.env.test
+# Marqueur du dernier déploiement sur le VPS (deploy-vps.sh)
+/.deployed-emploi-vps
 ###< VNTP Emploi ###
 
 ###> phpunit/phpunit ###

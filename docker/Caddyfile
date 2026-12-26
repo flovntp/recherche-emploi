@@ -1,0 +1,90 @@
+# FrankenPHP / Caddy du conteneur d'Emploi (l'appli est montée sur
+# /var/www/html). HTTP simple sur 8080 : rien n'est public. En local le port est
+# publié sur la boucle locale seulement (compose.override.yaml) ; sur le VPS,
+# l'appli est derrière Tailscale (service tailscale, `tailscale serve`), qui
+# apporte le HTTPS.
+{
+	# Pas d'API d'administration : sans mode worker il n'y a rien à recharger
+	# à chaud, un déploiement redémarre php.
+	admin off
+	auto_https off
+	http_port 8080
+	skip_install_trust
+
+	servers {
+		trusted_proxies static private_ranges
+		trusted_proxies_strict
+	}
+
+	frankenphp {
+		# Pas de mode worker : les appels à l'IA durent plusieurs minutes et
+		# l'appli n'est pas vérifiée pour garder son état entre deux requêtes.
+		# Un thread par requête, extensible jusqu'à 8.
+		num_threads 4
+		max_threads 8
+	}
+}
+
+# Journal d'accès sur la sortie standard (docker logs) : qui demande quoi.
+# Cookie et Authorization sont masqués par Caddy ; le Referer et les en-têtes
+# de réponse sont retirés. Le healthcheck du conteneur est ignoré.
+(access_log) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			request>headers>Referer delete
+			resp_headers delete
+		}
+	}
+	@healthcheck remote_ip 127.0.0.1 ::1
+	log_skip @healthcheck
+}
+
+# Pas de Content-Security-Policy : l'importmap d'AssetMapper est un
+# <script type="importmap"> en ligne que `script-src 'self'` bloquerait.
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-X-Powered-By
+		-Server
+	}
+}
+
+:8080 {
+	import access_log
+	import security_headers
+
+	root * /var/www/html/public
+	encode zstd gzip
+
+	# Healthcheck du conteneur (compose.yaml) : Caddy et les threads PHP tournent.
+	@healthz path /healthz
+	respond @healthz "ok" 200
+
+	# La sortie d'AssetMapper porte un hash dans son nom : cache « pour toujours ».
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# CV PDF déposés : 10 Mo au plus (DepotCv), plus l'enveloppe multipart.
+	request_body {
+		max_size 12MB
+	}
+	# Le point MCP ne reçoit que de petits messages JSON.
+	request_body /mcp {
+		max_size 1MB
+	}
+
+	# Seul le contrôleur frontal exécute du PHP.
+	@otherPhp {
+		path *.php
+		not path /index.php
+	}
+	respond @otherPhp 404
+
+	php_server
+}

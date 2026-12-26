@@ -1,0 +1,6 @@
+# Contexte de build du Dockerfile : l'image ne copie que docker/php.ini et
+# docker/entrypoint.sh, le code est monté en volume. Sans cette liste, vendor/,
+# var/, app/ (sur le VPS) et les tests partiraient au démon Docker à chaque build.
+*
+!docker/php.ini
+!docker/entrypoint.sh

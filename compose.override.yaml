@@ -1,0 +1,9 @@
+# Ajouts locaux à compose.yaml, lus par Compose à côté. PAS utilisé sur le VPS,
+# où vps/compose.override.yaml prend sa place.
+services:
+  php:
+    # Boucle locale par défaut, sur un port qu'aucune autre appli du poste
+    # n'utilise. EMPLOI_BIND=0.0.0.0 l'ouvre au réseau local (un téléphone sur
+    # le même Wi-Fi), pour un essai local seulement.
+    ports:
+      - "${EMPLOI_BIND:-127.0.0.1}:${EMPLOI_PORT:-8088}:8080"
