@@ -19,6 +19,31 @@
             </main>
         </div>
         <twig:Navigation />
+        {# Notifications « action longue » (R48) : permanentes, elles survivent à la navigation Turbo. Les icônes sont rendues ici, le JS les clone. #}
+        <div id="actions-en-cours" class="actions-en-cours" role="status" data-turbo-permanent
+             data-controller="actions-en-cours"
+             data-action="action-longue:debut@window->actions-en-cours#ajouter action-longue:fin@window->actions-en-cours#terminer">
+            <template data-role="icones">
+                <span data-nom="roue">{{ ux_icon('lucide:loader-circle', {'aria-hidden': 'true'}) }}</span>
+                <span data-nom="echec">{{ ux_icon('lucide:circle-alert', {'aria-hidden': 'true'}) }}</span>
+                <span data-nom="sparkles">{{ ux_icon('lucide:sparkles', {'aria-hidden': 'true'}) }}</span>
+                <span data-nom="plug-zap">{{ ux_icon('lucide:plug-zap', {'aria-hidden': 'true'}) }}</span>
+                <span data-nom="file-up">{{ ux_icon('lucide:file-up', {'aria-hidden': 'true'}) }}</span>
+                <span data-nom="briefcase">{{ ux_icon('lucide:briefcase', {'aria-hidden': 'true'}) }}</span>
+                <span data-nom="calendar">{{ ux_icon('lucide:calendar', {'aria-hidden': 'true'}) }}</span>
+            </template>
+            <template data-actions-en-cours-target="modele">
+                <div class="action-notif" data-etat="cours">
+                    <span class="action-icone" data-role="icone" aria-hidden="true"></span>
+                    <div class="action-corps">
+                        <p class="action-texte" data-role="texte"></p>
+                        <p class="action-meta petit doux"><span data-role="duree"></span> <span data-role="minuteur" aria-hidden="true"></span></p>
+                    </div>
+                    <span class="roue" data-role="roue" aria-hidden="true"></span>
+                    <button type="button" class="bouton secondaire action-fermer" data-role="fermer" data-action="actions-en-cours#fermer" hidden>Fermer</button>
+                </div>
+            </template>
+        </div>
         {# Panneau de discussion (R36) : permanent, il reste ouvert pendant la navigation ; son contenu ne se charge qu'à la première ouverture. #}
         <aside id="panneau-discussion" class="discussion" role="dialog" aria-labelledby="disc-titre" data-turbo-permanent
                data-controller="discussion" data-discussion-url-value="{{ path('discussion') }}" hidden>

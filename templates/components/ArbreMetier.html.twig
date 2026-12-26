@@ -1,5 +1,6 @@
 {# Un métier de la bibliothèque : CV de base, puis variantes par offre (R12). Dépliable, sans JavaScript. #}
 {% props metier %}
+{% import 'components/action_longue.html.twig' as al %}
 <details class="carte depliant" open>
     <summary>{{ metier.libelle }}&nbsp;<span class="doux petit">· {{ metier.variantes|length }} variante{{ metier.variantes|length > 1 ? 's' : '' }}</span></summary>
     <div class="pile">
@@ -36,9 +37,9 @@
             </section>
         {% else %}
             <twig:Etat type="erreur" titre="Le CV de base n'a pas pu être généré." message="Vérifiez le fournisseur d'IA dans les Réglages, puis réessayez.">
-                <form method="post" action="{{ path('bibliotheque_regenerer', {id: metier.id}) }}">
+                <form method="post" action="{{ path('bibliotheque_regenerer', {id: metier.id}) }}" {{ al.attributs('{fournisseur} rédige votre CV de base', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
                     <input type="hidden" name="_token" value="{{ csrf_token('bibliotheque') }}">
-                    <button type="submit" class="bouton" data-turbo-submits-with="Génération en cours…">Réessayer</button>
+                    <button type="submit" class="bouton">Réessayer</button>
                 </form>
             </twig:Etat>
         {% endif %}

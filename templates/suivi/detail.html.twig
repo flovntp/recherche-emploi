@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import 'components/action_longue.html.twig' as al %}
 
 {% form_theme formulaire 'form/theme.html.twig' %}
 
@@ -43,9 +44,9 @@
 
             <twig:Carte titre="Brouillon de relance par l'IA" niveau="3">
                 <p class="doux petit">L'IA rédige un texte à relire : il n'est jamais envoyé ni enregistré.</p>
-                <form method="post" action="{{ path('suivi_brouillon', {id: candidature.id}) }}">
+                <form method="post" action="{{ path('suivi_brouillon', {id: candidature.id}) }}" {{ al.attributs('{fournisseur} rédige votre relance', 'quelques dizaines de secondes', 'Rédaction…', 'sparkles') }}>
                     <input type="hidden" name="_token" value="{{ jeton }}">
-                    <button type="submit" class="bouton" data-turbo-submits-with="Rédaction en cours…">Brouillon de relance par l'IA</button>
+                    <button type="submit" class="bouton">Brouillon de relance par l'IA</button>
                 </form>
                 {% if brouillon %}
                     <div class="pile" data-controller="copier">

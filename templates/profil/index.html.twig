@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import 'components/action_longue.html.twig' as al %}
 
 {% form_theme formulaire 'form/theme.html.twig' %}
 
@@ -34,12 +35,12 @@
 
     <details class="carte depliant">
         <summary>Importer un CV en ligne</summary>
-        <form method="post" action="{{ path('profil_cv_url') }}" class="pile">
+        <form method="post" action="{{ path('profil_cv_url') }}" class="pile" {{ al.attributs('{fournisseur} analyse votre CV en ligne', '1 à 2 minutes', 'Import…', 'file-up') }}>
             <input type="hidden" name="_token" value="{{ csrf_token('profil-cv') }}">
             <label class="champ">Adresse du CV
                 <input type="url" name="url" placeholder="https://…" required>
             </label>
-            <button type="submit" class="bouton secondaire" data-turbo-submits-with="Import en cours…">Importer</button>
+            <button type="submit" class="bouton secondaire">Importer</button>
         </form>
     </details>
 

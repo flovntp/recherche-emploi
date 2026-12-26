@@ -1,5 +1,6 @@
 {# Une question de l'IA à la fois (R11) : réponse libre ou « Passer ». Champs et routes : contrat du lot 1. #}
 {% props question, restantes, numero = null, total = null, action_repondre = null, action_passer = null, jeton = null %}
+{% import 'components/action_longue.html.twig' as al %}
 <section {{ attributes.defaults({class: 'carte pile question'}) }} aria-labelledby="titre-question">
     <div class="rangee entre">
         <h2 id="titre-question">{{ ux_icon('lucide:sparkles', {'aria-hidden': 'true'}) }} Une question sur votre profil</h2>
@@ -9,7 +10,7 @@
     </div>
     {% if question.experience %}<p class="doux">{{ question.experience.libelle }}</p>{% endif %}
     <p><strong>{{ question.texte }}</strong></p>
-    <form method="post" action="{{ action_repondre ?? path('profil_question_repondre', {id: question.id}) }}" class="pile">
+    <form method="post" action="{{ action_repondre ?? path('profil_question_repondre', {id: question.id}) }}" class="pile" {{ al.attributs('{fournisseur} enrichit votre profil avec votre réponse', 'jusqu’à une minute', 'Envoi…') }}>
         <input type="hidden" name="_token" value="{{ jeton ?? csrf_token('profil-question') }}">
         <label class="champ" for="reponse">Votre réponse
             <textarea id="reponse" name="reponse" rows="3" required></textarea>

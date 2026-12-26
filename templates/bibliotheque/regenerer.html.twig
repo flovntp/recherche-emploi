@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import 'components/action_longue.html.twig' as al %}
 
 {% set titre_ecran = 'Régénérer le CV' %}
 
@@ -8,10 +9,10 @@
     {# R13 : régénérer remplace la version actuelle, donc on demande confirmation (sans fenêtre bloquante). #}
     <twig:Carte :titre="'Régénérer le CV de base « ' ~ metier.libelle ~ ' » ?'">
         <p>L'IA va écrire une nouvelle version et <strong>remplacer</strong> le CV de base actuel, y compris vos modifications à la main. Les variantes déjà créées pour des offres ne changent pas.</p>
-        <form method="post" action="{{ path('bibliotheque_regenerer', {id: metier.id}) }}" class="rangee">
+        <form method="post" action="{{ path('bibliotheque_regenerer', {id: metier.id}) }}" class="rangee" {{ al.attributs('{fournisseur} rédige votre CV de base', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
             <input type="hidden" name="_token" value="{{ csrf_token('bibliotheque') }}">
             <input type="hidden" name="confirmer" value="1">
-            <button type="submit" class="bouton danger" data-turbo-submits-with="Génération en cours…">Oui, remplacer le CV</button>
+            <button type="submit" class="bouton danger">Oui, remplacer le CV</button>
             <a class="bouton secondaire" href="{{ path('bibliotheque') }}">Annuler</a>
         </form>
     </twig:Carte>

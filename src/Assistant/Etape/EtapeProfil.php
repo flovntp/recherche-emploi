@@ -121,6 +121,7 @@ class EtapeProfil implements EtapeConfiguration
     /** Une IA en échec met l'étape « en erreur » ; une saisie refusée (adresse, PDF) reste un simple message. */
     private function signalerEchecIa(callable $action): int
     {
+        set_time_limit(0); // l'IA peut mettre une à deux minutes : seul son propre délai s'applique
         try {
             return $action();
         } catch (ErreurFournisseur $e) {

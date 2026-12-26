@@ -4,7 +4,7 @@
 {% if role == 'utilisateur' or role == 'cv' %}
     <div class="bulle moi"><span class="petit">Vous</span>{% if role == 'cv' %}{{ ux_icon('lucide:paperclip', {'aria-hidden': 'true'}) }} {% endif %}{{ message.texte }}</div>
 {% elseif role == 'assistant' %}
-    <div class="bulle"><span class="petit">{{ fournisseur }}</span>{{ message.texte }}</div>
+    <div class="bulle ia"><span class="petit">{{ fournisseur }}</span>{{ message.texte }}</div>
 {% elseif role == 'proposition' %}
     {% if ligne.vue %}{{ include('discussion/_carte.html.twig', {vue: ligne.vue, jeton: jeton}) }}{% endif %}
 {% elseif role == 'secret' %}
@@ -15,17 +15,20 @@
 {% elseif role == 'information' %}
     <p class="bandeau info" role="status">{{ ux_icon('lucide:info', {'aria-hidden': 'true'}) }}<span>{{ message.texte }}</span></p>
 {% elseif role == 'erreur' or role == 'delai' %}
-    <div class="bandeau alerte pile" role="alert">
-        <strong>{{ role == 'delai' ? fournisseur ~ ' n\'a pas répondu à temps.' : fournisseur ~ ' n\'est pas connecté.' }}</strong>
-        <span>{{ message.texte }}{% if reessayable %} Votre message est gardé.{% endif %}</span>
-        <div class="actions-carte">
-            {% if role == 'erreur' %}<a class="bouton secondaire" href="{{ path('reglages') }}" data-turbo-frame="_top">Ouvrir Réglages</a>{% endif %}
-            {% if reessayable %}
-                <form method="post" action="{{ path('discussion_reessayer') }}">
-                    <input type="hidden" name="_token" value="{{ jeton }}">
-                    <button class="bouton" type="submit">Réessayer</button>
-                </form>
-            {% endif %}
+    <div class="disc-alerte" role="alert">
+        {{ ux_icon('lucide:triangle-alert', {'aria-hidden': 'true'}) }}
+        <div class="pile">
+            <strong>{{ role == 'delai' ? fournisseur ~ ' n\'a pas répondu à temps.' : 'Je n\'ai pas pu joindre l\'IA.' }}</strong>
+            <span>{{ message.texte }}{% if reessayable %} Votre message est gardé.{% endif %}</span>
+            <div class="actions-carte">
+                {% if reessayable %}
+                    <form method="post" action="{{ path('discussion_reessayer') }}">
+                        <input type="hidden" name="_token" value="{{ jeton }}">
+                        <button class="bouton" type="submit">Réessayer</button>
+                    </form>
+                {% endif %}
+                {% if role == 'erreur' %}<a class="bouton secondaire" href="{{ path('reglages') }}" data-turbo-frame="_top">Ouvrir Réglages</a>{% endif %}
+            </div>
         </div>
     </div>
 {% endif %}

@@ -1,0 +1,10 @@
+{# Action longue (R48) : attributs à poser sur un <form> qui appelle l'IA. Usage, en deux lignes :
+   import : {% import 'components/action_longue.html.twig' as al %}
+   formulaire : <form ... {{ al.attributs('{fournisseur} analyse votre CV', '1 à 2 minutes') }}>
+   - libelle : texte de la notification ; « {fournisseur} » est remplacé par `fournisseur`, sinon par le fournisseur actif (nom_fournisseur_ia()) ;
+   - duree : durée habituelle, facultative ; attente : libellé du bouton pendant l'attente (sinon son texte actuel) ;
+   - icone : sparkles, plug-zap, file-up, briefcase ou calendar (icônes prérendues dans base.html.twig) ;
+   - libelle vide : roue sur le bouton seulement, sans notification. #}
+{% macro attributs(libelle, duree = '', attente = '', icone = 'sparkles', fournisseur = '') -%}
+data-controller="action-longue" data-action="submit->action-longue#soumis turbo:submit-start->action-longue#debut turbo:submit-end->action-longue#fin pageshow@window->action-longue#reprise" data-action-longue-libelle-value="{{ libelle }}" data-action-longue-duree-value="{{ duree }}" data-action-longue-attente-value="{{ attente }}" data-action-longue-icone-value="{{ icone }}" data-action-longue-fournisseur-value="{{ fournisseur ?: nom_fournisseur_ia() }}"
+{%- endmacro %}

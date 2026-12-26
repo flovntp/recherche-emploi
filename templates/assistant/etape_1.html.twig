@@ -1,3 +1,4 @@
+{% import 'components/action_longue.html.twig' as al %}
 {# Étape 1 : l'agent d'IA. Une carte par agent : détection, consignes à copier, jeton (jamais réaffiché), « Tester » (R21, R29, R30). #}
 <p class="doux">Choisissez l'agent IA qui analysera votre CV et rédigera vos documents. Vous pourrez en changer dans Réglages.</p>
 
@@ -21,7 +22,7 @@
                     <twig:BlocCommande :commande="commande" :libelle="'Commande ' ~ loop.index ~ ' de ' ~ carte.nom" />
                 {% endfor %}
             </div>
-            <form method="post" action="{{ path('assistant_fournisseur_tester', {identifiant: carte.identifiant}) }}" class="pile">
+            <form method="post" action="{{ path('assistant_fournisseur_tester', {identifiant: carte.identifiant}) }}" class="pile" {{ al.attributs('Test de la connexion à ' ~ carte.nom, 'quelques secondes', 'Test…', 'plug-zap') }}>
                 <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
                 {% if carte.secretNom %}
                     <label class="champ" for="secret-{{ carte.identifiant }}">
@@ -35,7 +36,7 @@
                     </label>
                 {% endif %}
                 <div class="rangee">
-                    <button type="submit" class="bouton secondaire" data-turbo-submits-with="Test en cours…"
+                    <button type="submit" class="bouton secondaire"
                             aria-label="{{ carte.actif and statut.value == 'erreur' ? 'Réessayer' : 'Tester' }} {{ carte.nom }}">
                         {{ ux_icon('lucide:plug-zap', {'aria-hidden': 'true'}) }}{{ carte.actif and statut.value == 'erreur' ? 'Réessayer' : 'Tester' }}
                     </button>

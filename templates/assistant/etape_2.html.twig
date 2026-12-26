@@ -1,3 +1,4 @@
+{% import 'components/action_longue.html.twig' as al %}
 {# Étape 2 : le profil. Trois voies (CV PDF, export PDF LinkedIn, lien public), puis les questions une à une, puis la relecture. #}
 {% if sousEtape == 'choix' %}
     <p class="doux">Trois façons de remplir votre profil. Dans tous les cas l'IA lit le document, puis vous pose quelques questions.</p>
@@ -27,12 +28,12 @@
                 <a class="bouton secondaire" href="#export-linkedin">Utiliser l'export PDF</a>
             </div>
         {% endif %}
-        <form method="post" action="{{ path('assistant_profil_lien') }}" class="pile">
+        <form method="post" action="{{ path('assistant_profil_lien') }}" class="pile" {{ al.attributs('{fournisseur} analyse votre CV en ligne', '1 à 2 minutes', 'Analyse…', 'file-up') }}>
             <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
             <label class="champ" for="lien-cv">Adresse du CV
                 <input type="url" id="lien-cv" name="url" required placeholder="https://exemple.org/camille-exemple" autocomplete="off">
             </label>
-            <button type="submit" class="bouton" data-turbo-submits-with="Analyse en cours…">Analyser ce lien</button>
+            <button type="submit" class="bouton">Analyser ce lien</button>
         </form>
     </section>
 {% elseif sousEtape == 'questions' %}

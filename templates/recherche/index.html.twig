@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import 'components/action_longue.html.twig' as al %}
 
 {% form_theme planification 'form/theme.html.twig' %}
 
@@ -34,7 +35,7 @@
                     </dl>
                     {% if recherche.derniereErreur %}<p class="message message-erreur" role="alert">{{ recherche.derniereErreur|nl2br }}</p>{% endif %}
                     <div class="rangee">
-                        <form method="post" action="{{ path('recherche_lancer', {id: recherche.id}) }}">
+                        <form method="post" action="{{ path('recherche_lancer', {id: recherche.id}) }}" {{ al.attributs('Recherche des offres', 'en général moins d’une minute', 'Recherche…', 'briefcase') }}>
                             <input type="hidden" name="_token" value="{{ csrf_token('recherche') }}">
                             <button type="submit" class="bouton">Lancer maintenant</button>
                         </form>

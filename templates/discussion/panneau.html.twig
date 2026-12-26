@@ -7,11 +7,16 @@
 ] %}
 <turbo-frame id="discussion" data-discussion-fournisseur="{{ fournisseur }}">
     <div class="disc-tete">
-        <button class="bouton lien" type="button" data-action="discussion#fermer" aria-label="Fermer la discussion">
-            <span class="plein" aria-hidden="true">← Retour</span><span class="lateral" aria-hidden="true">Fermer ✕</span>
+        <button class="bouton secondaire icone fermer" type="button" data-action="discussion#fermer" aria-label="Fermer la discussion" title="Fermer">
+            <span class="plein" aria-hidden="true">{{ ux_icon('lucide:arrow-left') }}<span>Retour</span></span><span class="lateral" aria-hidden="true">{{ ux_icon('lucide:x') }}</span>
         </button>
-        <h2 id="disc-titre">Discussion avec {{ fournisseur }}</h2>
-        <button class="bouton secondaire" type="button" data-action="discussion#demanderNouvelle" aria-controls="disc-confirmation">Nouvelle discussion</button>
+        <div class="disc-titres">
+            <h2 id="disc-titre" aria-label="Discussion avec {{ fournisseur }}">Discussion</h2>
+            <p class="doux petit" aria-hidden="true">avec {{ fournisseur }}</p>
+        </div>
+        <button class="bouton secondaire icone nouvelle" type="button" data-action="discussion#demanderNouvelle" aria-controls="disc-confirmation" aria-label="Nouvelle discussion" title="Nouvelle discussion">
+            {{ ux_icon('lucide:square-pen', {'aria-hidden': 'true'}) }}
+        </button>
     </div>
 
     <div class="bandeau alerte pile disc-bandeau" id="disc-confirmation" role="group" aria-label="Confirmer la nouvelle discussion" data-discussion-target="confirmation" hidden>
@@ -34,14 +39,12 @@
 
     <div class="disc-fil" role="log" aria-live="polite" aria-label="Fil de la discussion" data-discussion-target="fil">
         {% if lignes is empty %}
-            <div class="bulle">
-                <span class="petit">{{ fournisseur }}</span>
-                Bonjour ! Dites-moi ce qui a changé : profil, recherches, candidatures, échanges, relances, bibliothèque de CV. Je montre toujours ce que je vais noter, et rien n'est écrit sans votre confirmation. Vous pouvez aussi déposer un CV en PDF (trombone ou glisser-déposer).
-                <div class="exemples-disc" role="group" aria-label="Exemples de messages">
-                    {% for exemple in exemples %}
-                        <button class="bouton secondaire puce" type="button" data-action="discussion#exemple" data-texte="{{ exemple[1] }}">{{ exemple[0] }}</button>
-                    {% endfor %}
-                </div>
+            <div class="bulle ia"><span class="petit">{{ fournisseur }}</span>Bonjour ! Dites-moi ce qui a changé : profil, recherches, candidatures, échanges, relances, bibliothèque de CV. Je montre toujours ce que je vais noter, et rien n'est écrit sans votre confirmation. Vous pouvez aussi déposer un CV en PDF (trombone ou glisser-déposer).</div>
+            <div class="exemples-disc" role="group" aria-label="Exemples de messages">
+                <p class="doux petit">Pour commencer, essayez :</p>
+                {% for exemple in exemples %}
+                    <button class="puce" type="button" data-action="discussion#exemple" data-texte="{{ exemple[1] }}">{{ ux_icon('lucide:sparkles', {'aria-hidden': 'true'}) }}<span>{{ exemple[0] }}</span></button>
+                {% endfor %}
             </div>
         {% endif %}
         {% for ligne in lignes %}
@@ -59,7 +62,7 @@
                     {{ ux_icon('lucide:paperclip', {'aria-hidden': 'true'}) }}<span class="sr-only">Joindre un CV en PDF (5 Mo au plus)</span>
                     <input type="file" name="cv" accept="application/pdf,.pdf" form="disc-cv" data-discussion-target="fichier" data-action="change->discussion#joindre">
                 </label>
-                <textarea name="message" rows="2" aria-label="Votre message" aria-describedby="disc-aide" placeholder="Écrivez votre message…" data-discussion-target="saisie" autocomplete="off"></textarea>
+                <textarea name="message" rows="2" data-action="input->discussion#ajuster" aria-label="Votre message" aria-describedby="disc-aide" placeholder="Écrivez votre message…" data-discussion-target="saisie" autocomplete="off"></textarea>
                 <button class="bouton" type="submit" data-discussion-target="envoyer">Envoyer</button>
             </div>
         </form>
@@ -67,6 +70,6 @@
               data-action="turbo:submit-start->discussion#debutCv turbo:submit-end->discussion#finEnvoi">
             <input type="hidden" name="_token" value="{{ jeton }}">
         </form>
-        <p class="doux petit" id="disc-aide">Entrée envoie · Maj+Entrée : nouvelle ligne. Ne collez jamais de clé ici : les clés se saisissent dans Réglages.</p>
+        <p class="doux petit" id="disc-aide">Entrée envoie · Maj+Entrée : nouvelle ligne · ne collez pas de clé ici (Réglages).</p>
     </div>
 </turbo-frame>

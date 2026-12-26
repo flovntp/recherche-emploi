@@ -1,4 +1,6 @@
 {
+    "name": "flovntp/recherche-emploi",
+    "description": "Outil auto-hébergé de recherche d'emploi : veille des offres, CV et lettres avec une CLI d'IA, suivi des candidatures, serveur MCP.",
     "type": "project",
     "license": "MIT",
     "minimum-stability": "stable",

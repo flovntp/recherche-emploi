@@ -1,9 +1,10 @@
 {# Dépôt d'un PDF dans l'assistant (CV ou export LinkedIn) : champ « cv », jeton « _token » (contrat de AssistantActionsController). #}
-<form method="post" action="{{ path('assistant_profil_cv') }}" enctype="multipart/form-data" class="pile">
+{% import 'components/action_longue.html.twig' as al %}
+<form method="post" action="{{ path('assistant_profil_cv') }}" enctype="multipart/form-data" class="pile" {{ al.attributs('{fournisseur} analyse votre CV', '1 à 2 minutes', 'Analyse…', 'file-up') }}>
     <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
     <label class="champ" for="{{ id }}">Fichier PDF
         <input type="file" id="{{ id }}" name="cv" accept="application/pdf,.pdf" required aria-describedby="{{ id }}-aide">
         <small id="{{ id }}-aide">PDF uniquement, 10 Mo au plus. L'analyse peut durer une à deux minutes.</small>
     </label>
-    <button type="submit" class="bouton" data-turbo-submits-with="Analyse en cours…">{{ libelle }}</button>
+    <button type="submit" class="bouton">{{ libelle }}</button>
 </form>

@@ -1,4 +1,5 @@
 {% extends 'base.html.twig' %}
+{% import 'components/action_longue.html.twig' as al %}
 
 {% set titre_ecran = 'Modifier le CV' %}
 
@@ -9,7 +10,7 @@
     {% set formations = contenu.formations|merge([{intitule: '', etablissement: '', annee: ''}]) %}
     {% set langues = contenu.langues|merge([{langue: '', niveau: ''}]) %}
 
-    <form method="post" action="{{ path('bibliotheque_modifier', {id: metier.id}) }}" class="pile">
+    <form method="post" action="{{ path('bibliotheque_modifier', {id: metier.id}) }}" class="pile" {{ al.attributs('', '', 'Génération du PDF…') }}>
         <input type="hidden" name="_token" value="{{ csrf_token('bibliotheque') }}">
 
         <twig:Carte :titre="'CV de base · ' ~ metier.libelle">
@@ -59,7 +60,7 @@
         </twig:Carte>
 
         <div class="rangee">
-            <button type="submit" class="bouton" data-turbo-submits-with="Génération du PDF…">Enregistrer et régénérer le PDF</button>
+            <button type="submit" class="bouton">Enregistrer et régénérer le PDF</button>
             <a class="bouton secondaire" href="{{ path('bibliotheque') }}">Annuler</a>
         </div>
     </form>

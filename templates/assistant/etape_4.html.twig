@@ -1,3 +1,4 @@
+{% import 'components/action_longue.html.twig' as al %}
 {# Étape 4 : première recherche. Créée comme une recherche normale (/recherches), lancée tout de suite. #}
 {% if derniere and derniere.derniereExecution %}
     <twig:Etat :titre="(derniere.dernieresNouvelles ?? 0) == 1 ? '1 offre trouvée' : (derniere.dernieresNouvelles ?? 0) ~ ' offres trouvées'"
@@ -7,7 +8,7 @@
     {% if derniere.derniereErreur %}<p class="bandeau alerte" role="alert">{{ derniere.derniereErreur|nl2br }}</p>{% endif %}
 {% endif %}
 
-<form method="post" action="{{ path('assistant_recherche') }}" class="pile">
+<form method="post" action="{{ path('assistant_recherche') }}" class="pile" {{ al.attributs('Recherche des offres', 'en général moins d’une minute', 'Recherche…', 'briefcase') }}>
     <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
     <label class="champ" for="intitules">Intitulés de poste, un par ligne
         <textarea id="intitules" name="intitules" rows="4" required aria-describedby="intitules-aide"></textarea>
@@ -26,7 +27,7 @@
             <input type="number" id="rayon" name="rayon" value="{{ rayon }}" min="5" max="200" step="5">
         </label>
     </div>
-    <button type="submit" class="bouton" data-turbo-submits-with="Recherche en cours…">
+    <button type="submit" class="bouton">
         {{ derniere ? 'Créer et lancer une autre recherche' : 'Lancer la recherche' }}
     </button>
 </form>

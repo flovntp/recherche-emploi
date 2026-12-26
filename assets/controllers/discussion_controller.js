@@ -108,7 +108,15 @@ export default class extends Controller {
 
     exemple(ev) {
         this.saisieTarget.value = ev.currentTarget.dataset.texte;
+        this.ajuster();
         this.saisieTarget.focus();
+    }
+
+    // Saisie qui grandit avec le texte : de 2 à 6 lignes, puis défilement.
+    ajuster() {
+        const champ = this.saisieTarget;
+        champ.style.height = 'auto';
+        champ.style.height = `${Math.min(champ.scrollHeight, 168)}px`;
     }
 
     verifier(ev) {
