@@ -259,4 +259,22 @@ class Profil
     {
         return $this->questions->filter(static fn (QuestionProfil $q): bool => QuestionProfil::EN_ATTENTE === $q->getStatut())->count();
     }
+
+    /** Nombre total de questions posées lors du dernier import (le « M » de « Question N sur M »). */
+    public function nombreQuestions(): int
+    {
+        return $this->questions->count();
+    }
+
+    /** Rang (à partir de 1) de la question en cours : les questions déjà traitées plus une (le « N » de « Question N sur M »). */
+    public function numeroQuestionEnCours(): int
+    {
+        return $this->nombreQuestions() - $this->nombreQuestionsEnAttente() + 1;
+    }
+
+    /** Aucun CV analysé, aucun nom, aucune expérience : l'instance n'a pas encore de profil. */
+    public function estVide(): bool
+    {
+        return null === $this->cvTexte && null === $this->nomComplet && $this->experiences->isEmpty();
+    }
 }

@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Discussion;
+
+use App\Ia\ErreurFournisseur;
+use App\Ia\RegistreFournisseurs;
+use App\Mcp\Proposition\PropositionEcriture;
+use Doctrine\ORM\EntityManagerInterface;
+
+/** Tout ce que le gabarit du panneau affiche : fil, cartes des propositions, nom du fournisseur et ses limites. */
+class PanneauDiscussion
+{
+    private const FOURNISSEUR_PAR_DEFAUT = 'Claude';
+
+    public function __construct(
+        private readonly HistoriqueDiscussion $historique,
+        private readonly RegistreFournisseurs $registre,
+        private readonly TourIa $tour,
+        private readonly EntityManagerInterface $em,
+    ) {
+    }
+
+    /** @return array{lignes: list<array{message: MessageDiscussion, vue: ?VueProposition}>, fournisseur: string, sansMcp: bool, reessayable: bool} */
+    public function donnees(): array
+    {
+        $messages = $this->historique->messages();
+        $dernier = [] === $messages ? null : $messages[array_key_last($messages)];
+        $envoye = $this->historique->dernierMessageUtilisateur();
+
+        return [
+            'lignes' => array_map(fn (MessageDiscussion $m): array => ['message' => $m, 'vue' => $this->vue($m)], $messages),
+            'fournisseur' => $this->nomFournisseur(),
+            'sansMcp' => $this->fournisseurSansMcp(),
+            'reessayable' => null !== $dernier && $dernier->getRole()->estErreur() && RoleMessage::Utilisateur === $envoye?->getRole(),
+        ];
+    }
+
+    public function nomFournisseur(): string
+    {
+        try {
+            return $this->registre->actif()->nom();
+        } catch (ErreurFournisseur) {
+            return self::FOURNISSEUR_PAR_DEFAUT;
+        }
+    }
+
+    /** Un fournisseur est choisi et il ne sait pas proposer d'écriture : à dire dans l'interface. */
+    private function fournisseurSansMcp(): bool
+    {
+        try {
+            $this->registre->actif();
+        } catch (ErreurFournisseur) {
+            return false;
+        }
+
+        return !$this->tour->agitParMcp();
+    }
+
+    private function vue(MessageDiscussion $message): ?VueProposition
+    {
+        if (RoleMessage::Proposition !== $message->getRole() || null === $message->getPropositionId()) {
+            return null;
+        }
+        $proposition = $this->em->find(PropositionEcriture::class, $message->getPropositionId());
+        if (null !== $proposition) {
+            $this->em->refresh($proposition);
+        }
+
+        return null === $proposition ? null : VueProposition::depuis($proposition);
+    }
+}

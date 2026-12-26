@@ -9,6 +9,7 @@ use App\Bibliotheque\ErreurBibliotheque;
 use App\Bibliotheque\Metier;
 use App\Bibliotheque\MetierRepository;
 use App\Bibliotheque\VarianteRepository;
+use App\Candidature\AjouteurAuSuivi;
 use App\Ia\ErreurFournisseur;
 use App\Offre\Offre;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +25,7 @@ final class PostulerController extends AbstractController
         private readonly BibliothequeCv $bibliotheque,
         private readonly MetierRepository $metiers,
         private readonly VarianteRepository $variantes,
+        private readonly AjouteurAuSuivi $suivi,
     ) {
     }
 
@@ -79,6 +81,23 @@ final class PostulerController extends AbstractController
         }
 
         return $this->retour($offre, $metier);
+    }
+
+    /** R14 : créée à « À envoyer » une fois la variante générée ; si l'offre est déjà suivie, on ouvre la candidature existante. */
+    #[Route('/offres/{id}/postuler/suivi', name: 'postuler_suivi', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function ajouterAuSuivi(Request $request, Offre $offre): RedirectResponse
+    {
+        $metier = $this->metiers->find($request->request->getInt('metier'));
+        $variante = null === $metier ? null : $this->variantes->trouver($metier, $offre);
+        if (!$this->jetonValide($request, $offre) || null === $metier || null === $variante) {
+            $this->addFlash('erreur', 'Générez d\'abord le CV adapté et la lettre, puis ajoutez au suivi.');
+
+            return $this->redirectToRoute('postuler', ['id' => $offre->getId()]);
+        }
+        [$candidature, $creee] = $this->suivi->ajouter($offre, $variante);
+        $this->addFlash($creee ? 'succes' : 'info', $creee ? 'Candidature ajoutée au suivi (À envoyer).' : 'Cette offre est déjà dans votre suivi.');
+
+        return $this->redirectToRoute('suivi_detail', ['id' => $candidature->getId()]);
     }
 
     /** @param list<Metier> $metiers */

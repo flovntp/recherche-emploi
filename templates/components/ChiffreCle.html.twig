@@ -1,0 +1,3 @@
+{# Chiffre clé du tableau de bord (R18) : un lien vers le suivi filtré. #}
+{% props valeur, libelle, url, alerte = false %}
+<a href="{{ url }}" class="stat{{ alerte ? ' alerte-stat' : '' }}"><strong>{{ valeur }}</strong><span>{{ libelle }}</span></a>

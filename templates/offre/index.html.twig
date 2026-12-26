@@ -35,9 +35,14 @@
     <p class="doux" role="status">{{ offres|length }} offre{{ offres|length > 1 ? 's' : '' }}</p>
 
     {% if offres is empty %}
-        {% if not sourceEnZoneConfiguree %}
-            <twig:Etat titre="Aucune source d'offres configurée." message="Adzuna n'est pas configurée : renseignez ADZUNA_APP_ID et ADZUNA_APP_KEY dans l'environnement. Remotive, active par défaut, ne couvre que les recherches en full remote.">
-                <a class="bouton" href="{{ path('recherches') }}">Recherches</a>
+        {% if aucuneRecherche %}
+            <twig:Etat titre="Aucune recherche n'est configurée, donc aucune offre.">
+                <a class="bouton" href="{{ path('assistant_etape', {numero: 4}) }}">Créer ma première recherche</a>
+            </twig:Etat>
+        {% elseif not sourceEnZoneConfiguree %}
+            <twig:Etat titre="Aucune source d'offres configurée." message="Adzuna n'est pas configurée : saisissez ses clés dans l'assistant de configuration (ou ADZUNA_APP_ID et ADZUNA_APP_KEY dans l'environnement). Remotive, active par défaut, ne couvre que les recherches en full remote.">
+                <a class="bouton" href="{{ path('assistant_etape', {numero: 3}) }}">Configurer une source</a>
+                <a class="bouton secondaire" href="{{ path('recherches') }}">Recherches</a>
             </twig:Etat>
         {% else %}
             <twig:Etat titre="Aucune offre pour l'instant." message="Lancez une recherche ou assouplissez les filtres.">

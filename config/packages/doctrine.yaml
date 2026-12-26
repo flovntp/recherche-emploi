@@ -4,6 +4,8 @@ doctrine:
         profiling_collect_backtrace: '%kernel.debug%'
     orm:
         validate_xml_mapping: true
+        # Comportement par défaut de Doctrine ORM 4 (évite l'avertissement de SchemaTool).
+        use_schema_editor_api: true
         naming_strategy: doctrine.orm.naming_strategy.underscore
         auto_mapping: true
         mappings:

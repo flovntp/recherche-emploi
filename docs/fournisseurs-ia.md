@@ -12,6 +12,12 @@ VNTP Emploi génère CV et lettres en appelant la **CLI officielle** d'un fourni
 
 Ne jamais commiter un identifiant. Traitez-le comme un mot de passe.
 
+Les jetons saisis dans l'outil sont chiffrés en base : générez et sauvegardez d'abord la clé maîtresse, voir [Chiffrement des secrets](../README.md#chiffrement-des-secrets).
+
+## Où saisir le jeton ou la clé
+
+L'assistant de configuration (`/assistant`, étape 1) permet de coller le jeton Claude Code (`CLAUDE_CODE_OAUTH_TOKEN`) ou la clé Mistral (`MISTRAL_API_KEY`). La valeur est gardée en base, dans `DATA_DIR` (hors du dépôt), et n'est jamais réaffichée : seul l'état « configurée » ou « absente » apparaît. Si la variable d'environnement correspondante est remplie sur le serveur, **elle reste prioritaire** sur la valeur saisie dans l'interface. Codex et Gemini se connectent par leur propre commande sur le serveur : l'assistant donne seulement la commande à copier.
+
 ## Claude Code
 
 - Sur une machine avec navigateur : `claude setup-token` génère un jeton OAuth valable un an. Il n'est enregistré nulle part : copiez-le.

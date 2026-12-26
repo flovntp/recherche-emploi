@@ -48,6 +48,12 @@ abstract class FournisseurCli implements FournisseurIa
         return null !== $this->lanceur->resoudre($this->parametres()->binaire);
     }
 
+    /** Programme effectivement utilisé (réglage ou valeur par défaut) : sert à la détection et au message « attendu : … ». */
+    public function binaire(): string
+    {
+        return $this->parametres()->binaire;
+    }
+
     public function testerConnexion(): ResultatTest
     {
         try {
@@ -71,25 +77,43 @@ abstract class FournisseurCli implements FournisseurIa
     /** Lance la CLI et renvoie le texte brut de la réponse. */
     protected function obtenirTexte(string $prompt): string
     {
+        return $this->extraireTexte($this->executer($this->arguments($prompt), $this->entree($prompt)));
+    }
+
+    /**
+     * Lance la CLI avec ces arguments et cette entrée, et renvoie sa sortie standard (enveloppe comprise) si elle a réussi.
+     *
+     * @param list<string> $arguments
+     *
+     * @throws ErreurFournisseur
+     */
+    protected function executer(array $arguments, string $entree): string
+    {
         $parametres = $this->parametres();
         $sortie = $this->lanceur->lancer(
             $this->nom(),
-            [$parametres->binaire, ...$this->arguments($prompt)],
-            $this->entree($prompt),
+            [$parametres->binaire, ...$arguments],
+            $entree,
             $parametres->delai,
             $this->environnement(),
         );
         $this->verifierSortie($sortie);
 
-        return $this->extraireTexte($sortie->sortie);
+        return $sortie->sortie;
     }
 
     protected function verifierSortie(SortieCommande $sortie): void
     {
         if (!$sortie->reussie()) {
             $detail = '' !== trim($sortie->erreurs) ? $sortie->erreurs : $sortie->sortie;
-            throw ErreurFournisseur::nonConnecte($this->nom(), $detail);
+            throw ErreurFournisseur::nonConnecte($this->nom(), $this->sansSecret($detail));
         }
+    }
+
+    /** Retire tout secret connu d'un texte venu du programme (sortie d'erreur) avant qu'il ne finisse dans un message. Les agents à jeton le surchargent. */
+    protected function sansSecret(string $texte): string
+    {
+        return $texte;
     }
 
     protected function parametres(): ParametresFournisseur

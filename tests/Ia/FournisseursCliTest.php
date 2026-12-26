@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Ia;
 
+use App\Configuration\CoffreSecrets;
 use App\Ia\ErreurFournisseur;
 use App\Ia\ExtracteurJson;
 use App\Ia\Fournisseur\ClaudeCode;
@@ -28,7 +29,7 @@ final class FournisseursCliTest extends TestCase
     {
         $enveloppe = json_encode(['type' => 'result', 'is_error' => false, 'result' => "Voici :\n".self::REPONSE]);
         $lanceur = LanceurFactice::sortie((string) $enveloppe);
-        $claude = new ClaudeCode($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'claude', 'jeton-fictif');
+        $claude = new ClaudeCode($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'claude', Montage::coffre([CoffreSecrets::CLAUDE_CODE_OAUTH_TOKEN => 'jeton-fictif']));
 
         self::assertSame(['ville' => 'Exempleville'], $claude->demander('Où ?', self::SCHEMA));
 
@@ -42,7 +43,7 @@ final class FournisseursCliTest extends TestCase
     public function testClaudeCodeSignaleUnJetonRefuse(): void
     {
         $enveloppe = json_encode(['is_error' => true, 'result' => 'Invalid API key · Please run /login']);
-        $claude = new ClaudeCode(LanceurFactice::sortie((string) $enveloppe), $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'claude');
+        $claude = new ClaudeCode(LanceurFactice::sortie((string) $enveloppe), $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'claude', Montage::coffre());
 
         $this->expectException(ErreurFournisseur::class);
         $this->expectExceptionMessage('Invalid API key');
@@ -64,7 +65,7 @@ final class FournisseursCliTest extends TestCase
     {
         $messages = [['role' => 'user', 'content' => 'x'], ['role' => 'assistant', 'content' => 'Voilà '.self::REPONSE]];
         $lanceur = LanceurFactice::sortie((string) json_encode($messages));
-        $vibe = new MistralVibe($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'vibe', 'cle-fictive');
+        $vibe = new MistralVibe($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'vibe', Montage::coffre([CoffreSecrets::MISTRAL_API_KEY => 'cle-fictive']));
 
         self::assertSame(['ville' => 'Exempleville'], $vibe->demander('Où ?', self::SCHEMA));
 

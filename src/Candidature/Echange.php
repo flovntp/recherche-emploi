@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 /** Une ligne de l'historique d'une candidature (échange saisi, ou changement de statut ajouté automatiquement). */
 #[ORM\Entity]
 #[ORM\Table(name: 'echange_candidature')]
+#[ORM\Index(name: 'idx_echange_candidature', columns: ['candidature_id'])]
 class Echange
 {
     #[ORM\Id]

@@ -23,6 +23,12 @@ parameters:
     env(FRANCE_TRAVAIL_EVENTS_PATH): '/partenaire/evenements/v1/evenements'
     # Une offre est expirée quand aucune de ses sources ne la renvoie pendant ce nombre d'exécutions complètes.
     env(OFFRE_ABSENCES_MAX): '3'
+    # Clé maîtresse (32 octets en base64) qui chiffre les secrets saisis dans l'outil : à mettre dans .env.local.
+    env(APP_CLE_SECRETS): ''
+    # Nouvelle clé, le temps d'une rotation (php bin/console app:secrets:rotation).
+    env(APP_CLE_SECRETS_NOUVELLE): ''
+    # Serveur MCP : hôtes supplémentaires acceptés par /mcp, séparés par des virgules (le hôte de DEFAULT_URI l'est déjà).
+    env(MCP_HOTES_AUTORISES): ''
 
 services:
     _defaults:
@@ -35,21 +41,67 @@ services:
         exclude:
             - '../src/Kernel.php'
             - '../src/Reglages/Reglages.php'
-            - '../src/Profil/{Profil,Experience,QuestionProfil,ErreurProfil,Normalisation,SchemasProfil,PromptsProfil}.php'
+            - '../src/Profil/{Profil,Experience,QuestionProfil,ErreurProfil,ErreurLinkedin,Normalisation,SchemasProfil,PromptsProfil}.php'
             - '../src/Ia/{ResultatTest,ErreurFournisseur,ParametresFournisseur,SortieCommande}.php'
             - '../src/Offre/{Offre,OffreSource,OffreBrute,ResultatSource,FiltreOffres,ErreurSource,Empreinte,DetecteurTeletravail}.php'
             - '../src/Offre/Source/ReponseJson.php'
             - '../src/Recherche/{Recherche,CritereRecherche,ResultatExecution,NouvellesOffresTrouvees,LancerVeille}.php'
             - '../src/Evenement/{Evenement,EvenementBrut,TypeEvenement}.php'
+            - '../src/Candidature/{Candidature,Echange,StatutCandidature,DonneesCandidature,PlanRelance,ChiffresSuivi,StatistiquesSuivi,SelectionSuivi,ExportCsvSuivi}.php'
+            - '../src/Configuration/{SecretEnregistre,EtatSecret,ErreurSecret}.php'
+            - '../src/Assistant/{EtapeAssistant,StatutEtape,EtapeEnregistree,LigneConfiguration,ErreurAssistant,CarteFournisseur,CarteSource,ApercuProfil}.php'
             - '../src/Bibliotheque/{ContenuCv,Metier,VarianteCv,VarianteGeneree,ErreurBibliotheque,LibellesCv,NomsFichiers,SchemasCv,PromptsCv}.php'
+            - '../src/Mcp/ErreurMcp.php'
+            - '../src/Mcp/Proposition/{PropositionEcriture,TypeProposition,EtatProposition,EtatElement,Action,ElementProposition,ResumeProposition}.php'
+            - '../src/Mcp/Application/ResultatApplication.php'
+            - '../src/Ia/ReponseConversation.php'
+            - '../src/Discussion/{RoleMessage,MessageDiscussion,SessionDiscussion,VueProposition,PromptsDiscussion}.php'
+            - '../src/Mcp/Preparation/{ChampsValides,ChampsCandidature,ChampsExperience,ChampsProfil,ChampsRecherche}.php'
+            - '../src/Mcp/Outil/VuesCandidature.php'
+
+    # Secrets (clés d'API, jetons des CLI d'IA) : un seul lecteur. La variable d'environnement, si elle est
+    # remplie, est prioritaire ; sinon la valeur saisie dans l'interface (en base, dans DATA_DIR).
+    App\Configuration\ChiffreurSecrets:
+        arguments:
+            $cleBase64: '%env(APP_CLE_SECRETS)%'
+
+    App\Configuration\RotationCleCommande:
+        arguments:
+            $cleActuelle: '%env(APP_CLE_SECRETS)%'
+            $cleNouvelle: '%env(APP_CLE_SECRETS_NOUVELLE)%'
+
+    App\Configuration\CoffreSecrets:
+        arguments:
+            $env:
+                ADZUNA_APP_ID: '%env(default::ADZUNA_APP_ID)%'
+                ADZUNA_APP_KEY: '%env(default::ADZUNA_APP_KEY)%'
+                FRANCE_TRAVAIL_CLIENT_ID: '%env(default::FRANCE_TRAVAIL_CLIENT_ID)%'
+                FRANCE_TRAVAIL_CLIENT_SECRET: '%env(default::FRANCE_TRAVAIL_CLIENT_SECRET)%'
+                CLAUDE_CODE_OAUTH_TOKEN: '%env(default::CLAUDE_CODE_OAUTH_TOKEN)%'
+                MISTRAL_API_KEY: '%env(default::MISTRAL_API_KEY)%'
+                MCP_TOKEN: '%env(default::MCP_TOKEN)%'
+
+    # Serveur MCP : la protection DNS rebinding accepte localhost, l'hôte de DEFAULT_URI (adresse Tailscale) et MCP_HOTES_AUTORISES.
+    App\Mcp\Serveur\TransportHttp:
+        arguments:
+            $adresseBase: '%env(DEFAULT_URI)%'
+            $hotesSupplementaires: '%env(MCP_HOTES_AUTORISES)%'
+
+    App\Mcp\Serveur\GenererJetonCommande:
+        arguments:
+            $adresseBase: '%env(DEFAULT_URI)%'
+
+    # Discussion avec l'IA : le serveur MCP est relancé en stdio (php bin/console app:mcp:serveur) par `claude --mcp-config`.
+    App\Discussion\ConfigMcpTemporaire:
+        arguments:
+            $dossierProjet: '%kernel.project_dir%'
+            $environnement: '%kernel.environment%'
 
     # Fournisseurs d'IA : toute classe implémentant FournisseurIa est taguée automatiquement
-    # (AutoconfigureTag sur l'interface). Les secrets viennent uniquement de l'environnement
-    # et ne sont jamais écrits en base.
+    # (AutoconfigureTag sur l'interface). Les secrets sont lus par CoffreSecrets.
     App\Ia\Fournisseur\ClaudeCode:
         arguments:
             $binaireParDefaut: '%env(CLAUDE_BIN)%'
-            $jeton: '%env(default::CLAUDE_CODE_OAUTH_TOKEN)%'
 
     App\Ia\Fournisseur\CodexCli:
         arguments:
@@ -62,7 +114,6 @@ services:
     App\Ia\Fournisseur\MistralVibe:
         arguments:
             $binaireParDefaut: '%env(VIBE_BIN)%'
-            $cle: '%env(default::MISTRAL_API_KEY)%'
 
     App\Profil\DepotCv:
         arguments:

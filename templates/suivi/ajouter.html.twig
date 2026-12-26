@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% form_theme formulaire 'form/theme.html.twig' %}
+
+{% set titre_ecran = 'Ajouter une candidature' %}
+
+{% block title %}Ajouter une candidature · VNTP Emploi{% endblock %}
+
+{% block body %}
+    <twig:Carte titre="Nouvelle candidature">
+        <p class="doux petit">Entreprise et intitulé suffisent ; tous les autres champs sont facultatifs.</p>
+        {{ form_start(formulaire, {attr: {class: 'pile'}}) }}
+            {{ form_errors(formulaire) }}
+            <div class="cartes">
+                {{ form_row(formulaire.entreprise) }}
+                {{ form_row(formulaire.intitule) }}
+                {{ form_row(formulaire.statut) }}
+            </div>
+            <details class="depliant"{% if formulaire.vars.submitted %} open{% endif %}>
+                <summary>Autres champs (facultatifs)</summary>
+                <div class="cartes">{{ form_rest(formulaire) }}</div>
+            </details>
+            <div class="rangee">
+                <button type="submit" class="bouton">Enregistrer</button>
+                <a class="bouton secondaire" href="{{ path('suivi') }}">Annuler</a>
+            </div>
+        {{ form_end(formulaire, {render_rest: false}) }}
+    </twig:Carte>
+{% endblock %}

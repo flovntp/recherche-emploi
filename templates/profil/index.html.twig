@@ -9,11 +9,13 @@
 {% block body %}
     {# États (R10, R11) : vide (pas de CV), questions (l'IA demande des précisions), complet (profil éditable). #}
     {% if question %}
-        <twig:QuestionIa :question="question" :restantes="restantes" />
-    {% elseif profil.cvFichier %}
+        <twig:QuestionIa :question="question" :restantes="restantes" :numero="profil.numeroQuestionEnCours" :total="profil.nombreQuestions" />
+    {% elseif not profil.estVide %}
         <p><twig:Badge couleur="vert">Profil complet</twig:Badge></p>
     {% else %}
-        <twig:Etat titre="Déposez votre CV pour commencer." message="L'IA en extrait votre profil, puis vous pose quelques questions. Vous pourrez tout corriger." icone="lucide:file-up" />
+        <twig:Etat titre="Votre profil est vide." message="Déposez un CV ou l'export PDF de votre profil LinkedIn : l'IA en extrait votre profil, puis vous pose quelques questions. Vous pourrez tout corriger." icone="lucide:file-up">
+            <a class="bouton" href="{{ path('assistant_etape', {numero: 2}) }}">Compléter mon profil</a>
+        </twig:Etat>
     {% endif %}
 
     {% if profil.cvFichier %}

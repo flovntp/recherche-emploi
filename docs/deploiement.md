@@ -39,7 +39,11 @@ DEFAULT_URI=https://serveur-exemple.tailnet-exemple.ts.net
 
 Générer `APP_SECRET` : `openssl rand -hex 32`.
 
+Générer la clé maîtresse des secrets enregistrés et la sauvegarder hors du serveur avant de saisir une clé dans l'outil : voir [Chiffrement des secrets](../README.md#chiffrement-des-secrets).
+
 **`DATA_DIR` doit être hors du dépôt**, par exemple `/srv/emploi/data`, avec les droits d'écriture pour l'utilisateur du service.
+
+**Faites tourner l'application sous un utilisateur dédié**, sur un serveur où vous seul avez un compte. Les jetons des CLI d'IA (Claude Code, Mistral) leur sont passés par variable d'environnement, comme ces CLI le prévoient : sous Linux, seuls cet utilisateur et root peuvent les lire. Les clés Adzuna voyagent dans l'adresse des requêtes, comme l'impose leur API : n'enregistrez pas les adresses complètes si vous placez un proxy devant le serveur.
 
 ## 4. Base et migrations
 
@@ -128,6 +132,35 @@ tailscale serve status
 ```
 
 L'application est joignable sur `https://serveur-exemple.tailnet-exemple.ts.net`, depuis les appareils de votre tailnet seulement. Le serveur MCP et la PWA utilisent cette même adresse.
+
+### Limiter la taille des requêtes vers /mcp
+
+L'appli limite déjà la taille de chaque champ et le nombre de propositions en attente (50). Il reste utile de plafonner le corps des requêtes au niveau du serveur web : une requête énorme ne consomme alors ni mémoire ni CPU avant les validations de l'appli.
+
+Avec `frankenphp php-server` (section 5), il n'y a pas de `Caddyfile` : seule la limite globale de PHP (`post_max_size`, 8 Mo par défaut) s'applique, à tout le site. Elle doit rester au-dessus de 5 Mo pour l'envoi des CV en PDF. Pour une limite propre à `/mcp`, lancez FrankenPHP avec un `Caddyfile` (`frankenphp run --config Caddyfile`, lancé depuis le même dossier ; adaptez `ExecStart`). La directive `request_body` demande un FrankenPHP construit sur Caddy 2.10 ou plus récent :
+
+```caddyfile
+:8080 {
+    root public/
+    request_body /mcp {
+        max_size 1MB
+    }
+    php_server
+}
+```
+
+nginx placé en proxy devant l'appli :
+
+```nginx
+location /mcp {
+    client_max_body_size 1m;
+    proxy_pass http://127.0.0.1:8080;
+}
+```
+
+Une requête trop grosse reçoit une erreur 413 avant d'atteindre l'appli. Vérifiez la configuration avant de la recharger : `nginx -t` pour nginx ; pour FrankenPHP, relancez le service et lisez son journal (`journalctl -u emploi-web -n 50`) : une erreur de `Caddyfile` l'empêche de démarrer.
+
+Sources : <https://caddyserver.com/docs/caddyfile/directives/request_body>, <https://frankenphp.dev/docs/config/>, <https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size>
 
 ## 8. Sauvegarde
 

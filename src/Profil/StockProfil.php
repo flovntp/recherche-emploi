@@ -24,6 +24,12 @@ class StockProfil
         return $profil;
     }
 
+    /** Le profil enregistré, ou un profil vide non enregistré : lecture seule, rien n'est jamais écrit en base. */
+    public function lire(): Profil
+    {
+        return $this->em->find(Profil::class, Profil::ID_UNIQUE) ?? new Profil();
+    }
+
     public function enregistrer(): void
     {
         $this->em->flush();

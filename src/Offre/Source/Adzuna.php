@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Offre\Source;
 
+use App\Configuration\CoffreSecrets;
 use App\Offre\ChercheLesOffres;
 use App\Offre\OffreBrute;
 use App\Offre\ResultatSource;
@@ -26,8 +27,7 @@ final class Adzuna implements SourceOffres
 
     public function __construct(
         #[Autowire(service: 'adzuna.client')] private readonly HttpClientInterface $client,
-        #[Autowire('%env(default::ADZUNA_APP_ID)%')] private readonly ?string $appId,
-        #[Autowire('%env(default::ADZUNA_APP_KEY)%')] private readonly ?string $appKey,
+        private readonly CoffreSecrets $coffre,
         #[Autowire('%env(ADZUNA_COUNTRY)%')] private readonly string $pays,
     ) {
     }
@@ -44,7 +44,7 @@ final class Adzuna implements SourceOffres
 
     public function estConfiguree(): bool
     {
-        return '' !== trim((string) $this->appId) && '' !== trim((string) $this->appKey);
+        return null !== $this->coffre->lire(CoffreSecrets::ADZUNA_APP_ID) && null !== $this->coffre->lire(CoffreSecrets::ADZUNA_APP_KEY);
     }
 
     public function accepte(CritereRecherche $critere): bool
@@ -70,8 +70,8 @@ final class Adzuna implements SourceOffres
     private function parametres(CritereRecherche $critere): array
     {
         $parametres = [
-            'app_id' => (string) $this->appId,
-            'app_key' => (string) $this->appKey,
+            'app_id' => (string) $this->coffre->lire(CoffreSecrets::ADZUNA_APP_ID),
+            'app_key' => (string) $this->coffre->lire(CoffreSecrets::ADZUNA_APP_KEY),
             'what' => $critere->intitule,
             'results_per_page' => self::RESULTATS_PAR_PAGE,
             'max_days_old' => self::JOURS_MAX,

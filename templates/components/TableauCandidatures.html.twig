@@ -1,0 +1,32 @@
+{# Tableau de suivi (R15) : une seule boucle ; le CSS le transforme en cartes sous 640 px (data-label). Lignes vertes, rouges ou jaunes, toujours avec le libellé du statut. #}
+{% props candidatures, maintenant %}
+<div class="defile">
+    <table class="tableau">
+        <thead>
+            <tr>
+                <th scope="col">Entreprise</th><th scope="col">Intitulé</th><th scope="col">Statut</th><th scope="col">Relance prévue</th>
+                <th scope="col">Date d'entretien</th><th scope="col">Date d'envoi</th><th scope="col">Lien</th><th scope="col">Source</th>
+                <th scope="col">Contact</th><th scope="col">Localisation</th><th scope="col">Rémunération</th><th scope="col">Version du CV</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in candidatures %}
+                {% set due = c.relanceDue(maintenant) %}
+                <tr class="{{ c.classeLigne(maintenant) }}">
+                    <td data-label="Entreprise" class="titre-carte"><a href="{{ path('suivi_detail', {id: c.id}) }}">{{ c.entreprise }}</a></td>
+                    <td data-label="Intitulé">{{ c.intitule }}</td>
+                    <td data-label="Statut"><twig:BadgeStatut :statut="c.statut.value" :relanceDue="due" /></td>
+                    <td data-label="Relance prévue">{% if c.relancePrevue %}<strong>{{ c.relancePrevue|date('d/m/Y') }}{{ due ? ' · à relancer' : '' }}</strong>{% else %}—{% endif %}</td>
+                    <td data-label="Date d'entretien">{{ c.dateEntretien ? c.dateEntretien|date('d/m/Y H:i') : '—' }}</td>
+                    <td data-label="Date d'envoi" class="sec">{{ c.dateEnvoi ? c.dateEnvoi|date('d/m/Y') : '—' }}</td>
+                    <td data-label="Lien" class="sec">{% if c.lien %}<a href="{{ c.lien }}" target="_blank" rel="noopener noreferrer">annonce</a>{% else %}—{% endif %}</td>
+                    <td data-label="Source" class="sec">{{ c.source ?: '—' }}</td>
+                    <td data-label="Contact" class="sec">{{ c.contact ?: '—' }}</td>
+                    <td data-label="Localisation" class="sec">{{ c.localisation ?: '—' }}</td>
+                    <td data-label="Rémunération" class="sec">{{ c.remunerationMensuelle is not null ? c.remunerationMensuelle|number_format(0, ',', ' ') ~ ' €' : '—' }}</td>
+                    <td data-label="Version du CV" class="sec">{{ c.nomCv ?: '—' }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

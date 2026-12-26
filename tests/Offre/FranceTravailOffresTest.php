@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Offre;
 
 use App\FranceTravail\GeocodeurCommune;
+use App\Configuration\CoffreSecrets;
 use App\FranceTravail\JetonFranceTravail;
+use App\Tests\Support\Montage;
 use App\Offre\ErreurSource;
 use App\Offre\Source\FranceTravailOffres;
 use App\Recherche\CritereRecherche;
@@ -45,7 +47,7 @@ final class FranceTravailOffresTest extends TestCase
     private function source(MockHttpClient $client, ?string $identifiant = 'id-fictif'): FranceTravailOffres
     {
         $cache = new ArrayAdapter();
-        $jeton = new JetonFranceTravail($client, $cache, $identifiant, 'secret-fictif', self::URL_JETON);
+        $jeton = new JetonFranceTravail($client, $cache, Montage::coffre([CoffreSecrets::FRANCE_TRAVAIL_CLIENT_ID => $identifiant, CoffreSecrets::FRANCE_TRAVAIL_CLIENT_SECRET => 'secret-fictif']), self::URL_JETON);
         $geo = new GeocodeurCommune(new MockHttpClient(new MockResponse('[{"code":"99999"}]'), 'https://geo.exemple.test'), $cache);
 
         return new FranceTravailOffres($client, $jeton, $geo, 'scope-a scope-b');

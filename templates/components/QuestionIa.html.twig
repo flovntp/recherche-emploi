@@ -1,21 +1,23 @@
 {# Une question de l'IA à la fois (R11) : réponse libre ou « Passer ». Champs et routes : contrat du lot 1. #}
-{% props question, restantes %}
+{% props question, restantes, numero = null, total = null, action_repondre = null, action_passer = null, jeton = null %}
 <section {{ attributes.defaults({class: 'carte pile question'}) }} aria-labelledby="titre-question">
     <div class="rangee entre">
         <h2 id="titre-question">{{ ux_icon('lucide:sparkles', {'aria-hidden': 'true'}) }} Une question sur votre profil</h2>
-        <span class="doux petit" role="status">{{ restantes }} restante{{ restantes > 1 ? 's' : '' }}</span>
+        <span class="doux petit" role="status">
+            {% if numero and total %}Question {{ numero }} sur {{ total }}{% else %}{{ restantes }} restante{{ restantes > 1 ? 's' : '' }}{% endif %}
+        </span>
     </div>
     {% if question.experience %}<p class="doux">{{ question.experience.libelle }}</p>{% endif %}
     <p><strong>{{ question.texte }}</strong></p>
-    <form method="post" action="{{ path('profil_question_repondre', {id: question.id}) }}" class="pile">
-        <input type="hidden" name="_token" value="{{ csrf_token('profil-question') }}">
+    <form method="post" action="{{ action_repondre ?? path('profil_question_repondre', {id: question.id}) }}" class="pile">
+        <input type="hidden" name="_token" value="{{ jeton ?? csrf_token('profil-question') }}">
         <label class="champ" for="reponse">Votre réponse
             <textarea id="reponse" name="reponse" rows="3" required></textarea>
         </label>
         <button type="submit" class="bouton">Répondre</button>
     </form>
-    <form method="post" action="{{ path('profil_question_passer', {id: question.id}) }}">
-        <input type="hidden" name="_token" value="{{ csrf_token('profil-question') }}">
+    <form method="post" action="{{ action_passer ?? path('profil_question_passer', {id: question.id}) }}">
+        <input type="hidden" name="_token" value="{{ jeton ?? csrf_token('profil-question') }}">
         <button type="submit" class="bouton secondaire">Passer cette question</button>
     </form>
 </section>

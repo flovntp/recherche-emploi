@@ -12,6 +12,7 @@ class ImportCvEnLigne
 {
     private const TAILLE_MAX = 5 * 1024 * 1024;
     private const TEXTE_MAX = 60000;
+    private const HOTES_LINKEDIN = ['linkedin.com', 'lnkd.in'];
     private const MESSAGE_RESEAU_LOCAL = 'Les adresses du réseau local ne sont pas autorisées.';
 
     public function __construct(
@@ -51,12 +52,29 @@ class ImportCvEnLigne
     {
         $analyse = parse_url($url);
         $hote = strtolower((string) ($analyse['host'] ?? ''));
-        if (!in_array($analyse['scheme'] ?? '', ['http', 'https'], true) || '' === $hote) {
+        if (!in_array(strtolower((string) ($analyse['scheme'] ?? '')), ['http', 'https'], true) || '' === $hote) {
             throw new ErreurProfil('L\'adresse doit commencer par http:// ou https://.');
+        }
+        if ($this->hoteLinkedin($hote)) {
+            throw new ErreurLinkedin();
         }
         if ($this->hoteInterne($hote)) {
             throw new ErreurProfil(self::MESSAGE_RESEAU_LOCAL);
         }
+    }
+
+    /** linkedin.com, ses sous-domaines et son raccourci lnkd.in : jamais récupérés (conditions d'utilisation de LinkedIn). */
+    private function hoteLinkedin(string $hote): bool
+    {
+        $hote = rtrim($hote, '.');
+
+        foreach (self::HOTES_LINKEDIN as $domaine) {
+            if ($hote === $domaine || str_ends_with($hote, '.'.$domaine)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Contrôle textuel (message précoce) : localhost, IP privée ou réservée, y compris écrite en entier (2130706433). */

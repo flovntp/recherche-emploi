@@ -127,3 +127,99 @@ a { color: var(--accent); }
 .question { border-left: 4px solid var(--accent); }
 .progres { height: 8px; border-radius: 4px; background: var(--gris-fond); overflow: hidden; }
 .progres > div { height: 100%; background: var(--accent); }
+
+/* Suivi des candidatures : lignes colorées (couleur + libellé de statut), tableau qui devient cartes sous 640 px */
+.ligne-vert { background: var(--vert-fond); color: var(--vert-texte); }
+.ligne-rouge { background: var(--rouge-fond); color: var(--rouge-texte); }
+.ligne-jaune { background: var(--jaune-fond); color: var(--jaune-texte); }
+.ligne-vert a, .ligne-rouge a, .ligne-jaune a { color: inherit; }
+.defile { overflow-x: auto; border: 1px solid var(--bord); border-radius: var(--rayon); }
+.tableau { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tableau th, .tableau td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--bord); white-space: nowrap; vertical-align: top; }
+.tableau th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); background: var(--surface); position: sticky; top: 0; }
+@media (max-width: 640px) {
+  .defile { border: 0; overflow: visible; }
+  .tableau, .tableau tbody, .tableau tr, .tableau td { display: block; width: 100%; }
+  .tableau thead { display: none; }
+  .tableau tr { border: 1px solid var(--bord); border-radius: var(--rayon); padding: 8px 12px; margin-bottom: 10px; background: var(--surface); }
+  .tableau tr.ligne-vert { background: var(--vert-fond); } .tableau tr.ligne-rouge { background: var(--rouge-fond); } .tableau tr.ligne-jaune { background: var(--jaune-fond); }
+  .tableau td { border: 0; padding: 3px 0; white-space: normal; display: flex; gap: 8px; justify-content: space-between; }
+  .tableau td::before { content: attr(data-label); color: inherit; opacity: .75; font-size: 12px; font-weight: 600; flex: none; }
+  .tableau td.sec { display: none; }
+  .tableau td.titre-carte { font-weight: 700; font-size: 16px; }
+  .tableau td.titre-carte::before { display: none; }
+}
+
+/* Tableau de bord : chiffres clés et taux */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+.stat { border: 1px solid var(--bord); border-radius: var(--rayon); padding: 12px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--texte); min-height: 48px; background: var(--surface); }
+.stat strong { font-size: 26px; line-height: 1.1; }
+.stat span { font-size: 13px; color: var(--doux); }
+.stat.alerte-stat { background: var(--jaune-fond); } .stat.alerte-stat span, .stat.alerte-stat strong { color: var(--jaune-texte); }
+.chiffre { font-size: 26px; line-height: 1.1; display: block; }
+
+/* Assistant de première connexion (étapes, pastilles, commandes à copier). */
+.etapes { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; justify-content: space-between; }
+.etapes li { flex: 1; display: flex; justify-content: center; }
+.pastille { border: 2px solid var(--bord); background: var(--surface); color: var(--texte); border-radius: 999px; min-width: 48px; min-height: 48px;
+  font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.pastille .nom { display: none; font-weight: 600; font-size: 13px; }
+.pastille[aria-current="step"] { border-color: var(--accent); background: var(--accent-doux); }
+.pastille[data-etat-etape="faite"] { background: var(--vert-fond); color: var(--vert-texte); border-color: var(--vert-texte); }
+.pastille[data-etat-etape="erreur"] { background: var(--rouge-fond); color: var(--rouge-texte); border-color: var(--rouge-texte); }
+.pastille[data-etat-etape="passee"], .pastille[data-etat-etape="bientot"] { background: var(--gris-fond); color: var(--doux); border-style: dashed; }
+.titre-etape { font-size: 17px; }
+.titre-etape:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
+.copie { display: flex; gap: 8px; align-items: center; background: var(--gris-fond); border-radius: 8px; padding: 4px 4px 4px 12px; }
+.copie input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--texte); font: 13px var(--mono); }
+.copie .bouton { min-width: 48px; padding: 0 14px; }
+.agent.choisi { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ordre { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.facultatif { font-weight: 600; font-size: 13px; color: var(--doux); }
+.choix { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.kv dt { color: var(--doux); } .kv dd { margin: 0; }
+@media (min-width: 640px) { .pastille .nom { display: inline; } .pastille { padding: 0 12px; } .etapes { justify-content: flex-start; flex-wrap: wrap; } .etapes li { flex: none; } }
+
+/* Discussion avec l'IA : bouton « Discuter » dans la barre, panneau de 400 px à droite dès 1000 px, plein écran en dessous (R36 à R46). */
+.barre .bouton.discuter { white-space: nowrap; min-height: 48px; padding: 0 14px; }
+.discussion { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+.discussion[hidden] { display: none; }
+.discussion turbo-frame { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.disc-tete { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 8px 0 4px; border-bottom: 1px solid var(--bord); flex: none; }
+.disc-tete h2 { flex: 1; min-width: 0; margin: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.disc-tete .bouton { min-width: 48px; padding: 0 12px; }
+.disc-tete .lateral { display: none; }
+.disc-fil { flex: 1; min-height: 0; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.bulle { align-self: flex-start; max-width: 92%; padding: 10px 14px; border-radius: var(--rayon); background: var(--gris-fond); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bulle.moi { align-self: flex-end; background: var(--accent-doux); }
+.bulle .petit { display: block; color: var(--doux); font-weight: 600; }
+.exemples-disc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; white-space: normal; }
+.exemples-disc .puce { min-height: 48px; text-align: left; white-space: normal; }
+.ecriture { align-self: stretch; }
+.ecriture[data-statut="note"] { border-color: var(--vert-texte); }
+.ecriture[data-statut="annule"] { border-style: dashed; color: var(--doux); }
+.ecriture h3 { margin: 0; font-size: 16px; }
+.ecriture .sous { border: 1px solid var(--bord); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.ancien { color: var(--doux); text-decoration: line-through; }
+.actions-carte { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions-carte .bouton { flex: 1 1 auto; }
+.disc-bandeau { margin: 8px 12px 0; flex: none; }
+.disc-bandeau[hidden] { display: none; }
+.disc-pied { padding: 8px 12px 12px; border-top: 1px solid var(--bord); flex: none; display: flex; flex-direction: column; gap: 6px; }
+.disc-pied .petit, .disc-annonce { margin: 0; }
+.disc-saisie { display: flex; gap: 8px; align-items: flex-end; }
+.disc-saisie textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 160px; resize: vertical; padding: 12px; border: 1px solid var(--bord); border-radius: 8px;
+  background: var(--surface); color: var(--texte); font: 15px var(--police); }
+.disc-saisie .bouton { min-width: 48px; padding: 0 14px; }
+.joindre { cursor: pointer; padding: 0; position: relative; }
+.joindre input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.joindre:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+#disc-cv { display: none; }
+.discussion.depot::after { content: "Déposez le PDF ici"; position: absolute; inset: 8px; z-index: 5; display: flex; align-items: center; justify-content: center;
+  border: 3px dashed var(--accent); border-radius: var(--rayon); background: var(--accent-doux); color: var(--texte); font-weight: 700; pointer-events: none; }
+@media (min-width: 1000px) {
+  .discussion { inset: 0 0 0 auto; width: 400px; z-index: 4; border-left: 1px solid var(--bord); }
+  html[data-discussion="ouverte"] .principal { margin-right: 400px; }
+  .disc-tete .plein { display: none; } .disc-tete .lateral { display: inline; }
+}

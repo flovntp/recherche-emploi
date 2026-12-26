@@ -17,7 +17,7 @@ final class DonneesCandidature
     #[Assert\Length(max: 300)]
     public ?string $intitule = null;
 
-    #[Assert\Url(protocols: ['http', 'https'], message: 'Saisissez une adresse http(s) complète.')]
+    #[Assert\Url(protocols: ['http', 'https'], requireTld: true, message: 'Saisissez une adresse http(s) complète.')]
     #[Assert\Length(max: 500)]
     public ?string $lien = null;
 

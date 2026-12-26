@@ -1,0 +1,47 @@
+{# Étape 1 : l'agent d'IA. Une carte par agent : détection, consignes à copier, jeton (jamais réaffiché), « Tester » (R21, R29, R30). #}
+<p class="doux">Choisissez l'agent IA qui analysera votre CV et rédigera vos documents. Vous pourrez en changer dans Réglages.</p>
+
+<div class="pile" role="group" aria-label="Agent IA">
+    {% for carte in cartes %}
+        <section class="carte pile agent{{ carte.actif ? ' choisi' : '' }}" aria-labelledby="agent-{{ carte.identifiant }}">
+            <div class="rangee entre">
+                <h3 id="agent-{{ carte.identifiant }}">{{ carte.nom }}</h3>
+                {% if carte.actif %}<twig:Badge couleur="bleu">Agent actif</twig:Badge>{% endif %}
+            </div>
+            <p>
+                {% if carte.disponible %}
+                    <twig:Badge couleur="vert">Détectée{% if carte.version %} · version {{ carte.version }}{% endif %}</twig:Badge>
+                {% else %}
+                    <twig:Badge couleur="rouge">Introuvable{% if carte.attendu %} · attendu : {{ carte.attendu }}{% endif %}</twig:Badge>
+                {% endif %}
+            </p>
+            <div class="consigne pile">
+                <p class="petit">{{ carte.explication }}</p>
+                {% for commande in carte.commandes %}
+                    <twig:BlocCommande :commande="commande" :libelle="'Commande ' ~ loop.index ~ ' de ' ~ carte.nom" />
+                {% endfor %}
+            </div>
+            <form method="post" action="{{ path('assistant_fournisseur_tester', {identifiant: carte.identifiant}) }}" class="pile">
+                <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+                {% if carte.secretNom %}
+                    <label class="champ" for="secret-{{ carte.identifiant }}">
+                        {{ carte.secretNom == 'MISTRAL_API_KEY' ? 'Clé API Mistral' : 'Jeton OAuth Claude' }}
+                        <input type="password" id="secret-{{ carte.identifiant }}" name="secret" autocomplete="off" spellcheck="false"
+                               placeholder="{{ carte.etatSecret.value == 'configuree' ? 'Déjà enregistré : laissez vide pour le garder' : '' }}">
+                        <small>
+                            État : <twig:Badge :couleur="carte.etatSecret.couleur">{{ carte.etatSecret.libelle }}</twig:Badge>
+                            · la valeur n'est jamais réaffichée.
+                        </small>
+                    </label>
+                {% endif %}
+                <div class="rangee">
+                    <button type="submit" class="bouton secondaire" data-turbo-submits-with="Test en cours…"
+                            aria-label="{{ carte.actif and statut.value == 'erreur' ? 'Réessayer' : 'Tester' }} {{ carte.nom }}">
+                        {{ ux_icon('lucide:plug-zap', {'aria-hidden': 'true'}) }}{{ carte.actif and statut.value == 'erreur' ? 'Réessayer' : 'Tester' }}
+                    </button>
+                </div>
+            </form>
+        </section>
+    {% endfor %}
+</div>
+<p class="doux petit">Le test envoie une demande minimale et peut prendre quelques secondes. Le résultat s'affiche en haut de la page ; en cas d'échec, la cause est indiquée avec l'action à faire.</p>

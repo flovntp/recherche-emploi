@@ -1,0 +1,71 @@
+{# Étape 2 : le profil. Trois voies (CV PDF, export PDF LinkedIn, lien public), puis les questions une à une, puis la relecture. #}
+{% if sousEtape == 'choix' %}
+    <p class="doux">Trois façons de remplir votre profil. Dans tous les cas l'IA lit le document, puis vous pose quelques questions.</p>
+
+    <section class="carte pile" aria-labelledby="source-cv">
+        <h3 id="source-cv">Mon CV en PDF</h3>
+        {% include 'assistant/_depot_pdf.html.twig' with {id: 'cv-pdf', libelle: 'Analyser mon CV'} only %}
+    </section>
+
+    <section class="carte pile" id="export-linkedin" aria-labelledby="source-linkedin">
+        <h3 id="source-linkedin">L'export PDF de mon profil LinkedIn</h3>
+        <ol class="ordre">
+            <li>Ouvrez votre profil sur LinkedIn.</li>
+            <li>Touchez <strong>Plus</strong>.</li>
+            <li>Choisissez <strong>Enregistrer au format PDF</strong>.</li>
+            <li>Déposez ici le fichier téléchargé.</li>
+        </ol>
+        {% include 'assistant/_depot_pdf.html.twig' with {id: 'cv-linkedin', libelle: 'Analyser l\'export LinkedIn'} only %}
+    </section>
+
+    <section class="carte pile" aria-labelledby="source-lien">
+        <h3 id="source-lien">Un lien vers un CV en ligne public</h3>
+        {% if app.request.query.has('linkedin') %}
+            <div class="bandeau alerte pile" role="alert">
+                <p><strong>LinkedIn n'autorise pas la récupération automatique de profils.</strong> Ce lien ne peut donc pas être lu.</p>
+                <p>Exportez plutôt votre profil en PDF, c'est le choix « L'export PDF de mon profil LinkedIn ».</p>
+                <a class="bouton secondaire" href="#export-linkedin">Utiliser l'export PDF</a>
+            </div>
+        {% endif %}
+        <form method="post" action="{{ path('assistant_profil_lien') }}" class="pile">
+            <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+            <label class="champ" for="lien-cv">Adresse du CV
+                <input type="url" id="lien-cv" name="url" required placeholder="https://exemple.org/camille-exemple" autocomplete="off">
+            </label>
+            <button type="submit" class="bouton" data-turbo-submits-with="Analyse en cours…">Analyser ce lien</button>
+        </form>
+    </section>
+{% elseif sousEtape == 'questions' %}
+    <section class="pile" aria-labelledby="titre-question">
+        <h3 id="titre-question" class="sr-only">Question de l'IA</h3>
+        <twig:QuestionIa
+            :question="question" :restantes="restantes" :numero="numero" :total="total"
+            :action_repondre="path('assistant_profil_repondre', {id: question.id})"
+            :action_passer="path('assistant_profil_passer', {id: question.id})"
+            :jeton="csrf_token('assistant')" />
+        <div class="progres" aria-hidden="true"><div style="width: {{ total > 0 ? ((numero - 1) / total * 100)|round : 0 }}%"></div></div>
+    </section>
+{% else %}
+    <p class="doux">Voici le profil obtenu. Relisez-le avant de continuer.</p>
+    <dl class="kv carte">
+        <dt>Nom</dt><dd>{{ apercu.nom ?? '—' }}</dd>
+        <dt>Poste visé</dt><dd>{{ apercu.titre ?? '—' }}</dd>
+        <dt>Ville</dt><dd>{{ apercu.ville ?? '—' }}</dd>
+        <dt>Expériences</dt><dd>{{ apercu.experiences }}{% if apercu.entreprises %} ({{ apercu.entreprises|join(', ') }}){% endif %}</dd>
+        <dt>Compétences</dt><dd>{{ apercu.competences ? apercu.competences|join(', ') : '—' }}</dd>
+    </dl>
+    <div class="rangee">
+        <form method="post" action="{{ path('assistant_profil_valider') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+            <button type="submit" class="bouton">Ce profil me convient</button>
+        </form>
+        <a class="bouton secondaire" href="{{ path('profil') }}">Modifier dans Profil</a>
+    </div>
+    <details class="carte depliant">
+        <summary>Remplacer par un autre document</summary>
+        <div class="pile">
+            <p class="doux petit">Un nouveau dépôt remplace l'extraction du profil.</p>
+            {% include 'assistant/_depot_pdf.html.twig' with {id: 'cv-remplacement', libelle: 'Analyser ce PDF'} only %}
+        </div>
+    </details>
+{% endif %}

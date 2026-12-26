@@ -9,7 +9,8 @@
 {% block body %}
     {% if recherches is empty %}
         <twig:Etat titre="Aucune recherche enregistrée." message="Une recherche = des intitulés de poste, un lieu ou le full remote.">
-            <a class="bouton" href="{{ path('recherche_nouvelle') }}">Créer une recherche</a>
+            <a class="bouton" href="{{ path('assistant_etape', {numero: 4}) }}">Créer ma première recherche</a>
+            <a class="bouton secondaire" href="{{ path('recherche_nouvelle') }}">Créer une recherche</a>
         </twig:Etat>
     {% else %}
         <div class="cartes">

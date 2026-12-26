@@ -1,0 +1,32 @@
+{# Étape 4 : première recherche. Créée comme une recherche normale (/recherches), lancée tout de suite. #}
+{% if derniere and derniere.derniereExecution %}
+    <twig:Etat :titre="(derniere.dernieresNouvelles ?? 0) == 1 ? '1 offre trouvée' : (derniere.dernieresNouvelles ?? 0) ~ ' offres trouvées'"
+               message="Votre recherche est enregistrée : elle se relance selon la planification de /recherches.">
+        <a class="bouton" href="{{ path('offres') }}">Voir les offres</a>
+    </twig:Etat>
+    {% if derniere.derniereErreur %}<p class="bandeau alerte" role="alert">{{ derniere.derniereErreur|nl2br }}</p>{% endif %}
+{% endif %}
+
+<form method="post" action="{{ path('assistant_recherche') }}" class="pile">
+    <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+    <label class="champ" for="intitules">Intitulés de poste, un par ligne
+        <textarea id="intitules" name="intitules" rows="4" required aria-describedby="intitules-aide"></textarea>
+        <small id="intitules-aide">Pour le télétravail, ajoutez aussi l'intitulé en anglais : beaucoup d'offres à distance sont publiées ainsi.</small>
+    </label>
+    <fieldset class="pile">
+        <legend class="champ">Lieu de travail</legend>
+        <label class="choix"><input type="radio" name="mode" value="remote" checked> Full remote</label>
+        <label class="choix"><input type="radio" name="mode" value="ville"> Ville + rayon</label>
+    </fieldset>
+    <div class="cartes">
+        <label class="champ" for="ville">Ville (si « Ville + rayon »)
+            <input type="text" id="ville" name="ville" value="{{ ville }}" autocomplete="off">
+        </label>
+        <label class="champ" for="rayon">Rayon (km)
+            <input type="number" id="rayon" name="rayon" value="{{ rayon }}" min="5" max="200" step="5">
+        </label>
+    </div>
+    <button type="submit" class="bouton" data-turbo-submits-with="Recherche en cours…">
+        {{ derniere ? 'Créer et lancer une autre recherche' : 'Lancer la recherche' }}
+    </button>
+</form>

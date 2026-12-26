@@ -66,8 +66,12 @@
             <div class="rangee">
                 <twig:FichierTelechargeable :nom="variante.cvFichier|split('/')|last" :url="path('telecharger_cv_variante', {id: variante.id})" />
                 <twig:FichierTelechargeable :nom="variante.lettreFichier|split('/')|last" :url="path('telecharger_lettre', {id: variante.id})" />
-                {# Le suivi des candidatures arrive au lot suivant : la place est réservée, le bouton reste inactif (R14). #}
-                <span class="bouton secondaire" aria-disabled="true">Ajouter au suivi · bientôt</span>
+                {# R14 : actif seulement ici, une fois la variante générée. #}
+                <form method="post" action="{{ path('postuler_suivi', {id: offre.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
+                    <input type="hidden" name="metier" value="{{ metier.id }}">
+                    <button type="submit" class="bouton secondaire">Ajouter au suivi</button>
+                </form>
             </div>
         {% endif %}
     {% endif %}

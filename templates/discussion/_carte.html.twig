@@ -1,0 +1,54 @@
+{# Carte « Je vais noter… » (R41 à R43) : création ou mise à jour, ancienne → nouvelle valeur, Confirmer / Annuler, puis figée. L'état est écrit, jamais porté par la seule couleur. #}
+{% set titres = {attente: 'Je vais noter…', note: 'Noté ✓', annule: 'Annulé'} %}
+{% set attente = vue.statut == 'attente' %}
+<article class="carte pile ecriture" data-statut="{{ vue.statut }}" aria-label="{{ titres[vue.statut] }} : {{ vue.elements|length }} écriture{{ vue.elements|length > 1 ? 's' }}">
+    <h3>{{ titres[vue.statut] }}</h3>
+    {% if vue.statut == 'annule' %}<p class="doux">Annulé : rien n'a été modifié.</p>{% endif %}
+
+    <form method="post" action="{{ path('discussion_confirmer', {id: vue.id}) }}" class="pile">
+        <input type="hidden" name="_token" value="{{ jeton }}">
+        {% for element in vue.elements %}
+            <div class="{{ vue.groupee ? 'sous' : 'pile' }}">
+                {% set entete %}
+                    <span class="badge {{ element.creation ? 'vert' : 'bleu' }}">{{ element.creation ? 'Création' : 'Mise à jour' }}</span>
+                    <strong>{{ element.titre }}</strong>
+                {% endset %}
+                {% if attente and vue.groupee %}
+                    <label class="choix">
+                        <input type="checkbox" name="ecritures[]" value="{{ element.position }}" checked data-action="change->discussion#compter">
+                        <span>{{ entete }}</span>
+                    </label>
+                {% else %}
+                    <span>{{ entete }}</span>
+                {% endif %}
+                {% if not attente %}
+                    {% if element.etat == 'appliquee' %}<span class="badge vert">Noté</span>
+                    {% elseif element.etat == 'echec' %}<span class="badge rouge">Échec : {{ element.message }}</span>
+                    {% elseif vue.statut == 'note' %}<span class="badge">Non noté</span>{% endif %}
+                {% endif %}
+                <dl class="kv">
+                    {% for changement in element.changements %}
+                        <dt>{{ changement.champ }}</dt>
+                        <dd>
+                            <span class="sr-only">avant : </span><span class="ancien">{{ changement.avant|default('(vide)') }}</span>
+                            <span> → </span>
+                            <span class="sr-only">après : </span><strong>{{ changement.apres|default('(vide)') }}</strong>
+                        </dd>
+                    {% endfor %}
+                </dl>
+                {% if vue.statut == 'note' and element.etat == 'appliquee' and element.message %}<p class="doux petit">{{ element.message }}</p>{% endif %}
+            </div>
+        {% endfor %}
+
+        {% if attente %}
+            <div class="actions-carte">
+                <button class="bouton" type="submit" data-discussion-target="confirmer" data-total="{{ vue.elements|length }}">
+                    {{ vue.groupee ? 'Confirmer (' ~ vue.elements|length ~ ')' : 'Confirmer' }}
+                </button>
+                <button class="bouton secondaire" type="submit" formaction="{{ path('discussion_annuler', {id: vue.id}) }}">Annuler</button>
+            </div>
+        {% elseif vue.statut == 'note' and vue.lien %}
+            <p><a href="{{ path(vue.lien[0]) }}" data-turbo-frame="_top">{{ vue.lien[1] }}</a></p>
+        {% endif %}
+    </form>
+</article>

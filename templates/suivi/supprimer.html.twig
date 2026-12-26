@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Supprimer la candidature' %}
+
+{% block title %}Supprimer la candidature · VNTP Emploi{% endblock %}
+
+{% block body %}
+    <twig:Carte :titre="'Supprimer la candidature « ' ~ candidature.entreprise ~ ' · ' ~ candidature.intitule ~ ' » ?'">
+        <p>La candidature et son historique seront supprimés. L'offre, le CV et la lettre ne sont pas touchés. Cette action est définitive.</p>
+        <form method="post" action="{{ path('suivi_supprimer', {id: candidature.id}) }}" class="rangee">
+            <input type="hidden" name="_token" value="{{ csrf_token('suivi' ~ candidature.id) }}">
+            <button type="submit" class="bouton danger">Oui, supprimer</button>
+            <a class="bouton secondaire" href="{{ path('suivi_detail', {id: candidature.id}) }}">Annuler</a>
+        </form>
+    </twig:Carte>
+{% endblock %}

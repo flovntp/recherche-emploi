@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Offre;
 
+use App\Configuration\CoffreSecrets;
 use App\Offre\ErreurSource;
 use App\Offre\Source\Adzuna;
 use App\Recherche\CritereRecherche;
+use App\Tests\Support\Montage;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -24,7 +26,7 @@ final class AdzunaTest extends TestCase
             return $reponse;
         }, 'https://api.adzuna.com');
 
-        return new Adzuna($client, 'id-fictif', $cle, 'fr');
+        return new Adzuna($client, Montage::coffre([CoffreSecrets::ADZUNA_APP_ID => 'id-fictif', CoffreSecrets::ADZUNA_APP_KEY => $cle]), 'fr');
     }
 
     private function fixture(): MockResponse

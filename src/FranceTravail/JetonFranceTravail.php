@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\FranceTravail;
 
+use App\Configuration\CoffreSecrets;
 use App\Offre\ErreurSource;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -20,15 +21,14 @@ class JetonFranceTravail
     public function __construct(
         #[Autowire(service: 'france_travail.client')] private readonly HttpClientInterface $client,
         private readonly CacheInterface $cache,
-        #[Autowire('%env(default::FRANCE_TRAVAIL_CLIENT_ID)%')] private readonly ?string $identifiant,
-        #[Autowire('%env(default::FRANCE_TRAVAIL_CLIENT_SECRET)%')] private readonly ?string $secret,
+        private readonly CoffreSecrets $coffre,
         #[Autowire('%env(FRANCE_TRAVAIL_TOKEN_URL)%')] private readonly string $urlJeton,
     ) {
     }
 
     public function estConfigure(): bool
     {
-        return '' !== trim((string) $this->identifiant) && '' !== trim((string) $this->secret);
+        return null !== $this->coffre->lire(CoffreSecrets::FRANCE_TRAVAIL_CLIENT_ID) && null !== $this->coffre->lire(CoffreSecrets::FRANCE_TRAVAIL_CLIENT_SECRET);
     }
 
     /** @throws ErreurSource identifiants absents, refusés ou service injoignable */
@@ -38,7 +38,7 @@ class JetonFranceTravail
             throw new ErreurSource('France Travail : source non configurée (FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET manquent).');
         }
 
-        return $this->cache->get('france_travail_jeton_'.sha1($scopes), function (ItemInterface $item) use ($scopes): string {
+        return $this->cache->get('france_travail_jeton_'.sha1($scopes.'|'.$this->coffre->lire(CoffreSecrets::FRANCE_TRAVAIL_CLIENT_ID)), function (ItemInterface $item) use ($scopes): string {
             [$jeton, $duree] = $this->demander($scopes);
             $item->expiresAfter(max(1, $duree - self::MARGE_EXPIRATION));
 
@@ -52,13 +52,13 @@ class JetonFranceTravail
         try {
             $reponse = $this->client->request('POST', $this->urlJeton, ['body' => [
                 'grant_type' => 'client_credentials',
-                'client_id' => $this->identifiant,
-                'client_secret' => $this->secret,
+                'client_id' => $this->coffre->lire(CoffreSecrets::FRANCE_TRAVAIL_CLIENT_ID),
+                'client_secret' => $this->coffre->lire(CoffreSecrets::FRANCE_TRAVAIL_CLIENT_SECRET),
                 'scope' => $scopes,
             ]]);
             $donnees = $reponse->toArray();
         } catch (ExceptionInterface $e) {
-            throw new ErreurSource('France Travail : jeton refusé ou service injoignable ('.$e->getMessage().'). Vérifiez les identifiants et les scopes.', 0, $e);
+            throw new ErreurSource('France Travail : jeton refusé ou service injoignable ('.$this->coffre->masquer($e->getMessage()).'). Vérifiez les identifiants et les scopes.', 0, $e);
         }
         $jeton = $donnees['access_token'] ?? null;
         if (!is_string($jeton) || '' === $jeton) {

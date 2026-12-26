@@ -1,0 +1,72 @@
+{# Contenu du panneau de discussion (R36 à R46) : un Turbo Frame rechargé après chaque action. Tout texte de l'IA est échappé par Twig, jamais |raw. #}
+{% set jeton = csrf_token('discussion') %}
+{% set exemples = [
+    ['Ajouter une candidature', 'Ajoute une candidature chez Acme Exemple pour Architecte IA, envoyée hier'],
+    ['Une mise à jour groupée', 'Acme Exemple m\'a rappelé pour un entretien RH mardi.'],
+    ['Décaler une relance', 'Relance Acme Exemple le 4 janvier'],
+] %}
+<turbo-frame id="discussion" data-discussion-fournisseur="{{ fournisseur }}">
+    <div class="disc-tete">
+        <button class="bouton lien" type="button" data-action="discussion#fermer" aria-label="Fermer la discussion">
+            <span class="plein" aria-hidden="true">← Retour</span><span class="lateral" aria-hidden="true">Fermer ✕</span>
+        </button>
+        <h2 id="disc-titre">Discussion avec {{ fournisseur }}</h2>
+        <button class="bouton secondaire" type="button" data-action="discussion#demanderNouvelle" aria-controls="disc-confirmation">Nouvelle discussion</button>
+    </div>
+
+    <div class="bandeau alerte pile disc-bandeau" id="disc-confirmation" role="group" aria-label="Confirmer la nouvelle discussion" data-discussion-target="confirmation" hidden>
+        <span>Repartir de zéro ? L'historique de la discussion sera effacé. Ce qui est déjà noté reste noté.</span>
+        <div class="actions-carte">
+            <form method="post" action="{{ path('discussion_nouvelle') }}">
+                <input type="hidden" name="_token" value="{{ jeton }}">
+                <button class="bouton danger" type="submit">Effacer l'historique</button>
+            </form>
+            <button class="bouton secondaire" type="button" data-action="discussion#garderHistorique">Garder</button>
+        </div>
+    </div>
+
+    {% if sansMcp %}
+        <p class="bandeau info disc-bandeau" role="status">
+            {{ ux_icon('lucide:info', {'aria-hidden': 'true'}) }}
+            <span>{{ fournisseur }} peut répondre à vos questions, mais pas noter dans l'appli. Pour que l'IA propose des écritures à confirmer, choisissez Claude Code dans <a href="{{ path('reglages') }}" data-turbo-frame="_top">Réglages</a>.</span>
+        </p>
+    {% endif %}
+
+    <div class="disc-fil" role="log" aria-live="polite" aria-label="Fil de la discussion" data-discussion-target="fil">
+        {% if lignes is empty %}
+            <div class="bulle">
+                <span class="petit">{{ fournisseur }}</span>
+                Bonjour ! Dites-moi ce qui a changé : profil, recherches, candidatures, échanges, relances, bibliothèque de CV. Je montre toujours ce que je vais noter, et rien n'est écrit sans votre confirmation. Vous pouvez aussi déposer un CV en PDF (trombone ou glisser-déposer).
+                <div class="exemples-disc" role="group" aria-label="Exemples de messages">
+                    {% for exemple in exemples %}
+                        <button class="bouton secondaire puce" type="button" data-action="discussion#exemple" data-texte="{{ exemple[1] }}">{{ exemple[0] }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+        {% for ligne in lignes %}
+            {{ include('discussion/_ligne.html.twig', {ligne: ligne, jeton: jeton, fournisseur: fournisseur, reessayable: reessayable and loop.last}) }}
+        {% endfor %}
+    </div>
+
+    <div class="disc-pied">
+        <div class="retour disc-annonce" id="disc-attente" role="status" data-discussion-target="attente" data-texte="{{ fournisseur }} réfléchit…"></div>
+        <form id="disc-formulaire" method="post" action="{{ path('discussion_message') }}" data-discussion-target="formulaire"
+              data-action="submit->discussion#verifier turbo:submit-start->discussion#debutEnvoi turbo:submit-end->discussion#finEnvoi keydown->discussion#touche">
+            <input type="hidden" name="_token" value="{{ jeton }}">
+            <div class="disc-saisie">
+                <label class="bouton secondaire joindre" title="Joindre un CV (PDF, 5 Mo au plus)">
+                    {{ ux_icon('lucide:paperclip', {'aria-hidden': 'true'}) }}<span class="sr-only">Joindre un CV en PDF (5 Mo au plus)</span>
+                    <input type="file" name="cv" accept="application/pdf,.pdf" form="disc-cv" data-discussion-target="fichier" data-action="change->discussion#joindre">
+                </label>
+                <textarea name="message" rows="2" aria-label="Votre message" aria-describedby="disc-aide" placeholder="Écrivez votre message…" data-discussion-target="saisie" autocomplete="off"></textarea>
+                <button class="bouton" type="submit" data-discussion-target="envoyer">Envoyer</button>
+            </div>
+        </form>
+        <form id="disc-cv" method="post" action="{{ path('discussion_cv') }}" enctype="multipart/form-data" data-discussion-target="formulaireCv"
+              data-action="turbo:submit-start->discussion#debutCv turbo:submit-end->discussion#finEnvoi">
+            <input type="hidden" name="_token" value="{{ jeton }}">
+        </form>
+        <p class="doux petit" id="disc-aide">Entrée envoie · Maj+Entrée : nouvelle ligne. Ne collez jamais de clé ici : les clés se saisissent dans Réglages.</p>
+    </div>
+</turbo-frame>

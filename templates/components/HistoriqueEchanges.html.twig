@@ -1,0 +1,11 @@
+{# Historique d'une candidature (R17), du plus récent au plus ancien. #}
+{% props echanges %}
+{% if echanges is empty %}
+    <p class="doux">Aucun échange pour l'instant.</p>
+{% else %}
+    <ul class="liste carte">
+        {% for e in echanges %}
+            <li><span class="doux petit">{{ e.survenuLe|date('d/m/Y') }}</span><span>{{ e.texte }}</span></li>
+        {% endfor %}
+    </ul>
+{% endif %}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Assistant\SuiviAssistant;
 use App\Ia\FournisseurIa;
 use App\Ia\RegistreFournisseurs;
 use App\Reglages\Reglages;
@@ -20,6 +21,7 @@ final class ReglagesController extends AbstractController
     public function __construct(
         private readonly RegistreFournisseurs $registre,
         private readonly StockReglages $stock,
+        private readonly SuiviAssistant $assistant,
     ) {
     }
 
@@ -40,6 +42,7 @@ final class ReglagesController extends AbstractController
         return $this->render('reglages/index.html.twig', [
             'formulaire' => $formulaire,
             'fournisseurs' => $this->registre->tous(),
+            'configuration' => $this->assistant->lignes(),
         ], new Response(status: $formulaire->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
@@ -63,7 +66,7 @@ final class ReglagesController extends AbstractController
         $this->addFlash($resultat->reussi ? 'succes' : 'erreur', sprintf('%s : %s', $fournisseur->nom(), $resultat->message));
     }
 
-    /** @return array{fournisseur: ?string, parametres: array<string, array<string, mixed>>} */
+    /** @return array{fournisseur: ?string, relanceJours: int, parametres: array<string, array<string, mixed>>} */
     private function donnees(Reglages $reglages): array
     {
         $parametres = [];
@@ -71,10 +74,10 @@ final class ReglagesController extends AbstractController
             $parametres[$identifiant] = $reglages->getParametresIa()[$identifiant] ?? ['binaire' => '', 'delai' => null];
         }
 
-        return ['fournisseur' => $reglages->getFournisseurActif(), 'parametres' => $parametres];
+        return ['fournisseur' => $reglages->getFournisseurActif(), 'relanceJours' => $reglages->getRelanceJours(), 'parametres' => $parametres];
     }
 
-    /** @param array{fournisseur: ?string, parametres: array<string, array<string, mixed>>} $donnees */
+    /** @param array{fournisseur: ?string, relanceJours: int, parametres: array<string, array<string, mixed>>} $donnees */
     private function enregistrer(Reglages $reglages, array $donnees): void
     {
         $parametres = [];
@@ -85,6 +88,7 @@ final class ReglagesController extends AbstractController
             ], static fn (mixed $v): bool => null !== $v && '' !== $v);
         }
         $reglages->setFournisseurActif($donnees['fournisseur']);
+        $reglages->setRelanceJours((int) $donnees['relanceJours']);
         $reglages->setParametresIa($parametres);
         $this->stock->enregistrer();
     }

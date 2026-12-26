@@ -26,7 +26,7 @@ final class LanceurSymfonyProcessTest extends TestCase
             [PHP_BINARY, '-r', 'fwrite(STDERR, getenv("JETON_FICTIF")); exit(3);'],
             '',
             10,
-            ['JETON_FICTIF' => 'abc'],
+            ['JETON_FICTIF' => 'abc', 'XDEBUG_MODE' => 'off'], // Xdebug actif écrirait sur stderr
         );
 
         self::assertSame(3, $sortie->code);

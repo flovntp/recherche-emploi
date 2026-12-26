@@ -1,0 +1,7 @@
+{# Commande ou ligne de fichier .env à copier (R30) : police à chasse fixe, bouton « Copier » de 48 px, retour annoncé. Jamais un secret. #}
+{% props commande, libelle = null %}
+<div {{ attributes.defaults({class: 'copie', 'data-controller': 'copier'}) }}>
+    <input type="text" class="mono" readonly value="{{ commande }}" data-copier-target="texte" aria-label="{{ libelle ?? 'Commande à copier' }}">
+    <button type="button" class="bouton secondaire" data-action="copier#copier" aria-label="Copier : {{ libelle ?? commande }}">Copier</button>
+    <span class="sr-only" role="status" data-copier-target="retour"></span>
+</div>

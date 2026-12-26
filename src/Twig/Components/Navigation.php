@@ -9,7 +9,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
  * Navigation principale : onglets en bas sur mobile, barre latérale au-delà.
- * Les chemins sont écrits en dur : certaines pages n'existent pas encore.
+ * Les chemins sont écrits en dur ; /suivi et /tableau-de-bord sont servis par SuiviController et TableauDeBordController.
  */
 #[AsTwigComponent]
 final class Navigation

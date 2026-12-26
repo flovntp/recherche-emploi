@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reglages;
 
+use App\Candidature\PlanRelance;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -32,6 +33,10 @@ class Reglages
     #[ORM\Column(type: Types::INTEGER, options: ['default' => self::EXECUTIONS_PAR_JOUR_DEFAUT])]
     private int $executionsParJour = self::EXECUTIONS_PAR_JOUR_DEFAUT;
 
+    /** Délai (jours) entre l'envoi d'une candidature et sa relance prévue. */
+    #[ORM\Column(type: Types::INTEGER, options: ['default' => PlanRelance::DELAI_DEFAUT_JOURS])]
+    private int $relanceJours = PlanRelance::DELAI_DEFAUT_JOURS;
+
     /** Ville par défaut des recherches « ville + rayon » ; vide : variable DEFAULT_CITY. */
     #[ORM\Column(type: Types::STRING, length: 200, nullable: true)]
     private ?string $villeParDefaut = null;
@@ -57,6 +62,16 @@ class Reglages
     public function setExecutionsParJour(int $executions): void
     {
         $this->executionsParJour = $executions;
+    }
+
+    public function getRelanceJours(): int
+    {
+        return $this->relanceJours;
+    }
+
+    public function setRelanceJours(int $jours): void
+    {
+        $this->relanceJours = max(1, min(PlanRelance::DELAI_MAX_JOURS, $jours));
     }
 
     public function getVilleParDefaut(): ?string

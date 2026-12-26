@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Tableau de bord' %}
+
+{% block title %}Tableau de bord · VNTP Emploi{% endblock %}
+
+{% block body %}
+    {% if chiffres.vide %}
+        <twig:Etat titre="Pas encore de chiffres." message="Ils apparaissent dès la première candidature suivie.">
+            <a class="bouton" href="{{ path('offres') }}">Voir les offres</a>
+        </twig:Etat>
+    {% else %}
+        <div class="stats">
+            <twig:ChiffreCle :valeur="chiffres.total" libelle="Candidatures" :url="path('suivi')" />
+            <twig:ChiffreCle :valeur="chiffres.actives" libelle="Actives" :url="path('suivi', {filtre: 'actives'})" />
+            <twig:ChiffreCle :valeur="chiffres.entretiens" libelle="Entretiens" :url="path('suivi', {filtre: 'entretiens'})" />
+            <twig:ChiffreCle :valeur="chiffres.offresRecues" libelle="Offres reçues" :url="path('suivi', {statut: 'Offre reçue'})" />
+            <twig:ChiffreCle :valeur="chiffres.refus" libelle="Refus" :url="path('suivi', {statut: 'Refusée'})" />
+            <twig:ChiffreCle :valeur="chiffres.relancesDues" libelle="Relances dues cette semaine" :url="path('suivi', {filtre: 'relances'})" :alerte="chiffres.relancesDues > 0" />
+        </div>
+
+        <div class="cartes">
+            <twig:TauxCarte titre="Taux d'entretien" :taux="chiffres.tauxEntretien"
+                :definition="'Candidatures envoyées ayant atteint un entretien (' ~ chiffres.entretiensAtteints ~ ') ÷ candidatures envoyées (' ~ chiffres.envoyees ~ '). Envoyée = tout statut sauf « À envoyer ».'" />
+            <twig:TauxCarte titre="Taux de réponse" :taux="chiffres.tauxReponse"
+                :definition="'Candidatures envoyées ayant eu une réponse — Contactée, entretien, Offre reçue ou Refusée (' ~ chiffres.avecReponse ~ ') ÷ candidatures envoyées (' ~ chiffres.envoyees ~ ').'" />
+        </div>
+
+        <twig:Carte titre="Candidatures envoyées par semaine">
+            <div style="height: 220px">
+                {{ render_chart(graphique, {role: 'img', 'aria-label': chiffres.resumeSemaines}) }}
+            </div>
+            <p class="doux petit">En résumé : {{ chiffres.resumeSemaines }}</p>
+        </twig:Carte>
+    {% endif %}
+{% endblock %}

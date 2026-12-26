@@ -1,0 +1,18 @@
+{# Les six étapes de la configuration avec leur état et « Reprendre » (R34). Partagé par l'écran « C'est prêt » et Réglages.
+   Les étapes « bientôt » n'ont pas de lien. lignes = list<LigneConfiguration>. #}
+{% props lignes %}
+<ul {{ attributes.defaults({class: 'liste'}) }}>
+    {% for ligne in lignes %}
+        <li>
+            <span class="plein">
+                <strong>{{ ligne.etape.value }}. {{ ligne.etape.libelle }}</strong>
+                {% if ligne.statut.value == 'erreur' and ligne.detail %}<br><span class="petit doux">{{ ligne.detail }}</span>{% endif %}
+            </span>
+            <twig:Badge :couleur="ligne.statut.couleur">{{ ligne.statut.libelle|capitalize }}</twig:Badge>
+            {% if ligne.statut.actionLibelle %}
+                <a class="bouton secondaire" href="{{ path('assistant_etape', {numero: ligne.etape.value}) }}"
+                   aria-label="{{ ligne.statut.actionLibelle }} l'étape {{ ligne.etape.value }} : {{ ligne.etape.libelle }}">{{ ligne.statut.actionLibelle }}</a>
+            {% endif %}
+        </li>
+    {% endfor %}
+</ul>

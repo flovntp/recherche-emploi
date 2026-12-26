@@ -10,6 +10,7 @@ use App\Evenement\FranceTravailEvenements;
 use App\Evenement\ImporteurEvenements;
 use App\Evenement\TypeEvenement;
 use App\FranceTravail\GeocodeurCommune;
+use App\Configuration\CoffreSecrets;
 use App\FranceTravail\JetonFranceTravail;
 use App\Recherche\Recherche;
 use App\Recherche\ZoneParDefaut;
@@ -37,7 +38,7 @@ final class EvenementsTest extends BaseDeDonneesTestCase
             return new MockResponse((string) file_get_contents(__DIR__.'/../Fixtures/france_travail/evenements.json'));
         }, 'https://api.exemple.test');
         $cache = new ArrayAdapter();
-        $jeton = new JetonFranceTravail($client, $cache, $identifiant, 'secret-fictif', self::URL_JETON);
+        $jeton = new JetonFranceTravail($client, $cache, Montage::coffre([CoffreSecrets::FRANCE_TRAVAIL_CLIENT_ID => $identifiant, CoffreSecrets::FRANCE_TRAVAIL_CLIENT_SECRET => 'secret-fictif']), self::URL_JETON);
         $geo = new GeocodeurCommune(new MockHttpClient(new MockResponse('[{"code":"99999"}]'), 'https://geo.exemple.test'), $cache);
 
         return new FranceTravailEvenements($client, $jeton, $geo, 'scope-evenements', '/partenaire/evenements/v1/evenements');

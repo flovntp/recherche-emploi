@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Configuration' %}
+
+{% block title %}Configuration · étape {{ etape.value }} · VNTP Emploi{% endblock %}
+
+{% block body %}
+    <div class="rangee entre">
+        <p class="doux petit" id="resume-etape">Étape {{ etape.value }} sur 6</p>
+        <form method="post" action="{{ path('assistant_plus_tard') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+            <button type="submit" class="bouton lien">Plus tard</button>
+        </form>
+    </div>
+
+    <twig:EtapesProgression :lignes="lignes" :courante="etape.value" />
+
+    <h2 class="titre-etape" id="titre-etape" tabindex="-1" data-controller="focus">{{ etape.libelle }}</h2>
+    {% if statut.value == 'erreur' and detail|default %}
+        <p class="bandeau alerte" role="alert">{{ detail }}</p>
+    {% endif %}
+
+    {% include 'assistant/etape_' ~ etape.value ~ '.html.twig' %}
+
+    <div class="rangee entre bas-etape">
+        {% if etape.precedente %}
+            <a class="bouton secondaire" href="{{ path('assistant_etape', {numero: etape.precedente.value}) }}">Précédent</a>
+        {% else %}
+            <span></span>
+        {% endif %}
+        {% if etape.disponible %}
+            <form method="post" action="{{ path('assistant_passer', {numero: etape.value}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+                <button type="submit" class="bouton secondaire">Passer pour l'instant</button>
+            </form>
+        {% endif %}
+        {% if suivant %}
+            <a class="bouton" href="{{ path('assistant_etape', {numero: suivant.value}) }}">Suivant</a>
+        {% else %}
+            <a class="bouton" href="{{ path('assistant_pret') }}">Terminer</a>
+        {% endif %}
+    </div>
+{% endblock %}

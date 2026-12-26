@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'candidature')]
 #[ORM\UniqueConstraint(name: 'uniq_candidature_offre', columns: ['offre_id'])]
 #[ORM\Index(name: 'idx_candidature_statut', columns: ['statut'])]
+#[ORM\Index(name: 'idx_candidature_variante', columns: ['variante_id'])]
 class Candidature
 {
     #[ORM\Id]

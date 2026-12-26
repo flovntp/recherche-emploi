@@ -14,9 +14,20 @@ final class ErreurFournisseur extends \RuntimeException
         return new self(sprintf('Programme « %s » introuvable : installez-le ou indiquez son chemin complet dans les réglages.', $binaire));
     }
 
+    private bool $delai = false;
+
     public static function delaiDepasse(string $nom, int $delai): self
     {
-        return new self(sprintf('%s n\'a pas répondu en %d secondes.', $nom, $delai));
+        $erreur = new self(sprintf('%s n\'a pas répondu en %d secondes.', $nom, $delai));
+        $erreur->delai = true;
+
+        return $erreur;
+    }
+
+    /** Le programme n'a pas répondu à temps (et non : il a répondu par une erreur). */
+    public function estDelai(): bool
+    {
+        return $this->delai;
     }
 
     public static function nonConnecte(string $nom, string $detail): self

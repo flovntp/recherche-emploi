@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ia\Fournisseur;
 
+use App\Configuration\CoffreSecrets;
 use App\Ia\ExtracteurJson;
 use App\Ia\FournisseurCli;
 use App\Ia\LanceurProcessus;
@@ -19,7 +20,7 @@ final class MistralVibe extends FournisseurCli
         ExtracteurJson $extracteur,
         ValidateurSchema $validateur,
         string $binaireParDefaut,
-        private readonly ?string $cle = null,
+        private readonly CoffreSecrets $coffre,
     ) {
         parent::__construct($lanceur, $reglages, $extracteur, $validateur, $binaireParDefaut);
     }
@@ -46,7 +47,14 @@ final class MistralVibe extends FournisseurCli
 
     protected function environnement(): array
     {
-        return null === $this->cle || '' === $this->cle ? [] : ['MISTRAL_API_KEY' => $this->cle];
+        $cle = $this->coffre->lire(CoffreSecrets::MISTRAL_API_KEY);
+
+        return null === $cle ? [] : [CoffreSecrets::MISTRAL_API_KEY => $cle];
+    }
+
+    protected function sansSecret(string $texte): string
+    {
+        return $this->coffre->masquer($texte);
     }
 
     /** La sortie `--output json` est une liste de messages : on garde le dernier message de l'assistant. */

@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Configuration' %}
+
+{% block title %}C'est prêt · VNTP Emploi{% endblock %}
+
+{% block body %}
+    <twig:Etat titre="C'est prêt" icone="lucide:circle-check"
+               :message="aReprendre ? 'Il reste des étapes passées ou en erreur : vous pouvez les reprendre quand vous voulez.' : 'Votre instance est configurée.'" />
+
+    <twig:Carte titre="Récapitulatif" data-ux="R34">
+        <twig:ListeConfiguration :lignes="lignes" />
+    </twig:Carte>
+
+    <div class="rangee">
+        <a class="bouton secondaire" href="{{ path('reglages') }}">Réglages</a>
+        <a class="bouton" href="{{ path('offres') }}">Voir les offres</a>
+    </div>
+{% endblock %}

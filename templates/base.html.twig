@@ -19,5 +19,10 @@
             </main>
         </div>
         <twig:Navigation />
+        {# Panneau de discussion (R36) : permanent, il reste ouvert pendant la navigation ; son contenu ne se charge qu'à la première ouverture. #}
+        <aside id="panneau-discussion" class="discussion" role="dialog" aria-labelledby="disc-titre" data-turbo-permanent
+               data-controller="discussion" data-discussion-url-value="{{ path('discussion') }}" hidden>
+            <turbo-frame id="discussion" data-discussion-target="cadre" aria-busy="false"></turbo-frame>
+        </aside>
     </body>
 </html>

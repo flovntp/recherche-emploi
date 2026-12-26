@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Suivi des candidatures' %}
+
+{% block title %}Suivi des candidatures · VNTP Emploi{% endblock %}
+
+{% block body %}
+    {% if total == 0 %}
+        <twig:Etat titre="Aucune candidature suivie." message="Postulez à une offre ou ajoutez une candidature à la main.">
+            <a class="bouton" href="{{ path('assistant_etape', {numero: 4}) }}">Trouver des offres</a>
+            <a class="bouton secondaire" href="{{ path('suivi_ajouter') }}">Ajouter à la main</a>
+        </twig:Etat>
+    {% else %}
+        <form method="get" action="{{ path('suivi') }}" class="rangee">
+            <label class="champ plein">Statut
+                <select name="statut">
+                    <option value="">Tous les statuts</option>
+                    {% for s in statuts %}<option value="{{ s.value }}"{% if statut == s %} selected{% endif %}>{{ s.value }}</option>{% endfor %}
+                </select>
+            </label>
+            {% if filtre %}<input type="hidden" name="filtre" value="{{ filtre }}">{% endif %}
+            <button type="submit" class="bouton secondaire">Filtrer</button>
+            <a class="bouton secondaire" href="{{ path('suivi_export', {statut: statut ? statut.value : null, filtre: filtre}) }}">Exporter en CSV</a>
+        </form>
+
+        <div class="rangee petit doux" aria-label="Légende des couleurs">
+            <span class="badge vert">Entretien</span><span class="badge rouge">Refus</span><span class="badge jaune">Relance cette semaine</span>
+            <span role="status">{{ candidatures|length }} candidature{{ candidatures|length > 1 ? 's' : '' }}{% if statut or filtre %} · <a href="{{ path('suivi') }}">Tout afficher</a>{% endif %}</span>
+        </div>
+
+        {% if candidatures is empty %}
+            <twig:Etat titre="Aucune candidature ne correspond à ce filtre." />
+        {% else %}
+            <twig:TableauCandidatures :candidatures="candidatures" :maintenant="maintenant" />
+        {% endif %}
+
+        <div class="rangee"><a class="bouton" href="{{ path('suivi_ajouter') }}">Ajouter une candidature</a></div>
+    {% endif %}
+{% endblock %}

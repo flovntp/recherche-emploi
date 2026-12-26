@@ -1,0 +1,7 @@
+{# Taux avec sa définition (R18). Un taux sur zéro candidature envoyée vaut « — ». #}
+{% props titre, taux, definition %}
+<div class="carte">
+    <strong class="chiffre">{{ taux is null ? '—' : taux ~ ' %' }}</strong>
+    <p>{{ titre }}</p>
+    <p class="doux petit">{{ definition }}</p>
+</div>

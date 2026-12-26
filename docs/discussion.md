@@ -1,0 +1,27 @@
+# Discussion avec l'IA
+
+Le bouton « Discuter » (barre de chaque écran) ouvre un panneau : 400 px à droite dès 1000 px de large, plein écran en dessous. Échap ou « Discuter » le referme et rend le focus au bouton.
+
+## Ce que fait l'IA
+
+- **Claude Code** converse par `claude -p --output-format json --mcp-config <fichier> --strict-mcp-config --tools "" --allowedTools "mcp__vntp-emploi__*"`. Aucun outil intégré (ni shell, ni fichiers) : Claude n'agit que par les outils du serveur MCP de l'appli (`php bin/console app:mcp:serveur`, en stdio, sans jeton). Le fichier de configuration est temporaire, sans secret, et supprimé à la fin du tour.
+- La discussion reprend par `--resume <session_id>` (identifiant lu dans l'enveloppe JSON, gardé en base). « Nouvelle discussion » efface le fil et la session ; ce qui est déjà noté reste noté.
+- **Codex, Gemini, Mistral Vibe** reçoivent les derniers échanges dans le prompt, sans MCP : ils répondent mais ne peuvent proposer aucune écriture. Le panneau le dit.
+
+## Confirmation
+
+Les outils `proposer_*` ne modifient rien : ils déposent une `PropositionEcriture`. Le fil l'affiche en carte « Je vais noter… » (ancienne → nouvelle valeur, une case par écriture quand il y en a plusieurs). Seul le clic sur **Confirmer** appelle `AppliqueurPropositions::appliquer()` (`DecisionProposition`) ; **Annuler** ne change rien. Une proposition ne se traite qu'une fois, et seules celles affichées dans le fil peuvent l'être ici.
+
+## Secrets et contenu non fiable
+
+- Un message qui contient une clé ou un jeton (secret connu du coffre, forme `sk-…`, longue suite sans espace) est refusé : il n'est ni envoyé, ni conservé ; le fil renvoie vers Réglages.
+- Tout texte conservé passe par `CoffreSecrets::masquer()`. Le texte d'un CV déposé n'est pas gardé.
+- Le texte de l'IA est échappé par Twig (jamais `|raw`) ; le JavaScript n'insère que le texte de l'utilisateur, par `textContent`.
+
+## CV
+
+Un PDF (5 Mo au plus) glissé ou joint par le trombone est lu par `LecteurPdf`, puis son texte part à l'IA, qui propose le profil par `proposer_modification_profil` et pose ses questions une par une dans le fil. Rien n'est écrit dans le profil avant confirmation.
+
+## Fichiers
+
+`src/Discussion/` (historique, tour de parole, décision, vues), `src/Controller/DiscussionController.php`, `templates/discussion/`, `assets/controllers/discussion_controller.js`, migration `Version20261229090000`.

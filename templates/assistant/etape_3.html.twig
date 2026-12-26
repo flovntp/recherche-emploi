@@ -1,0 +1,35 @@
+{# Étape 3 : sources d'offres. Les champs de clé restent vides : seul l'état (configurée, absente, en erreur) est montré (R22, R32). #}
+<p class="doux">Les offres viennent de plusieurs sources. Une clé n'est jamais réaffichée une fois enregistrée.</p>
+
+{% for carte in cartes %}
+    <section class="carte pile" aria-labelledby="source-{{ carte.identifiant }}">
+        <div class="rangee entre">
+            <h3 id="source-{{ carte.identifiant }}">{{ carte.nom }}{% if carte.facultative %} <span class="facultatif">facultatif</span>{% endif %}</h3>
+            <twig:Badge :couleur="carte.etat.couleur">{{ carte.etat.libelle }}</twig:Badge>
+        </div>
+        <p class="petit">{{ carte.description }} <a href="{{ carte.lien }}" target="_blank" rel="noopener">{{ carte.libelleLien }}</a></p>
+        {% if carte.erreur %}<p class="bandeau alerte" role="alert">{{ carte.erreur }}</p>{% endif %}
+        <form method="post" action="{{ path('assistant_source', {identifiant: carte.identifiant}) }}" class="pile">
+            <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+            <div class="cartes">
+                {% for nom, libelle in carte.champs %}
+                    <label class="champ" for="{{ carte.identifiant }}-{{ loop.index }}">{{ libelle }}
+                        <input type="password" id="{{ carte.identifiant }}-{{ loop.index }}" name="champs[{{ nom }}]" autocomplete="off" spellcheck="false"
+                               placeholder="{{ carte.etat.value == 'configuree' ? 'Déjà enregistré : laissez vide pour le garder' : '' }}">
+                    </label>
+                {% endfor %}
+            </div>
+            <div class="rangee">
+                <button type="submit" class="bouton{{ carte.facultative ? ' secondaire' : '' }}" data-turbo-submits-with="Test en cours…">
+                    {{ carte.erreur ? 'Réessayer' : 'Enregistrer et tester' }}
+                </button>
+            </div>
+        </form>
+    </section>
+{% endfor %}
+
+<section class="carte rangee entre" aria-label="Remotive">
+    <span><strong>Remotive</strong><br><span class="petit doux">Offres en télétravail, aucune clé nécessaire.</span></span>
+    <twig:Badge couleur="vert">Déjà active</twig:Badge>
+</section>
+<p class="doux petit">Procédure France Travail détaillée dans <code>docs/api-france-travail.md</code>.</p>

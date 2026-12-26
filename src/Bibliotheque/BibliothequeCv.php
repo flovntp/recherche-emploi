@@ -36,11 +36,7 @@ class BibliothequeCv
      */
     public function creerMetier(string $libelle): Metier
     {
-        $libelle = trim((string) preg_replace('/\s+/u', ' ', $libelle));
-        if ('' === $libelle || mb_strlen($libelle) > self::LIBELLE_MAX) {
-            throw new ErreurBibliotheque(sprintf('Saisissez un métier de 1 à %d caractères.', self::LIBELLE_MAX));
-        }
-        $this->refuserDoublon($libelle);
+        $libelle = $this->libelleValide($libelle);
         $slug = $this->slugLibre($libelle);
         $metier = new Metier($libelle, $slug, $this->horloge->now());
         $this->em->persist($metier);
@@ -48,6 +44,22 @@ class BibliothequeCv
         $this->genererBase($metier, false);
 
         return $metier;
+    }
+
+    /**
+     * Libellé normalisé (espaces réduits) d'un nouveau métier, sans rien créer : sert aussi à vérifier une proposition.
+     *
+     * @throws ErreurBibliotheque libellé vide, trop long ou déjà utilisé
+     */
+    public function libelleValide(string $libelle): string
+    {
+        $libelle = trim((string) preg_replace('/\s+/u', ' ', $libelle));
+        if ('' === $libelle || mb_strlen($libelle) > self::LIBELLE_MAX) {
+            throw new ErreurBibliotheque(sprintf('Saisissez un métier de 1 à %d caractères.', self::LIBELLE_MAX));
+        }
+        $this->refuserDoublon($libelle);
+
+        return $libelle;
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Offre\Offre;
 use App\Offre\OffreRepository;
 use App\Offre\RegistreSources;
 use App\Offre\SuiviVisites;
+use App\Recherche\RechercheRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -34,7 +35,7 @@ final class OffreController extends AbstractController
     }
 
     #[Route('/offres', name: 'offres', methods: ['GET'])]
-    public function index(Request $request): Response
+    public function index(Request $request, RechercheRepository $recherches): Response
     {
         $reference = $this->visites->ouvrirListe($this->horloge->now());
         $filtre = new FiltreOffres();
@@ -52,6 +53,7 @@ final class OffreController extends AbstractController
             'nouvelles' => $this->offres->compterNouvelles($reference),
             'sources' => $this->sources->noms(),
             'sourceEnZoneConfiguree' => $this->sources->aUneSourceEnZone(),
+            'aucuneRecherche' => [] === $recherches->toutes(),
             'ecartees' => $filtre->ecartees,
         ]);
     }

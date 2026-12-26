@@ -1,6 +1,9 @@
-{# Barre d'écran : titre de la page (le seul h1) et, au besoin, des actions à droite. #}
+{# Barre d'écran : titre de la page (le seul h1), actions à droite, et « Discuter » (R36) : bouton de 48 px dans la barre, jamais flottant. #}
 {% props titre %}
 <header {{ attributes.defaults({class: 'barre'}) }}>
     <h1 class="titre">{{ titre }}</h1>
     {% block content %}{% endblock %}
+    <button class="bouton discuter" type="button" data-discussion-ouvrir aria-expanded="false" aria-controls="panneau-discussion">
+        {{ ux_icon('lucide:message-circle', {'aria-hidden': 'true'}) }}Discuter
+    </button>
 </header>
