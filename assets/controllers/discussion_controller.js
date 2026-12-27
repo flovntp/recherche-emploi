@@ -124,8 +124,12 @@ export default class extends Controller {
     }
 
     // Attente : « <Fournisseur> réfléchit… » annoncé dans la bande role="status" ; le bouton est désactivé par Turbo (R39).
+    // Le champ est vidé dès l'envoi (Turbo a déjà lu le formulaire) ; il est rendu si l'envoi échoue.
     debutEnvoi() {
-        this.ajouterBulle(this.saisieTarget.value.trim());
+        this.envoye = this.saisieTarget.value;
+        this.ajouterBulle(this.envoye.trim());
+        this.saisieTarget.value = '';
+        this.ajuster();
         this.annoncer(this.attenteTarget.dataset.texte);
     }
 
@@ -134,8 +138,13 @@ export default class extends Controller {
         this.annoncer('J\'analyse votre CV…');
     }
 
-    finEnvoi() {
+    finEnvoi(ev) {
         this.annoncer('');
+        if (this.envoye && false === ev?.detail?.success && this.hasSaisieTarget && '' === this.saisieTarget.value) {
+            this.saisieTarget.value = this.envoye;
+            this.ajuster();
+        }
+        this.envoye = null;
     }
 
     annoncer(texte) {
