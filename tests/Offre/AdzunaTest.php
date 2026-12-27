@@ -6,10 +6,16 @@ namespace App\Tests\Offre;
 
 use App\Configuration\CoffreSecrets;
 use App\Offre\ErreurSource;
+use App\Offre\Quota\BudgetAdzuna;
 use App\Offre\Source\Adzuna;
 use App\Recherche\CritereRecherche;
+use App\Recherche\RechercheRepository;
 use App\Tests\Support\Montage;
+use App\Tests\Support\QuotaMemoire;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -17,8 +23,12 @@ final class AdzunaTest extends TestCase
 {
     /** @var list<string> */
     private array $urls = [];
+    private ?MockClock $horloge = null;
+    private ?QuotaMemoire $compteur = null;
+    private ?ArrayAdapter $cache = null;
 
-    private function source(MockResponse $reponse, ?string $cle = 'cle-secrete'): Adzuna
+    /** @param int $plafond appels autorisés par mois ; compteur, horloge et cache sont gardés d'une source à l'autre dans le test */
+    private function source(MockResponse $reponse, ?string $cle = 'cle-secrete', int $plafond = 25): Adzuna
     {
         $client = new MockHttpClient(function (string $methode, string $url) use ($reponse): MockResponse {
             $this->urls[] = $url;
@@ -26,7 +36,29 @@ final class AdzunaTest extends TestCase
             return $reponse;
         }, 'https://api.adzuna.com');
 
-        return new Adzuna($client, Montage::coffre([CoffreSecrets::ADZUNA_APP_ID => 'id-fictif', CoffreSecrets::ADZUNA_APP_KEY => $cle]), 'fr');
+        return $this->construire($client, $cle, $plafond);
+    }
+
+    private function construire(MockHttpClient $client, ?string $cle, int $plafond): Adzuna
+    {
+        $this->horloge ??= new MockClock('2026-12-24 10:00:00');
+        $this->compteur ??= new QuotaMemoire($this->createStub(EntityManagerInterface::class), $this->horloge);
+        $budget = new BudgetAdzuna($this->compteur, $this->createStub(RechercheRepository::class), $this->horloge, $plafond);
+
+        return new Adzuna($client, Montage::coffre([CoffreSecrets::ADZUNA_APP_ID => 'id-fictif', CoffreSecrets::ADZUNA_APP_KEY => $cle]), 'fr', $budget, $this->cache ??= new ArrayAdapter());
+    }
+
+    /** Source dont chaque appel reçoit une réponse neuve (plusieurs appels dans un même test). */
+    private function sourceNeuve(int $statut = 200, int $plafond = 25): Adzuna
+    {
+        $corps = (string) file_get_contents(__DIR__.'/../Fixtures/adzuna/recherche.json');
+        $client = new MockHttpClient(function (string $methode, string $url) use ($corps, $statut): MockResponse {
+            $this->urls[] = $url;
+
+            return new MockResponse($corps, ['http_code' => $statut, 'response_headers' => ['content-type' => 'application/json']]);
+        }, 'https://api.adzuna.com');
+
+        return $this->construire($client, 'cle-secrete', $plafond);
     }
 
     private function fixture(): MockResponse
@@ -106,6 +138,101 @@ final class AdzunaTest extends TestCase
         self::assertFalse($this->source($this->fixture(), null)->estConfiguree());
         self::assertFalse($this->source($this->fixture(), '')->estConfiguree());
         self::assertTrue($this->source($this->fixture())->estConfiguree());
+    }
+
+    public function testMemeCritereNonReinterrogeAvantLIntervalle(): void
+    {
+        $source = $this->sourceNeuve();
+        $premier = $source->rechercher(new CritereRecherche('PHP', true));
+        $second = $source->rechercher(new CritereRecherche('PHP', true));
+
+        self::assertCount(1, $this->urls);
+        self::assertTrue($premier->complet);
+        self::assertEquals($premier->offres, $second->offres, 'les offres du dernier appel sont renvoyées');
+        self::assertFalse($second->complet, 'entre deux appels le résultat n\'est pas complet : rien n\'expire');
+    }
+
+    public function testReinterrogeApresLIntervalle(): void
+    {
+        // 30 appels par mois pour un seul critère : un appel par jour (avec 25, l'intervalle serait de 30 j / 25 ≈ 29 h).
+        $source = $this->sourceNeuve(200, 30);
+        $source->rechercher(new CritereRecherche('PHP', true));
+        $this->horloge?->sleep(86400 - 1);
+        $source->rechercher(new CritereRecherche('PHP', true));
+        self::assertCount(1, $this->urls);
+
+        $this->horloge?->sleep(2);
+        $source->rechercher(new CritereRecherche('PHP', true));
+        self::assertCount(2, $this->urls);
+    }
+
+    public function testCacheVideNeDepassePasLeQuota(): void
+    {
+        $this->sourceNeuve(200, 1)->rechercher(new CritereRecherche('PHP', true));
+        $this->cache = new ArrayAdapter();
+
+        $resultat = $this->sourceNeuve(200, 1)->rechercher(new CritereRecherche('Symfony', true));
+
+        self::assertCount(1, $this->urls, 'le compteur en base fait foi, pas le cache');
+        self::assertSame([], $resultat->offres);
+        self::assertFalse($resultat->complet);
+    }
+
+    public function testQuotaAtteintLaisseLaSourceDeCoteSansErreur(): void
+    {
+        $source = $this->sourceNeuve(200, 2);
+        foreach (['PHP', 'Symfony', 'Laravel'] as $intitule) {
+            $resultat = $source->rechercher(new CritereRecherche($intitule, true));
+        }
+
+        self::assertCount(2, $this->urls);
+        self::assertSame([], $resultat->offres);
+        self::assertFalse($resultat->complet);
+    }
+
+    public function testReprendLeMoisSuivant(): void
+    {
+        $source = $this->sourceNeuve(200, 1);
+        $source->rechercher(new CritereRecherche('PHP', true));
+        $source->rechercher(new CritereRecherche('Symfony', true));
+        self::assertCount(1, $this->urls);
+
+        $this->horloge?->modify('2027-01-02 10:00:00');
+        $source->rechercher(new CritereRecherche('Symfony', true));
+
+        self::assertCount(2, $this->urls);
+    }
+
+    public function testReponse429VautQuotaAtteintPourLeMois(): void
+    {
+        $source = $this->sourceNeuve(429);
+
+        $resultat = $source->rechercher(new CritereRecherche('PHP', true));
+        $source->rechercher(new CritereRecherche('Symfony', true));
+
+        self::assertSame([], $resultat->offres);
+        self::assertFalse($resultat->complet);
+        self::assertCount(1, $this->urls, 'après le 429, plus aucun appel ce mois-ci');
+        self::assertStringContainsString('25 ce mois-ci', $source->libelleQuota());
+    }
+
+    public function testLeTestDeConnexionCompteDansLeQuota(): void
+    {
+        $source = $this->sourceNeuve(200, 1);
+
+        self::assertSame('0 appel utilisé sur 1 ce mois-ci', $source->libelleQuota());
+        $source->verifier();
+        self::assertSame('1 appel utilisé sur 1 ce mois-ci', $source->libelleQuota());
+        $this->expectException(ErreurSource::class);
+        $this->expectExceptionMessage('quota mensuel');
+        $source->verifier();
+    }
+
+    public function testIntervalleSEtaleSurLeMois(): void
+    {
+        $budget = new BudgetAdzuna(new QuotaMemoire($this->createStub(EntityManagerInterface::class), new MockClock()), $this->createStub(RechercheRepository::class), new MockClock(), 5);
+
+        self::assertSame(30 * 86400 / 5, $budget->intervalle());
     }
 
     public function testErreurHttpSansFuiteDeCle(): void

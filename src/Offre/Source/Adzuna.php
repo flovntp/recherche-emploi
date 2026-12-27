@@ -6,14 +6,24 @@ namespace App\Offre\Source;
 
 use App\Configuration\CoffreSecrets;
 use App\Offre\ChercheLesOffres;
+use App\Offre\ErreurSource;
 use App\Offre\OffreBrute;
+use App\Offre\Quota\BudgetAdzuna;
 use App\Offre\ResultatSource;
 use App\Offre\SourceOffres;
 use App\Recherche\CritereRecherche;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
-/** Source principale : API Adzuna (app_id / app_key). En full remote, la recherche demande le mot-clé télétravail ou remote. */
+/**
+ * Source principale : API Adzuna (app_id / app_key). En full remote, la recherche demande le mot-clé télétravail ou remote.
+ * La clé gratuite est limitée à quelques appels par mois (BudgetAdzuna) : chaque critère n'est réinterrogé qu'après un
+ * intervalle, ses dernières offres sont renvoyées entre deux appels (résultat non complet : rien n'expire à tort), et
+ * quand le quota est atteint (ou sur un HTTP 429) la source se tait sans erreur jusqu'au mois suivant.
+ */
 final class Adzuna implements SourceOffres
 {
     use ChercheLesOffres;
@@ -24,11 +34,17 @@ final class Adzuna implements SourceOffres
     private const JOURS_MAX = 30;
     private const MOTS_TELETRAVAIL = 'télétravail remote';
     private const CONTRATS = ['permanent' => 'CDI', 'contract' => 'CDD'];
+    private const HTTP_QUOTA = 429;
+    private const CLE_DERNIERES = 'adzuna.dernieres.';
+    private const DUREE_DERNIERES = 3024000;
+    private const CRITERE_TEST = 'développeur';
 
     public function __construct(
         #[Autowire(service: 'adzuna.client')] private readonly HttpClientInterface $client,
         private readonly CoffreSecrets $coffre,
         #[Autowire('%env(ADZUNA_COUNTRY)%')] private readonly string $pays,
+        private readonly BudgetAdzuna $budget,
+        #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
     ) {
     }
 
@@ -54,16 +70,83 @@ final class Adzuna implements SourceOffres
 
     public function rechercher(CritereRecherche $critere): ResultatSource
     {
+        if ($this->budget->atteint() || !$this->budget->reinterrogeable($critere)) {
+            return $this->dernieresOffres($critere);
+        }
+        $this->budget->noterAppel($critere);
+        $resultat = $this->appeler($critere);
+        if (null === $resultat) {
+            return $this->dernieresOffres($critere);
+        }
+        $this->cache->save($this->cache->getItem(self::CLE_DERNIERES.BudgetAdzuna::cle($critere))->set($resultat->offres)->expiresAfter(self::DUREE_DERNIERES));
+
+        return $resultat;
+    }
+
+    /**
+     * Test de connexion (bouton « Tester ») : un vrai appel, qui compte dans le quota.
+     *
+     * @throws ErreurSource clés refusées, source injoignable ou quota du mois atteint
+     */
+    public function verifier(): void
+    {
+        $message = sprintf('Le quota mensuel d\'Adzuna est atteint (%s) : reprise le mois prochain.', $this->budget->libelle());
+        if ($this->budget->atteint()) {
+            throw new ErreurSource($message);
+        }
+        $this->budget->noterAppel(null);
+        if (null === $this->appeler(new CritereRecherche(self::CRITERE_TEST, true))) {
+            throw new ErreurSource($message);
+        }
+    }
+
+    /** Texte de la carte de l'assistant : « 3 appels utilisés sur 25 ce mois-ci ». */
+    public function libelleQuota(): string
+    {
+        return $this->budget->libelle();
+    }
+
+    /** Le plafond mensuel (réglage ADZUNA_APPELS_PAR_MOIS). */
+    public function quotaMensuel(): int
+    {
+        return $this->budget->quota();
+    }
+
+    /** Les offres du dernier appel pour ce critère (cache), toujours en résultat incomplet. */
+    private function dernieresOffres(CritereRecherche $critere): ResultatSource
+    {
+        $item = $this->cache->getItem(self::CLE_DERNIERES.BudgetAdzuna::cle($critere));
+
+        return new ResultatSource($item->isHit() && is_array($item->get()) ? $item->get() : [], false);
+    }
+
+    /** @return ?ResultatSource null si Adzuna répond 429 (quota du mois épuisé : le compteur est alors saturé) */
+    private function appeler(CritereRecherche $critere): ?ResultatSource
+    {
         $reponse = $this->client->request('GET', sprintf('/v1/api/jobs/%s/search/1', rawurlencode($this->pays)), [
             'query' => $this->parametres($critere),
             'headers' => ['Accept' => 'application/json'],
         ]);
+        if ($this->quotaDepasse($reponse)) {
+            $this->budget->saturer();
+
+            return null;
+        }
         $donnees = ReponseJson::lire($reponse, $this->nom());
 
         $recus = is_array($donnees['results'] ?? null) ? $donnees['results'] : [];
         $total = $donnees['count'] ?? null;
 
         return new ResultatSource($this->mapper($recus, $critere->remote), !is_numeric($total) || (int) $total <= count($recus));
+    }
+
+    private function quotaDepasse(ResponseInterface $reponse): bool
+    {
+        try {
+            return self::HTTP_QUOTA === $reponse->getStatusCode();
+        } catch (TransportExceptionInterface) {
+            return false; // ReponseJson::lire() en fera l'erreur « injoignable »
+        }
     }
 
     /** @return array<string, string|int> */
@@ -109,8 +192,8 @@ final class Adzuna implements SourceOffres
     private function offre(array $r, bool $remote): OffreBrute
     {
         $predit = '1' === (string) ($r['salary_is_predicted'] ?? '0');
-        $min = $predit ? null : $this->entier($r['salary_min'] ?? null);
-        $max = $predit ? null : $this->entier($r['salary_max'] ?? null);
+        $min = $predit ? null : TexteSalaire::entier($r['salary_min'] ?? null);
+        $max = $predit ? null : TexteSalaire::entier($r['salary_max'] ?? null);
 
         return new OffreBrute(
             source: self::IDENTIFIANT,
@@ -129,19 +212,10 @@ final class Adzuna implements SourceOffres
         );
     }
 
-    private function entier(mixed $valeur): ?int
-    {
-        return is_numeric($valeur) && (float) $valeur > 0 ? (int) round((float) $valeur) : null;
-    }
-
     private function texteSalaire(?int $min, ?int $max): ?string
     {
-        if (null === $min && null === $max) {
-            return null;
-        }
-        $format = static fn (int $n): string => number_format($n, 0, ',', "\u{202F}");
-        $montants = $min === $max || null === $max || null === $min ? $format($min ?? $max ?? 0) : $format($min).' – '.$format($max);
+        $montants = TexteSalaire::montants($min, $max);
 
-        return $montants.' € brut/an';
+        return null === $montants ? null : $montants.' € brut/an';
     }
 }

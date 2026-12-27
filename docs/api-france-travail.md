@@ -32,7 +32,7 @@ Ne jamais commiter ces valeurs.
 - Inscription : <https://developer.adzuna.com/signup> (on obtient `app_id` et `app_key`).
 - Recherche (pays `fr`) :
   `https://api.adzuna.com/v1/api/jobs/fr/search/{page}?app_id=…&app_key=…&what=…&where=…&distance=…`
-- Limites d'usage : non publiées sur les pages de documentation ; voir les conditions d'utilisation.
+- Limites d'usage : la clé gratuite (usage personnel) est limitée à **25 appels par mois** (chiffre affiché dans le compte Adzuna).
 - Sources : <https://developer.adzuna.com/overview> et <https://developer.adzuna.com/docs/search>.
 
 Dans `.env` :
@@ -41,7 +41,30 @@ Dans `.env` :
 ADZUNA_APP_ID=exemple-app-id
 ADZUNA_APP_KEY=exemple-app-key
 ADZUNA_COUNTRY=fr
+ADZUNA_APPELS_PAR_MOIS=25
 ```
+
+**Plafond mensuel.** Le nombre d'appels du mois calendaire est compté **en base** (table `appel_source`, pas dans le cache,
+qui est vidé à chaque déploiement). Chaque critère (intitulé + zone) n'est réinterrogé qu'après un intervalle
+`max(24 h, 30 jours × critères actifs ÷ quota)` ; entre deux appels, les offres du dernier appel sont renvoyées, en
+résultat non complet (aucune offre n'expire à tort). Quota atteint, ou réponse HTTP 429 d'Adzuna : la source se tait sans
+erreur jusqu'au mois suivant. Le bouton « Tester » fait un vrai appel, qui compte dans le quota. L'assistant (étape 3)
+affiche « X appels utilisés sur 25 ce mois-ci ».
+
+## 3 quater. Sources d'offres en télétravail (sans clé)
+
+Actives par défaut, uniquement pour les recherches full remote ; chacune se coupe par `REMOTIVE_ENABLED`, `HIMALAYAS_ENABLED`
+ou `JOBICY_ENABLED` (`false`). Les listes sont gardées 6 h en cache, filtrées localement par intitulé ; les offres affichent
+leur source (« Remotive », « Himalayas », « Jobicy ») et renvoient vers l'annonce d'origine.
+
+- **Remotive** : `https://remotive.com/api/remote-jobs`.
+- **Himalayas** : `https://himalayas.app/jobs/api/search` (mot-clé `q`, pays `country=FR`). Conditions : lien visible vers
+  l'annonce sur himalayas.app, lien de candidature repris tel quel, pas de redistribution, offres expirées retirées.
+  Une clé gratuite facultative (60 requêtes/min) n'est pas utilisée. **Chemin, paramètres et champs non vérifiés dans la
+  documentation officielle** (<https://himalayas.app/api.md>) : constantes en tête de `src/Offre/Source/Himalayas.php`.
+- **Jobicy** : `https://jobicy.com/api/v2/remote-jobs?count=50&geo=france` (endpoint historique ; le nouvel endpoint
+  `/api/jobs` n'a pas été vérifié). Conditions : citer Jobicy, garder le lien vers sa page, ne pas présenter les offres
+  comme les nôtres. Une synchro par heure au plus est conseillée (cache de 6 h).
 
 ## 3 bis. Réglages côté code (lot 2)
 

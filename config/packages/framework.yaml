@@ -30,6 +30,20 @@ framework:
                     Accept: 'application/json'
                 timeout: 30
                 max_duration: 60
+            himalayas.client:
+                base_uri: 'https://himalayas.app'
+                headers:
+                    User-Agent: 'VNTP Emploi (open source)'
+                    Accept: 'application/json'
+                timeout: 30
+                max_duration: 60
+            jobicy.client:
+                base_uri: 'https://jobicy.com'
+                headers:
+                    User-Agent: 'VNTP Emploi (open source)'
+                    Accept: 'application/json'
+                timeout: 30
+                max_duration: 60
             geo.client:
                 base_uri: 'https://geo.api.gouv.fr'
                 timeout: 10

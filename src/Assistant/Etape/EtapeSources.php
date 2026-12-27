@@ -31,7 +31,7 @@ class EtapeSources implements EtapeConfiguration
     private const SOURCES = [
         Adzuna::IDENTIFIANT => [
             'facultative' => false,
-            'description' => 'Gratuit, avec une inscription.',
+            'description' => 'Clé gratuite pour un usage personnel, limitée à %d recherches par mois.',
             'lien' => 'https://developer.adzuna.com/',
             'libelleLien' => 'Obtenir un app_id et un app_key (nouvel onglet)',
             'champs' => [CoffreSecrets::ADZUNA_APP_ID => 'app_id', CoffreSecrets::ADZUNA_APP_KEY => 'app_key'],
@@ -63,20 +63,30 @@ class EtapeSources implements EtapeConfiguration
         $erreurs = $this->suivi->erreurs($this->etape());
         $cartes = [];
         foreach (self::SOURCES as $identifiant => $definition) {
+            $adzuna = $this->adzuna($identifiant);
             $cartes[] = new CarteSource(
                 $identifiant,
                 ($this->sources->toutes()[$identifiant] ?? null)?->nom() ?? $identifiant,
                 $definition['facultative'],
-                $definition['description'],
+                null === $adzuna ? $definition['description'] : sprintf($definition['description'], $adzuna->quotaMensuel()),
                 $definition['lien'],
                 $definition['libelleLien'],
                 $definition['champs'],
                 $this->etat($identifiant, $erreurs),
                 $erreurs[$identifiant] ?? null,
+                $adzuna?->libelleQuota(),
             );
         }
 
         return ['cartes' => $cartes];
+    }
+
+    /** La source Adzuna (à quota mensuel) quand l'identifiant est le sien. */
+    private function adzuna(string $identifiant): ?Adzuna
+    {
+        $source = Adzuna::IDENTIFIANT === $identifiant ? ($this->sources->toutes()[$identifiant] ?? null) : null;
+
+        return $source instanceof Adzuna ? $source : null;
     }
 
     /**
@@ -108,7 +118,12 @@ class EtapeSources implements EtapeConfiguration
     private function tester(SourceOffres $source): ResultatTest
     {
         try {
-            $source->rechercher(new CritereRecherche(self::TEST_INTITULE, true));
+            // Adzuna : appel réel qui compte dans le quota mensuel (rechercher() pourrait répondre depuis son cache).
+            if ($source instanceof Adzuna) {
+                $source->verifier();
+            } else {
+                $source->rechercher(new CritereRecherche(self::TEST_INTITULE, true));
+            }
 
             return new ResultatTest(true, sprintf('%s répond correctement.', $source->nom()));
         } catch (ErreurSource $e) {

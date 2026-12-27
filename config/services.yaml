@@ -16,6 +16,11 @@ parameters:
     env(ADZUNA_COUNTRY): 'fr'
     # Remotive (offres en télétravail, sans clé) : mettre false pour la couper.
     env(REMOTIVE_ENABLED): 'true'
+    # Himalayas et Jobicy (autres sources d'offres en télétravail, sans clé) : mettre false pour les couper.
+    env(HIMALAYAS_ENABLED): 'true'
+    env(JOBICY_ENABLED): 'true'
+    # Adzuna : appels autorisés par mois calendaire (clé gratuite : 25). Le compteur est en base.
+    env(ADZUNA_APPELS_PAR_MOIS): '25'
     env(FRANCE_TRAVAIL_API_URL): 'https://api.francetravail.io'
     env(FRANCE_TRAVAIL_TOKEN_URL): 'https://authentification-partenaire.francetravail.io/connexion/oauth2/access_token?realm=%%2Fpartenaire'
     env(FRANCE_TRAVAIL_SCOPES): 'api_offresdemploiv2 o2dsoffre'
@@ -44,7 +49,8 @@ services:
             - '../src/Profil/{Profil,Experience,QuestionProfil,ErreurProfil,ErreurLinkedin,Normalisation,SchemasProfil,PromptsProfil}.php'
             - '../src/Ia/{ResultatTest,ErreurFournisseur,ParametresFournisseur,SortieCommande}.php'
             - '../src/Offre/{Offre,OffreSource,OffreBrute,ResultatSource,FiltreOffres,ErreurSource,Empreinte,DetecteurTeletravail}.php'
-            - '../src/Offre/Source/ReponseJson.php'
+            - '../src/Offre/Source/{ReponseJson,TexteSalaire}.php'
+            - '../src/Offre/Quota/AppelSource.php'
             - '../src/FranceTravail/DroitNonAccorde.php'
             - '../src/Recherche/{Recherche,CritereRecherche,ResultatExecution,NouvellesOffresTrouvees,LancerVeille}.php'
             - '../src/Evenement/{Evenement,EvenementBrut,TypeEvenement}.php'

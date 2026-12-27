@@ -68,6 +68,9 @@ x-app: &app
     - DEFAULT_CITY
     - DEFAULT_RADIUS_KM
     - REMOTIVE_ENABLED
+    - HIMALAYAS_ENABLED
+    - JOBICY_ENABLED
+    - ADZUNA_APPELS_PAR_MOIS
     - OFFRE_ABSENCES_MAX
   # Même dossier de code pour php et worker.
   volumes:

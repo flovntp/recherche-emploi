@@ -15,7 +15,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 /** Exécute une recherche sur toutes les sources configurées, enregistre les offres et annonce les nouvelles. */
 class ExecutionRecherche
 {
-    public const AUCUNE_SOURCE = 'Aucune source d\'offres configurée ne peut traiter cette recherche (Remotive ne sert que le full remote) : renseignez ADZUNA_APP_ID et ADZUNA_APP_KEY (ou les identifiants France Travail, si votre application a accès à ses offres d\'emploi : l\'accès est restreint et France Travail le refuse souvent aux particuliers). Vous pouvez aussi choisir Claude dans les Réglages : l\'IA cherche alors elle-même les offres sur le web (recherche planifiée, une fois par jour).';
+    public const AUCUNE_SOURCE = 'Aucune source d\'offres configurée ne peut traiter cette recherche (Remotive, Himalayas et Jobicy ne servent que le full remote) : renseignez ADZUNA_APP_ID et ADZUNA_APP_KEY (ou les identifiants France Travail, si votre application a accès à ses offres d\'emploi : l\'accès est restreint et France Travail le refuse souvent aux particuliers). Vous pouvez aussi choisir Claude dans les Réglages : l\'IA cherche alors elle-même les offres sur le web (recherche planifiée, une fois par jour).';
 
     public function __construct(
         private readonly RegistreSources $sources,

@@ -22,6 +22,7 @@ final readonly class CarteSource
         public array $champs,
         public EtatSecret $etat,
         public ?string $erreur,
+        public ?string $quota = null,
     ) {
     }
 }

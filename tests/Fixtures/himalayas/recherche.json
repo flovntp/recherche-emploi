@@ -1,0 +1,10 @@
+{
+  "_note": "FIXTURE FICTIVE : la documentation de Himalayas (https://himalayas.app/api.md) n'a pas pu être lue ; noms de champs à confirmer.",
+  "totalCount": 4,
+  "jobs": [
+    {"title": "Développeur PHP Senior", "excerpt": "<p>Rejoignez <b>Exemplia</b> à distance.</p>", "companyName": "Exemplia", "employmentType": "Full Time", "minSalary": 50000, "maxSalary": 60000, "currency": "EUR", "locationRestrictions": ["France"], "pubDate": 1766484000, "expiryDate": 1893456000, "applicationLink": "https://himalayas.app/apply/exemplia-php-1", "guid": "https://himalayas.app/companies/exemplia/jobs/developpeur-php-senior"},
+    {"title": "Consultant Symfony", "excerpt": "Mission Symfony.", "companyName": "Fictiva", "employmentType": "Contractor", "minSalary": null, "maxSalary": null, "currency": "USD", "locationRestrictions": [], "pubDate": 1766397600, "expiryDate": 1893456000, "applicationLink": "https://himalayas.app/companies/fictiva/jobs/consultant-symfony", "guid": "https://himalayas.app/companies/fictiva/jobs/consultant-symfony"},
+    {"title": "Développeur PHP expiré", "excerpt": "Offre expirée.", "companyName": "Perimee", "employmentType": "Full Time", "pubDate": 1700000000, "expiryDate": 1700500000, "applicationLink": "https://himalayas.app/apply/perimee-1", "guid": "https://himalayas.app/companies/perimee/jobs/php-expire"},
+    {"title": "Sans lien", "companyName": "Inventis", "applicationLink": "javascript:alert(1)", "guid": ""}
+  ]
+}

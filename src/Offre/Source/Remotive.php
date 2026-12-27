@@ -4,12 +4,7 @@ declare(strict_types=1);
 
 namespace App\Offre\Source;
 
-use App\Offre\Empreinte;
-use App\Offre\ErreurSource;
-use App\Offre\ChercheLesOffres;
 use App\Offre\OffreBrute;
-use App\Offre\ResultatSource;
-use App\Offre\SourceOffres;
 use App\Recherche\CritereRecherche;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -20,10 +15,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * l'exécution et au plus un toutes les 6 h (liste complète gardée en cache, filtrée localement par intitulé).
  * Mention obligatoire : afficher « via Remotive » et renvoyer vers l'annonce sur Remotive.
  */
-final class Remotive implements SourceOffres
+final class Remotive extends SourceTeletravail
 {
-    use ChercheLesOffres;
-
     public const IDENTIFIANT = 'remotive';
 
     private const CLE_CACHE = 'remotive.offres';
@@ -35,14 +28,12 @@ final class Remotive implements SourceOffres
         'contract' => 'Contrat',
     ];
 
-    /** Erreur de l'appel déjà fait dans ce processus : pas de nouvel appel pour les autres recherches. */
-    private ?ErreurSource $erreur = null;
-
     public function __construct(
         #[Autowire(service: 'remotive.client')] private readonly HttpClientInterface $client,
-        #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
-        #[Autowire('%env(bool:REMOTIVE_ENABLED)%')] private readonly bool $active,
+        #[Autowire(service: 'cache.app')] CacheItemPoolInterface $cache,
+        #[Autowire('%env(bool:REMOTIVE_ENABLED)%')] bool $active,
     ) {
+        parent::__construct($cache, $active);
     }
 
     public function identifiant(): string
@@ -55,62 +46,18 @@ final class Remotive implements SourceOffres
         return 'Remotive';
     }
 
-    public function estConfiguree(): bool
+    protected function cleCache(CritereRecherche $critere): string
     {
-        return $this->active;
+        return self::CLE_CACHE;
     }
 
-    public function accepte(CritereRecherche $critere): bool
+    protected function dureeCache(): int
     {
-        return $this->active && $critere->remote;
-    }
-
-    /** Remotive renvoie toujours sa liste entière : le résultat est complet. */
-    public function rechercher(CritereRecherche $critere): ResultatSource
-    {
-        if (!$this->accepte($critere)) {
-            return new ResultatSource([]);
-        }
-        $mots = explode(' ', Empreinte::normaliser($critere->intitule));
-
-        return new ResultatSource(array_values(array_filter(
-            $this->offres(),
-            static function (OffreBrute $offre) use ($mots): bool {
-                $titre = Empreinte::normaliser($offre->intitule);
-                foreach ($mots as $mot) {
-                    if (!str_contains($titre, $mot)) {
-                        return false;
-                    }
-                }
-
-                return true;
-            },
-        )));
-    }
-
-    /** @return list<OffreBrute> toute la liste, depuis le cache de moins de 6 h ou par un appel unique */
-    private function offres(): array
-    {
-        if (null !== $this->erreur) {
-            throw $this->erreur;
-        }
-        $item = $this->cache->getItem(self::CLE_CACHE);
-        if ($item->isHit() && is_array($item->get())) {
-            return $item->get();
-        }
-        try {
-            $offres = $this->telecharger();
-        } catch (ErreurSource $e) {
-            $this->erreur = $e;
-            throw $e;
-        }
-        $this->cache->save($item->set($offres)->expiresAfter(self::DUREE_CACHE));
-
-        return $offres;
+        return self::DUREE_CACHE;
     }
 
     /** @return list<OffreBrute> */
-    private function telecharger(): array
+    protected function telecharger(CritereRecherche $critere): array
     {
         $donnees = ReponseJson::lire($this->client->request('GET', '/api/remote-jobs'), $this->nom());
         $offres = [];

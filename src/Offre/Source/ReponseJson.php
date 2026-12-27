@@ -36,9 +36,12 @@ final class ReponseJson
         }
     }
 
-    /** Date ISO 8601 de la source, ou null si absente ou illisible. */
+    /** Date ISO 8601 de la source (ou horodatage Unix en secondes), ou null si absente ou illisible. */
     public static function date(mixed $valeur): ?\DateTimeImmutable
     {
+        if (is_int($valeur) && $valeur > 0) {
+            return (new \DateTimeImmutable())->setTimestamp($valeur);
+        }
         if (!is_string($valeur) || '' === $valeur) {
             return null;
         }

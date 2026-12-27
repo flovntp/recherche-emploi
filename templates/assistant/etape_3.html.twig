@@ -9,6 +9,7 @@
             <twig:Badge :couleur="carte.etat.couleur">{{ carte.etat.libelle }}</twig:Badge>
         </div>
         <p class="petit">{{ carte.description }} <a href="{{ carte.lien }}" target="_blank" rel="noopener">{{ carte.libelleLien }}</a></p>
+        {% if carte.quota %}<p class="petit doux">{{ carte.quota }}</p>{% endif %}
         {% if carte.erreur %}<p class="bandeau alerte" role="alert">{{ carte.erreur }}</p>{% endif %}
         <form method="post" action="{{ path('assistant_source', {identifiant: carte.identifiant}) }}" class="pile" {{ al.attributs('', '', 'Test…') }}>
             <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
@@ -29,8 +30,10 @@
     </section>
 {% endfor %}
 
-<section class="carte rangee entre" aria-label="Remotive">
-    <span><strong>Remotive</strong><br><span class="petit doux">Offres en télétravail, aucune clé nécessaire.</span></span>
-    <twig:Badge couleur="vert">Déjà active</twig:Badge>
-</section>
+{% for nom in ['Remotive', 'Himalayas', 'Jobicy'] %}
+    <section class="carte rangee entre" aria-label="{{ nom }}">
+        <span><strong>{{ nom }}</strong><br><span class="petit doux">Offres en télétravail, aucune clé nécessaire.</span></span>
+        <twig:Badge couleur="vert">Déjà active</twig:Badge>
+    </section>
+{% endfor %}
 <p class="doux petit">Procédure France Travail détaillée dans <code>docs/api-france-travail.md</code>.</p>
