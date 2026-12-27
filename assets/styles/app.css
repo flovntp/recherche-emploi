@@ -267,3 +267,13 @@ a { color: var(--accent); }
 }
 @media (min-width: 1000px) { html[data-discussion="ouverte"] .actions-en-cours { right: 416px; } }
 @media (prefers-reduced-motion: reduce) { .roue svg { animation: none; } }
+/* Tirer pour actualiser (app installée) */
+.tirer-actualiser { position: fixed; top: env(safe-area-inset-top); left: 50%; z-index: 60; display: flex; align-items: center; gap: 8px;
+  min-height: 40px; padding: 8px 16px; border: 1px solid var(--bord); border-radius: 999px; background: var(--surface); color: var(--texte);
+  font-size: 14px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); pointer-events: none; opacity: 0; transform: translate(-50%, -100%); }
+.tirer-actualiser[data-etat="retour"] { transition: transform .2s, opacity .2s; }
+.tirer-actualiser .tirer-roue { width: 16px; height: 16px; border: 2px solid var(--bord); border-top-color: var(--accent); border-radius: 50%; }
+.tirer-actualiser[data-etat="actualisation"] .tirer-roue { animation: tirer-tour .8s linear infinite; }
+@keyframes tirer-tour { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tirer-actualiser[data-etat="actualisation"] .tirer-roue { animation: none; } }
+@media (display-mode: standalone) { html, body { overscroll-behavior-y: contain; } }
