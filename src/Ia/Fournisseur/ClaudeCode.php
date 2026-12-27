@@ -8,6 +8,8 @@ use App\Configuration\CoffreSecrets;
 use App\Ia\ErreurFournisseur;
 use App\Ia\ExtracteurJson;
 use App\Ia\FournisseurAvecMcp;
+use App\Ia\FournisseurAvecWeb;
+use App\Ia\ParametresFournisseur;
 use App\Ia\FournisseurCli;
 use App\Ia\LanceurProcessus;
 use App\Ia\ReglagesIa;
@@ -16,10 +18,17 @@ use App\Ia\SortieCommande;
 use App\Ia\ValidateurSchema;
 
 /** Claude Code : `claude -p --output-format json`, jeton CLAUDE_CODE_OAUTH_TOKEN (obtenu par `claude setup-token`). */
-final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp
+final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, FournisseurAvecWeb
 {
     /** Nom du serveur dans la configuration MCP : ses outils s'appellent mcp__<nom>__<outil>. */
     public const SERVEUR_MCP = 'vntp-emploi';
+
+    /** Délai (secondes) d'une recherche web : bien plus long qu'une génération de texte. */
+    public const DELAI_WEB = 600;
+
+    private const OUTILS_WEB = 'WebSearch,WebFetch';
+    public const ARGUMENTS_WEB = ['-p', '--output-format', 'json', '--tools', self::OUTILS_WEB, '--allowedTools', self::OUTILS_WEB,
+        '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}'];
 
     public function __construct(
         LanceurProcessus $lanceur,
@@ -91,6 +100,22 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp
         $nouvelle = $enveloppe['session_id'] ?? null;
 
         return new ReponseConversation($enveloppe['result'], is_string($nouvelle) && '' !== $nouvelle ? $nouvelle : $session);
+    }
+
+    /**
+     * Recherche web : seuls les deux outils intégrés WebSearch et WebFetch (ni Bash, ni écriture, ni MCP :
+     * --strict-mcp-config avec une configuration vide ignore celle de l'utilisateur), autorisés sans demande.
+     */
+    public function rechercherSurLeWeb(string $prompt, array $schema): array
+    {
+        $sortie = $this->executer(self::ARGUMENTS_WEB, $this->composerPrompt($prompt, $schema), $this->delaiWeb());
+
+        return $this->lireJson($this->extraireTexte($sortie), $schema);
+    }
+
+    private function delaiWeb(): int
+    {
+        return min(ParametresFournisseur::DELAI_MAX, max(self::DELAI_WEB, $this->parametres()->delai));
     }
 
     protected function extraireTexte(string $sortie): string

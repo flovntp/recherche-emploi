@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Recherche;
 
 use App\Configuration\CoffreSecrets;
+use App\Offre\Source\RechercheIa;
+use App\Tests\Support\FournisseurWebFactice;
+use Symfony\Component\Clock\MockClock;
 use App\FranceTravail\GeocodeurCommune;
 use App\FranceTravail\JetonFranceTravail;
 use App\Offre\Source\FranceTravailOffres;
@@ -165,6 +168,26 @@ final class ExecutionRechercheTest extends BaseDeDonneesTestCase
             self::assertNull($recherche->getDerniereErreur());
         }
         self::assertSame(1, $appelsJeton, 'plus d\'appel à France Travail tant que le refus est mémorisé');
+    }
+
+    public function testLaRechercheIaNeTourneQueDansLaVeille(): void
+    {
+        $fournisseur = new FournisseurWebFactice(['offres' => [[
+            'intitule' => 'Développeur PHP', 'date_publication' => '2026-12-23', 'url' => 'https://exemple.test/offres/1',
+        ]]]);
+        $source = new RechercheIa(Montage::registre($fournisseur), new ArrayAdapter(), new MockClock('2026-12-24 08:00:00'));
+        $execution = $this->execution([$source]);
+        $recherche = $this->recherche(true);
+
+        $guidage = $execution->executer($recherche, new \DateTimeImmutable('2026-12-24 08:00:00'));
+        self::assertSame(0, $fournisseur->appels, 'ni requête web ni guidage n\'appellent l\'IA');
+        self::assertSame([], $guidage->erreurs);
+        self::assertSame(0, $guidage->nouvelles);
+
+        $veille = $execution->executer($recherche, new \DateTimeImmutable('2026-12-24 08:00:00'), true);
+        self::assertSame(1, $fournisseur->appels);
+        self::assertSame(1, $veille->nouvelles);
+        self::assertSame(['ia'], $veille->sourcesTronquees, 'incomplet : rien ne peut expirer');
     }
 
     public function testSansSourceConfiguree(): void

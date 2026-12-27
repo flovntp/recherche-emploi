@@ -33,7 +33,7 @@ class LanceurVeille
         $tronquees = [];
         $actives = $this->recherches->actives();
         foreach ($actives as $recherche) {
-            $resultat = $this->execution->executer($recherche, $debut);
+            $resultat = $this->execution->executer($recherche, $debut, true);
             $nouvelles += $resultat->nouvelles;
             $erreurs = [...$erreurs, ...$resultat->erreurs];
             $avecOffres = [...$avecOffres, ...$resultat->sourcesAvecOffres];

@@ -40,6 +40,23 @@ final class FournisseursCliTest extends TestCase
         self::assertSame(['CLAUDE_CODE_OAUTH_TOKEN' => 'jeton-fictif'], $appel['env']);
     }
 
+    public function testClaudeCodeRechercheWebNeDonneQueLesDeuxOutilsWeb(): void
+    {
+        $enveloppe = json_encode(['type' => 'result', 'is_error' => false, 'result' => self::REPONSE]);
+        $lanceur = LanceurFactice::sortie((string) $enveloppe);
+        $claude = new ClaudeCode($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'claude', Montage::coffre());
+
+        self::assertSame(['ville' => 'Exempleville'], $claude->rechercherSurLeWeb('Cherche.', self::SCHEMA));
+
+        $appel = $lanceur->appels[0];
+        self::assertSame([
+            'claude', '-p', '--output-format', 'json', '--tools', 'WebSearch,WebFetch', '--allowedTools', 'WebSearch,WebFetch',
+            '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}',
+        ], $appel['commande']);
+        self::assertSame(ClaudeCode::DELAI_WEB, $appel['delai']);
+        self::assertStringContainsString('Cherche.', $appel['entree']);
+    }
+
     public function testClaudeCodeSignaleUnJetonRefuse(): void
     {
         $enveloppe = json_encode(['is_error' => true, 'result' => 'Invalid API key · Please run /login']);

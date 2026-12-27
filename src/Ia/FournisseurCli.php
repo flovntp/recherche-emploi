@@ -67,7 +67,20 @@ abstract class FournisseurCli implements FournisseurIa
 
     public function demander(string $prompt, array $schema): array
     {
-        $texte = $this->obtenirTexte($this->composerPrompt($prompt, $schema));
+        return $this->lireJson($this->obtenirTexte($this->composerPrompt($prompt, $schema)), $schema);
+    }
+
+    /**
+     * Extrait le JSON du texte de la réponse puis le valide contre le schéma.
+     *
+     * @param array<string, mixed> $schema
+     *
+     * @return array<mixed>
+     *
+     * @throws ErreurFournisseur
+     */
+    protected function lireJson(string $texte, array $schema): array
+    {
         $donnees = $this->extracteur->extraire($texte);
         $this->validateur->valider($donnees, $schema);
 
@@ -84,17 +97,18 @@ abstract class FournisseurCli implements FournisseurIa
      * Lance la CLI avec ces arguments et cette entrée, et renvoie sa sortie standard (enveloppe comprise) si elle a réussi.
      *
      * @param list<string> $arguments
+     * @param ?int         $delai     délai maximal en secondes, le délai du fournisseur si null
      *
      * @throws ErreurFournisseur
      */
-    protected function executer(array $arguments, string $entree): string
+    protected function executer(array $arguments, string $entree, ?int $delai = null): string
     {
         $parametres = $this->parametres();
         $sortie = $this->lanceur->lancer(
             $this->nom(),
             [$parametres->binaire, ...$arguments],
             $entree,
-            $parametres->delai,
+            $delai ?? $parametres->delai,
             $this->environnement(),
         );
         $this->verifierSortie($sortie);
@@ -122,7 +136,7 @@ abstract class FournisseurCli implements FournisseurIa
     }
 
     /** @param array<string, mixed> $schema */
-    private function composerPrompt(string $prompt, array $schema): string
+    protected function composerPrompt(string $prompt, array $schema): string
     {
         return $prompt."\n\nRéponds uniquement par un objet JSON valide, sans texte autour ni bloc de code, conforme à ce schéma JSON :\n"
             .json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

@@ -51,6 +51,17 @@ Variables optionnelles (défauts dans `config/services.yaml`) : `FRANCE_TRAVAIL_
 surtout pour les événements (chemin, paramètres `commune`/`distance`, scope). Le nom de la ville est
 converti en code INSEE par l'API ouverte geo.api.gouv.fr (mise en cache 30 jours).
 
+## 3 ter. Recherche par l'IA (source « Recherche par l'IA »)
+
+Quand les API d'offres sont fermées ou limitées, l'agent du fournisseur d'IA choisi dans les Réglages peut chercher lui-même les offres sur le web. Aujourd'hui, seul **Claude Code** le permet (`claude -p` avec les seuls outils `WebSearch` et `WebFetch` : ni commande, ni écriture de fichier, ni MCP).
+
+- La source s'active toute seule dès que Claude est le fournisseur choisi et installé.
+- Elle ne tourne que dans la **veille planifiée** (planning ou commande), jamais dans une requête web : un appel dure plusieurs minutes (délai maximal : 10 min).
+- **Une fois par jour au plus et par recherche** (intitulé + zone) : le résultat est gardé 24 h. Chaque appel **consomme votre abonnement Claude**.
+- Seules les offres de moins de 30 jours, avec un lien http(s), sont gardées. Le site d'origine apparaît dans la description (« via … »).
+- **À vérifier vous-même** : l'IA peut se tromper. Elle ne prouve jamais qu'une offre a disparu, donc elle ne fait expirer aucune offre.
+- Le bouton « Lancer » d'une recherche et le guidage n'affichent que les résultats déjà en cache.
+
 ## 4. Déclaration de démarche (étape ultérieure)
 
 L'API « Déclaration de démarche » (France Travail Connect, en écriture) reste « à venir » au 24/12/2026, avec accès conditionné sur demande (formulaire ci-dessus). **Non implémentée.**
