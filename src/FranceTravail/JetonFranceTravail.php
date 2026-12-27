@@ -10,6 +10,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /** Jeton OAuth2 (client credentials) de France Travail, mis en cache jusqu'à son expiration, un par liste de scopes. */
@@ -58,7 +59,7 @@ class JetonFranceTravail
             ]]);
             $donnees = $reponse->toArray();
         } catch (ExceptionInterface $e) {
-            throw new ErreurSource('France Travail : jeton refusé ou service injoignable ('.$this->coffre->masquer($e->getMessage()).'). Vérifiez les identifiants et les scopes.', 0, $e);
+            throw new ErreurSource('France Travail : jeton refusé ou service injoignable ('.$this->coffre->masquer($e->getMessage().$this->motifRefus($e)).'). Vérifiez les identifiants et les scopes ('.$scopes.').', 0, $e);
         }
         $jeton = $donnees['access_token'] ?? null;
         if (!is_string($jeton) || '' === $jeton) {
@@ -66,5 +67,21 @@ class JetonFranceTravail
         }
 
         return [$jeton, (int) ($donnees['expires_in'] ?? self::DUREE_DEFAUT)];
+    }
+
+    /** Le motif OAuth2 renvoyé par France Travail (invalid_scope, invalid_client…), vide s'il n'y en a pas. */
+    private function motifRefus(ExceptionInterface $e): string
+    {
+        if (!$e instanceof HttpExceptionInterface) {
+            return '';
+        }
+        try {
+            $corps = json_decode($e->getResponse()->getContent(false), true);
+        } catch (ExceptionInterface) {
+            return '';
+        }
+        $motif = is_array($corps) ? trim(($corps['error'] ?? '').' '.($corps['error_description'] ?? '')) : '';
+
+        return '' === $motif ? '' : ' Motif : '.$motif;
     }
 }

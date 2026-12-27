@@ -59,6 +59,10 @@ x-app: &app
     - ADZUNA_COUNTRY
     - FRANCE_TRAVAIL_CLIENT_ID
     - FRANCE_TRAVAIL_CLIENT_SECRET
+    # Scopes et chemin des API France Travail : défauts dans config/services.yaml.
+    - FRANCE_TRAVAIL_SCOPES
+    - FRANCE_TRAVAIL_EVENTS_SCOPES
+    - FRANCE_TRAVAIL_EVENTS_PATH
     - CLAUDE_CODE_OAUTH_TOKEN
     - MISTRAL_API_KEY
     - DEFAULT_CITY

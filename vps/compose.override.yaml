@@ -6,8 +6,8 @@
 #   code        ~/emploi/app, monté dans php et worker (le même dossier)
 #   tailscale   le nœud « emploi » du tailnet, `tailscale serve` -> php:8080
 # Réglages : ~/emploi/.env (mode 600, créé par remote-deploy.sh).
-# Pas de sauvegarde automatique : la base SQLite est dans le volume « data »
-# (voir la documentation de déploiement pour une sauvegarde manuelle).
+# Pas de sauvegarde automatique : la base PostgreSQL est dans le volume
+# « database_data », les PDF et instance.conf dans « data ».
 services:
   php:
     volumes:

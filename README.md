@@ -16,13 +16,17 @@ Il permet de :
 
 Stack : Symfony 7.4, PHP 8.3+, PostgreSQL (SQLite hors Docker), Symfony UX, PWA.
 
-## Installer sur votre ordinateur
+## Installer VNTP Emploi
+
+Deux façons d'installer. **Sur votre ordinateur** : le plus simple, mais l'appli ne marche que lorsque l'ordinateur est allumé. **Sur un serveur** : l'appli reste disponible depuis n'importe quel appareil de votre réseau Tailscale, par exemple votre téléphone ; cela demande un serveur Linux et un compte Tailscale. Ouvrez le bloc qui vous correspond.
+
+<details open><summary><strong>Sur votre ordinateur (Docker)</strong></summary>
 
 Ce guide installe VNTP Emploi sur votre ordinateur, pas à pas. Aucune connaissance en informatique n'est nécessaire. Vous tapez des commandes dans une fenêtre de texte : copiez-les exactement, puis appuyez sur Entrée.
 
 **Ce qu'il vous faut :** un ordinateur Mac ou Windows, une connexion Internet, et un compte Claude avec abonnement si vous voulez générer des CV et des lettres (étape 6).
 
-### 1. Installer Docker Desktop
+#### 1. Installer Docker Desktop
 
 Docker fait tourner l'appli dans une boîte isolée. Vous n'installez rien d'autre.
 
@@ -35,7 +39,7 @@ Docker fait tourner l'appli dans une boîte isolée. Vous n'installez rien d'aut
 
 Vous devez voir : la baleine indique « running » ou « Engine running ».
 
-### 2. Télécharger le projet
+#### 2. Télécharger le projet
 
 1. Ouvrez https://github.com/flovntp/recherche-emploi dans votre navigateur.
 2. Cliquez sur le bouton vert **Code**, puis sur **Download ZIP**.
@@ -44,7 +48,7 @@ Vous devez voir : la baleine indique « running » ou « Engine running ».
 
 **Ne renommez pas le dossier et ne le déplacez plus** après cette étape : l'appli s'y retrouve grâce à son emplacement.
 
-### 3. Ouvrir un terminal dans ce dossier
+#### 3. Ouvrir un terminal dans ce dossier
 
 Le terminal est la fenêtre où vous tapez les commandes. Il doit être ouvert **dans le dossier du projet**.
 
@@ -54,7 +58,7 @@ Le terminal est la fenêtre où vous tapez les commandes. Il doit être ouvert *
 
 Vérification : tapez `ls` (Mac) ou `dir` (Windows), puis Entrée. Vous devez voir la liste des fichiers du projet, dont `compose.yaml`.
 
-### 4. Lancer l'appli
+#### 4. Lancer l'appli
 
 Tapez cette commande, puis Entrée :
 
@@ -65,7 +69,7 @@ docker compose up -d
 - **La première fois**, comptez 3 à 5 minutes : Docker télécharge et installe tout. Le terminal affiche des lignes de téléchargement, puis rend la main (vous revoyez l'invite de commande).
 - **Les fois suivantes**, cela prend quelques secondes.
 
-### 5. Ouvrir l'appli
+#### 5. Ouvrir l'appli
 
 Ouvrez **http://localhost:8088** dans votre navigateur (Chrome, Safari, Firefox ou Edge).
 
@@ -73,7 +77,7 @@ Vous devez voir le guidage de première connexion : il vous accompagne pour votr
 
 Si la page ne s'affiche pas tout de suite, attendez une ou deux minutes, puis actualisez-la. Voir le dépannage plus bas.
 
-### 6. Connecter Claude (pour générer CV et lettres)
+#### 6. Connecter Claude (pour générer CV et lettres)
 
 Cette étape sert à générer les CV et les lettres avec Claude. Elle se fait dans le même terminal que l'étape 4.
 
@@ -89,7 +93,7 @@ Cette étape sert à générer les CV et les lettres avec Claude. Elle se fait d
 
 La connexion est gardée, même après un redémarrage de l'ordinateur. Vous ne la refaites pas à chaque fois.
 
-### 7. Sauvegarder la clé de chiffrement (une seule fois)
+#### 7. Sauvegarder la clé de chiffrement (une seule fois)
 
 L'appli chiffre les clés d'accès que vous saisissez. La clé de chiffrement a été créée automatiquement au premier lancement. Il faut la copier, une seule fois :
 
@@ -103,7 +107,7 @@ L'appli chiffre les clés d'accès que vous saisissez. La clé de chiffrement a 
 
 Pourquoi : sans cette clé, les clés d'accès enregistrées dans l'outil deviennent illisibles si l'installation est refaite.
 
-### Utilisation courante
+#### Utilisation courante
 
 | Action | Commande ou geste |
 |--------|-------------------|
@@ -112,7 +116,7 @@ Pourquoi : sans cette clé, les clés d'accès enregistrées dans l'outil devien
 | Voir ce qui se passe | `docker compose logs -f php` (Ctrl+C pour sortir) |
 
 
-### Mettre à jour
+#### Mettre à jour
 
 1. Téléchargez le nouveau ZIP (étape 2), décompressez-le, puis remplacez le contenu de votre dossier du projet.
 2. Dans le terminal, ouvert dans ce dossier, tapez :
@@ -123,7 +127,7 @@ Pourquoi : sans cette clé, les clés d'accès enregistrées dans l'outil devien
 
 Vos données sont gardées : elles sont stockées dans Docker, pas dans le dossier du projet.
 
-### Désinstaller
+#### Désinstaller
 
 - Pour arrêter et retirer l'appli **en gardant vos données** :
 
@@ -139,14 +143,219 @@ Vos données sont gardées : elles sont stockées dans Docker, pas dans le dossi
   docker compose down -v
   ```
 
-### En cas de problème
+#### En cas de problème
 
 - **« docker: command not found »** ou **« Cannot connect to the Docker daemon »** : Docker Desktop n'est pas lancé. Lancez-le, attendez « running », puis recommencez la commande.
 - **« port is already allocated »** : un autre programme utilise le port 8088. Fermez-le, puis tapez de nouveau `docker compose up -d`.
 - **La page ne s'affiche pas, la première fois** : attendez. Tapez `docker compose logs -f php` : tant que l'installation n'est pas finie, la ligne « premier démarrage : installation des dépendances » s'affiche. Quand elle n'apparaît plus, actualisez la page.
 - **Linux (avancé)** : le dossier du projet doit être accessible en écriture à l'utilisateur 33 (www-data).
 
-Pour installer l'appli sur un serveur accessible de partout (avec Tailscale), voir [Déploiement](docs/deploiement.md).
+</details>
+
+<details><summary><strong>Sur un serveur, accessible de partout (Docker + Tailscale)</strong></summary>
+
+Ce guide installe VNTP Emploi sur un serveur Linux. Il vous faut :
+
+- un serveur Linux (Debian ou Ubuntu), avec un accès SSH par clé ;
+- un compte Tailscale gratuit ;
+- un ordinateur Mac ou Linux avec `git`. Sous Windows, utilisez WSL, car les scripts sont écrits en bash ;
+- Tailscale installé sur les appareils qui ouvriront l'appli. L'appli n'est joignable que depuis votre réseau Tailscale, jamais depuis Internet.
+
+#### 1. Préparer le serveur
+
+Connectez-vous au serveur en SSH, puis tapez :
+
+```bash
+docker compose version
+```
+
+Vous devez voir un numéro de version (« Docker Compose version … »).
+
+```bash
+sudo -n true && echo "sudo OK"
+```
+
+Vous devez voir « sudo OK ». Sudo doit marcher sans mot de passe : le script l'appelle par SSH, sans terminal.
+
+```bash
+command -v rsync openssl
+```
+
+Vous devez voir deux chemins, un pour chaque programme.
+
+Si Docker manque, tapez :
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+```bash
+sudo usermod -aG docker $USER
+```
+
+Puis déconnectez-vous et reconnectez-vous en SSH. Vérifiez que Docker marche sans `sudo` :
+
+```bash
+docker ps
+```
+
+Vous devez voir une ligne d'en-tête (« CONTAINER ID … »), même vide.
+
+Si rsync manque, tapez :
+
+```bash
+sudo apt install -y rsync
+```
+
+#### 2. Préparer Tailscale (dans la console d'administration, sur le navigateur)
+
+1. Page **DNS** : activez **MagicDNS** et **HTTPS Certificates**. Notez le nom de votre réseau (tailnet), de la forme `xxxx.ts.net`.
+2. Page **Machines** : vérifiez qu'aucune machine ne s'appelle déjà « emploi ». Sinon, le serveur prendrait le nom « emploi-1 ».
+3. Page **Access controls** : ajoutez une étiquette. Dans le fichier de politique, ajoutez cette entrée dans l'objet principal (n'oubliez pas la virgule qui sépare les entrées) :
+
+   ```json
+   "tagOwners": { "tag:emploi": ["autogroup:admin"] }
+   ```
+
+4. Page **Settings**, puis **Keys**, puis **Generate auth key** : choisissez l'étiquette `tag:emploi` et ne cochez pas « Reusable » (non réutilisable). Cochez « Pre-approved » si l'approbation des appareils est activée.
+5. Copiez la clé. Elle commence par `tskey-auth-`. Vous en aurez besoin à l'étape 4.
+
+#### 3. Envoyer les fichiers depuis votre ordinateur
+
+Dans un terminal sur votre ordinateur :
+
+```bash
+git clone https://github.com/flovntp/recherche-emploi emploi && cd emploi
+```
+
+```bash
+export EMPLOI_VPS=utilisateur@adresse-du-serveur
+```
+
+Remplacez `utilisateur@adresse-du-serveur` par votre identifiant SSH et l'adresse de votre serveur.
+
+```bash
+ssh -o BatchMode=yes $EMPLOI_VPS true && echo "SSH OK"
+```
+
+Vous devez voir « SSH OK ». Si cela échoue, tapez une fois `ssh-copy-id $EMPLOI_VPS`, puis relancez la commande ci-dessus.
+
+```bash
+./deploy-vps.sh --files
+```
+
+Vous devez voir « ~/emploi/.env créé » et « fichiers installés dans ~/emploi ».
+
+#### 4. Compléter les réglages sur le serveur
+
+Sans éditeur : vous collez des commandes. Connectez-vous au serveur en SSH, puis tapez :
+
+```bash
+cd ~/emploi
+```
+
+Affichez la clé de chiffrement :
+
+```bash
+grep EMPLOI_APP_CLE_SECRETS= .env
+```
+
+Copiez ce qui suit le signe `=` dans un gestionnaire de mots de passe. Sans cette clé, les clés saisies dans l'appli sont perdues.
+
+Indiquez l'adresse de votre appli. Remplacez `VOTRE-TAILNET` par le nom de votre réseau (étape 2, point 1) :
+
+```bash
+sed -i 's|^EMPLOI_DEFAULT_URI=.*|EMPLOI_DEFAULT_URI=https://emploi.VOTRE-TAILNET.ts.net|' .env
+```
+
+Enregistrez la clé Tailscale. Rien ne s'affiche quand vous la collez : c'est normal. La clé n'entre pas dans l'historique du terminal.
+
+```bash
+read -rsp "Clé Tailscale : " K && sed -i "s|^TS_AUTHKEY=.*|TS_AUTHKEY=$K|" .env && unset K && echo " enregistrée"
+```
+
+Vous devez voir « enregistrée ».
+
+Vérifiez les deux réglages :
+
+```bash
+grep -E '^(EMPLOI_DEFAULT_URI|TS_AUTHKEY)=' .env | cut -c1-45
+```
+
+Vous devez voir votre adresse, et une ligne qui commence par `TS_AUTHKEY=tskey-auth-`.
+
+Quittez le serveur :
+
+```bash
+exit
+```
+
+#### 5. Déployer
+
+Sur votre ordinateur, dans le dossier `emploi`. Si vous avez ouvert un nouveau terminal, tapez d'abord la commande `export EMPLOI_VPS=…` de l'étape 3.
+
+```bash
+./deploy-vps.sh --force
+```
+
+Le déploiement prend quelques minutes.
+
+Vous devez voir « ✓ emploi … déployée sur le VPS : https://emploi.VOTRE-TAILNET.ts.net ».
+
+En cas d'échec, le script indique la ligne en cause et si l'ancienne version tourne toujours. Le journal complet est dans `~/emploi/.deploy.log`, sur le serveur.
+
+#### 6. Ouvrir l'appli
+
+Depuis un appareil connecté à votre réseau Tailscale, ouvrez **https://emploi.VOTRE-TAILNET.ts.net**.
+
+Vous devez voir le guidage de première connexion.
+
+Sur le serveur, effacez la clé Tailscale, qui ne sert plus :
+
+```bash
+cd ~/emploi && sed -i 's/^TS_AUTHKEY=.*/TS_AUTHKEY=/' .env
+```
+
+#### 7. Connecter Claude (sur le serveur)
+
+Le serveur n'a pas de navigateur. Connectez-vous en SSH, puis tapez :
+
+```bash
+cd ~/emploi
+```
+
+```bash
+docker compose exec -it php claude
+```
+
+1. Tapez `/login`, puis Entrée.
+2. Ouvrez le lien affiché sur votre ordinateur, connectez-vous à votre compte Claude, puis recopiez le code qui s'affiche dans le terminal du serveur.
+3. Tapez `/exit`, puis Entrée.
+4. Dans l'appli, allez dans **Réglages**, choisissez **Claude Code**, puis cliquez sur **Tester**.
+
+Vous devez voir « Claude Code répond correctement ». La connexion survit aux mises à jour.
+
+#### Mettre à jour
+
+Sur votre ordinateur, dans le dossier `emploi` (avec `EMPLOI_VPS` défini) :
+
+```bash
+git pull
+```
+
+```bash
+./deploy-vps.sh
+```
+
+Le script ne déploie que si quelque chose a changé. En cas d'échec, il revient à la version précédente.
+
+#### Sauvegarde
+
+Il n'y a pas de sauvegarde automatique de la base pour l'instant.
+
+Pour le détail technique (ce que fait le script, les réglages, les conteneurs), voir [Déploiement](docs/deploiement.md).
+
+</details>
 
 ## Captures
 
@@ -161,12 +370,12 @@ Pour installer l'appli sur un serveur accessible de partout (avec Tailscale), vo
 |------|---------|
 | [API France Travail et Adzuna](docs/api-france-travail.md) | Accès, inscription, identifiants, limites |
 | [Fournisseurs IA](docs/fournisseurs-ia.md) | Connexion des CLI d'IA sur un serveur sans interface |
-| [Déploiement](docs/deploiement.md) | Serveur Linux, systemd, Tailscale, sauvegarde |
+| [Déploiement](docs/deploiement.md) | Serveur Linux avec Docker et Tailscale : script, réglages, journaux, sauvegarde |
 | [MCP](docs/mcp.md) | Outils MCP et branchement aux clients |
 
 ## Installation pour les développeurs
 
-Ces commandes servent à travailler sur le code. Pour simplement utiliser l'appli, suivez [Installer sur votre ordinateur](#installer-sur-votre-ordinateur).
+Ces commandes servent à travailler sur le code. Pour simplement utiliser l'appli, suivez [Installer VNTP Emploi](#installer-vntp-emploi).
 
 Avec Docker, la base est **PostgreSQL** (service `database`, jamais publié). Pour une version de développement qui affiche les erreurs en détail : `EMPLOI_APP_ENV=dev docker compose up -d`. Sans Docker, `.env.example` utilise **SQLite** (`DATABASE_URL` dans `.env`).
 
@@ -196,7 +405,7 @@ Les clés et jetons saisis dans l'outil (Adzuna, France Travail, jeton Claude Co
 
 ### Avec Docker (le cas courant)
 
-La clé est **générée automatiquement** au premier démarrage, dans le fichier `/var/lib/emploi/instance.conf` du volume de données. Vous n'avez pas à lancer `app:secrets:generer-cle`. Il vous reste à la **sauvegarder** : voir l'étape 7 de [Installer sur votre ordinateur](#installer-sur-votre-ordinateur).
+La clé est **générée automatiquement** au premier démarrage, dans le fichier `/var/lib/emploi/instance.conf` du volume de données. Vous n'avez pas à lancer `app:secrets:generer-cle`. Il vous reste à la **sauvegarder** : voir l'étape 7 de [Installer VNTP Emploi](#installer-vntp-emploi).
 
 ### Hors Docker : générer et sauvegarder la clé
 
