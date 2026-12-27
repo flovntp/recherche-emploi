@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Recherche;
 
+use App\Configuration\CoffreSecrets;
+use App\FranceTravail\GeocodeurCommune;
+use App\FranceTravail\JetonFranceTravail;
+use App\Offre\Source\FranceTravailOffres;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use App\Offre\ChercheLesOffres;
 use App\Offre\ErreurSource;
 use App\Offre\ResultatSource;
@@ -133,6 +140,31 @@ final class ExecutionRechercheTest extends BaseDeDonneesTestCase
         self::assertSame(['france_travail'], $resultat->sourcesEnErreur);
         self::assertSame(['adzuna'], $resultat->sourcesAvecOffres);
         self::assertSame('France Travail est injoignable.', $recherche->getDerniereErreur());
+    }
+
+    public function testOffresFranceTravailRefuseesNeNotentAucuneErreurPuisSontSautees(): void
+    {
+        $appelsJeton = 0;
+        $client = new MockHttpClient(function () use (&$appelsJeton): MockResponse {
+            ++$appelsJeton;
+
+            return new MockResponse('{"error":"invalid_scope"}', ['http_code' => 400]);
+        }, 'https://api.exemple.test');
+        $jeton = new JetonFranceTravail($client, new ArrayAdapter(), Montage::coffre([
+            CoffreSecrets::FRANCE_TRAVAIL_CLIENT_ID => 'id-fictif',
+            CoffreSecrets::FRANCE_TRAVAIL_CLIENT_SECRET => 'secret-fictif',
+        ]), 'https://auth.exemple.test/token');
+        $geo = new GeocodeurCommune(new MockHttpClient(new MockResponse('[]'), 'https://geo.exemple.test'), new ArrayAdapter());
+        $execution = $this->execution([new FranceTravailOffres($client, $jeton, $geo, 'scope-offres'), $this->source('adzuna')]);
+        $recherche = $this->recherche(true);
+
+        foreach ([1, 2] as $fois) {
+            $resultat = $execution->executer($recherche, new \DateTimeImmutable('2026-12-24 08:0'.$fois.':00'));
+            self::assertSame([], $resultat->erreurs);
+            self::assertSame([], $resultat->sourcesEnErreur);
+            self::assertNull($recherche->getDerniereErreur());
+        }
+        self::assertSame(1, $appelsJeton, 'plus d\'appel à France Travail tant que le refus est mémorisé');
     }
 
     public function testSansSourceConfiguree(): void

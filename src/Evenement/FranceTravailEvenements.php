@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Evenement;
 
+use App\FranceTravail\DroitNonAccorde;
 use App\FranceTravail\GeocodeurCommune;
 use App\FranceTravail\JetonFranceTravail;
 use App\Offre\ErreurSource;
@@ -21,6 +22,7 @@ class FranceTravailEvenements
 
     private const DEFAUT_RAYON_KM = 30;
     private const TAILLE_PAGE = 100;
+    private const API = 'l\'API « Mes évènements emploi »';
     private const LIEU_A_DISTANCE = 'À distance';
 
     public function __construct(
@@ -35,6 +37,17 @@ class FranceTravailEvenements
     public function estConfiguree(): bool
     {
         return $this->jeton->estConfigure();
+    }
+
+    /**
+     * Vérifie seulement que le droit « événements » est accordé (jeton de leur scope), sans ville ni recherche.
+     *
+     * @throws DroitNonAccorde les événements ne sont pas accordés à l'application
+     * @throws ErreurSource    identifiants refusés ou service injoignable
+     */
+    public function verifierDroit(): void
+    {
+        $this->jeton->jeton($this->scopes, self::API);
     }
 
     /**
@@ -53,7 +66,7 @@ class FranceTravailEvenements
                 'longitude' => $centre['longitude'],
                 'rayon' => $rayonKm ?? self::DEFAUT_RAYON_KM,
             ],
-            'auth_bearer' => $this->jeton->jeton($this->scopes),
+            'auth_bearer' => $this->jeton->jeton($this->scopes, self::API),
             'headers' => ['Accept' => 'application/json'],
         ]);
         $liste = ReponseJson::lire($reponse, 'France Travail (événements)')['content'] ?? [];

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Offre\Source;
 
+use App\FranceTravail\DroitNonAccorde;
 use App\FranceTravail\GeocodeurCommune;
 use App\FranceTravail\JetonFranceTravail;
 use App\Offre\DetecteurTeletravail;
+use App\Offre\ErreurSource;
 use App\Offre\ChercheLesOffres;
 use App\Offre\OffreBrute;
 use App\Offre\ResultatSource;
@@ -28,6 +30,7 @@ final class FranceTravailOffres implements SourceOffres
     public const IDENTIFIANT = 'france_travail';
 
     private const CHEMIN = '/partenaire/offresdemploi/v2/offres/search';
+    private const API = 'l\'API « Offres d\'emploi v2 »';
     private const PLAGE = '0-49';
     private const JOURS_MAX = 31;
     private const MOT_TELETRAVAIL = 'télétravail';
@@ -55,16 +58,47 @@ final class FranceTravailOffres implements SourceOffres
         return $this->jeton->estConfigure();
     }
 
+    /** Tant que France Travail a refusé les offres à cette application (mémorisé 24 h), la source n'est plus interrogée. */
     public function accepte(CritereRecherche $critere): bool
     {
-        return true;
+        return !$this->jeton->refusMemorise($this->scopes);
     }
 
+    /**
+     * Vérifie seulement que le droit « offres » est accordé (jeton du scope des offres), sans recherche.
+     *
+     * @throws DroitNonAccorde les offres ne sont pas accordées à l'application
+     * @throws ErreurSource    identifiants refusés ou service injoignable
+     */
+    public function verifierDroit(): void
+    {
+        try {
+            $this->jeton->jeton($this->scopes, self::API);
+        } catch (DroitNonAccorde $e) {
+            $this->jeton->memoriserRefus($this->scopes);
+            throw $e;
+        }
+        $this->jeton->oublierRefus($this->scopes);
+    }
+
+    /** Offres non accordées : résultat vide et complet, sans erreur (le refus est mémorisé, la source se tait ensuite). */
     public function rechercher(CritereRecherche $critere): ResultatSource
+    {
+        try {
+            return $this->interroger($critere);
+        } catch (DroitNonAccorde) {
+            $this->jeton->memoriserRefus($this->scopes);
+
+            return new ResultatSource([], true);
+        }
+    }
+
+    /** @throws ErreurSource */
+    private function interroger(CritereRecherche $critere): ResultatSource
     {
         $reponse = $this->client->request('GET', self::CHEMIN, [
             'query' => $this->parametres($critere),
-            'auth_bearer' => $this->jeton->jeton($this->scopes),
+            'auth_bearer' => $this->jeton->jeton($this->scopes, self::API),
             'headers' => ['Accept' => 'application/json'],
         ]);
         $donnees = ReponseJson::lire($reponse, $this->nom());

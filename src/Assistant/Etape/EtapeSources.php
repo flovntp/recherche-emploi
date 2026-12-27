@@ -11,8 +11,10 @@ use App\Assistant\StatutEtape;
 use App\Assistant\SuiviAssistant;
 use App\Configuration\CoffreSecrets;
 use App\Configuration\EtatSecret;
+use App\FranceTravail\TestFranceTravail;
 use App\Ia\ResultatTest;
 use App\Offre\ErreurSource;
+use App\Offre\SourceOffres;
 use App\Offre\RegistreSources;
 use App\Offre\Source\Adzuna;
 use App\Offre\Source\FranceTravailOffres;
@@ -47,6 +49,7 @@ class EtapeSources implements EtapeConfiguration
         private readonly RegistreSources $sources,
         private readonly CoffreSecrets $coffre,
         private readonly SuiviAssistant $suivi,
+        private readonly TestFranceTravail $testFranceTravail,
     ) {
     }
 
@@ -96,15 +99,21 @@ class EtapeSources implements EtapeConfiguration
             throw new ErreurAssistant(sprintf('Renseignez les deux champs de %s.', $source->nom()));
         }
 
-        try {
-            $source->rechercher(new CritereRecherche(self::TEST_INTITULE, true));
-            $resultat = new ResultatTest(true, sprintf('%s répond correctement.', $source->nom()));
-        } catch (ErreurSource $e) {
-            $resultat = new ResultatTest(false, $this->coffre->masquer($e->getMessage()));
-        }
+        $resultat = FranceTravailOffres::IDENTIFIANT === $identifiant ? $this->testFranceTravail->tester() : $this->tester($source);
         $this->memoriser($identifiant, $resultat);
 
         return $resultat;
+    }
+
+    private function tester(SourceOffres $source): ResultatTest
+    {
+        try {
+            $source->rechercher(new CritereRecherche(self::TEST_INTITULE, true));
+
+            return new ResultatTest(true, sprintf('%s répond correctement.', $source->nom()));
+        } catch (ErreurSource $e) {
+            return new ResultatTest(false, $this->coffre->masquer($e->getMessage()));
+        }
     }
 
     /** @param array<string, string> $erreurs */

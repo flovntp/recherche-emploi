@@ -17,7 +17,10 @@
 
     <h2 class="titre-etape" id="titre-etape" tabindex="-1" data-controller="focus">{{ etape.libelle }}</h2>
     {% if statut.value == 'erreur' and detail|default %}
-        <p class="bandeau alerte" role="alert">{{ detail }}</p>
+        <div class="bandeau alerte" role="alert" data-controller="fermer">
+            <span class="bandeau-texte">{{ detail }}</span>
+            {% include 'components/_bouton_fermer.html.twig' %}
+        </div>
     {% endif %}
 
     {% include 'assistant/etape_' ~ etape.value ~ '.html.twig' %}

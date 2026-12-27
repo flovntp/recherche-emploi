@@ -45,6 +45,7 @@ services:
             - '../src/Ia/{ResultatTest,ErreurFournisseur,ParametresFournisseur,SortieCommande}.php'
             - '../src/Offre/{Offre,OffreSource,OffreBrute,ResultatSource,FiltreOffres,ErreurSource,Empreinte,DetecteurTeletravail}.php'
             - '../src/Offre/Source/ReponseJson.php'
+            - '../src/FranceTravail/DroitNonAccorde.php'
             - '../src/Recherche/{Recherche,CritereRecherche,ResultatExecution,NouvellesOffresTrouvees,LancerVeille}.php'
             - '../src/Evenement/{Evenement,EvenementBrut,TypeEvenement}.php'
             - '../src/Candidature/{Candidature,Echange,StatutCandidature,DonneesCandidature,PlanRelance,ChiffresSuivi,StatistiquesSuivi,SelectionSuivi,ExportCsvSuivi}.php'
