@@ -198,7 +198,9 @@ sudo install -d -o 33 -g 33 app
 # --pull : les tags des images de base sont figés mais republiés avec des
 # correctifs de sécurité ; le jour en argument refait la couche Debian.
 DEBIAN_REFRESH=$(date +%F) $COMPOSE build --pull php
-$COMPOSE pull -q --ignore-buildable
+# Seules les images venues d'un registre : php et worker partagent emploi-php,
+# construite ci-dessus (le worker n'a pas de build, --ignore-buildable le tirerait).
+$COMPOSE pull -q database tailscale
 
 if sudo test -d app/vendor; then
     sudo rsync -a --delete "${SNAPSHOT_EXCLUDES[@]}" app/ app.previous/
