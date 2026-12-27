@@ -1,23 +1,36 @@
 {
-  "evenements": [
+  "totalElements": 4,
+  "content": [
     {
-      "id": "EV1",
+      "id": 101,
       "titre": "Salon de l'emploi numérique",
-      "typeEvenement": "Salon de recrutement",
-      "dateDebut": "2027-01-14T09:00:00+01:00",
-      "lieu": {"libelle": "Parc des expositions, Exempleville"},
-      "url": "https://exemple.test/salon"
+      "dateEvenement": "2027-01-14T08:00:00.000+00:00",
+      "type": "Salon en ligne",
+      "ville": "Exempleville",
+      "codePostal": "99000",
+      "libelleEtablissement": "Agence Exemple",
+      "urlDetailEvenement": "https://exemple.test/salon",
+      "modalites": ["en physique"]
     },
     {
-      "id": "EV2",
+      "id": 102,
       "titre": "Job dating data et IA",
-      "type": "Job-dating",
-      "date": "2027-02-04T14:00:00+01:00",
-      "lieu": "Espace Mairie, Exempleville"
+      "dateEvenement": "2027-02-04T13:00:00.000+00:00",
+      "type": "Job Dating",
+      "ville": "Exempleville",
+      "modalites": ["en physique"]
     },
     {
-      "id": "EV3",
-      "titre": "Événement sans date"
+      "id": 103,
+      "titre": "Atelier CV en ligne",
+      "dateEvenement": "2027-03-04T13:00:00.000+00:00",
+      "type": "Atelier",
+      "modalites": ["à distance"]
+    },
+    {
+      "id": 104,
+      "titre": "Événement sans date",
+      "type": "Forum"
     }
   ]
 }

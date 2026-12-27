@@ -27,10 +27,16 @@ final class EvenementsTest extends BaseDeDonneesTestCase
     /** @var list<string> */
     private array $urls = [];
 
+    /** @var list<array{string, string, string}> méthode, URL, corps de chaque recherche */
+    private array $recherches = [];
+
     private function source(?string $identifiant = 'id-fictif'): FranceTravailEvenements
     {
-        $client = new MockHttpClient(function (string $methode, string $url): MockResponse {
+        $client = new MockHttpClient(function (string $methode, string $url, array $options): MockResponse {
             $this->urls[] = $url;
+            if (self::URL_JETON !== $url) {
+                $this->recherches[] = [$methode, $url, (string) ($options['body'] ?? '')];
+            }
             if (self::URL_JETON === $url) {
                 return new MockResponse('{"access_token":"jeton-fictif","expires_in":1499}');
             }
@@ -39,9 +45,9 @@ final class EvenementsTest extends BaseDeDonneesTestCase
         }, 'https://api.exemple.test');
         $cache = new ArrayAdapter();
         $jeton = new JetonFranceTravail($client, $cache, Montage::coffre([CoffreSecrets::FRANCE_TRAVAIL_CLIENT_ID => $identifiant, CoffreSecrets::FRANCE_TRAVAIL_CLIENT_SECRET => 'secret-fictif']), self::URL_JETON);
-        $geo = new GeocodeurCommune(new MockHttpClient(new MockResponse('[{"code":"99999"}]'), 'https://geo.exemple.test'), $cache);
+        $geo = new GeocodeurCommune(new MockHttpClient(new MockResponse('[{"centre":{"type":"Point","coordinates":[2.5,48.5]}}]'), 'https://geo.exemple.test'), $cache);
 
-        return new FranceTravailEvenements($client, $jeton, $geo, 'scope-evenements', '/partenaire/evenements/v1/evenements');
+        return new FranceTravailEvenements($client, $jeton, $geo, 'scope-evenements', '/partenaire/evenements/v1/mee/evenements');
     }
 
     private function actualisation(FranceTravailEvenements $source, string $villeEnv = ''): ActualisationEvenements
@@ -58,15 +64,36 @@ final class EvenementsTest extends BaseDeDonneesTestCase
     {
         $evenements = $this->source()->chercher('Exempleville', 30);
 
-        self::assertCount(2, $evenements, 'l\'événement sans date est ignoré');
-        self::assertSame('EV1', $evenements[0]->idExterne);
+        self::assertCount(3, $evenements, 'l\'événement sans date est ignoré');
+        self::assertSame('101', $evenements[0]->idExterne);
         self::assertSame(TypeEvenement::Salon, $evenements[0]->type);
-        self::assertSame('Parc des expositions, Exempleville', $evenements[0]->lieu);
+        self::assertSame('Exempleville (99000)', $evenements[0]->lieu);
         self::assertSame('https://exemple.test/salon', $evenements[0]->url);
+        self::assertSame(
+            (new \DateTimeImmutable('2027-01-14T08:00:00+00:00'))->getTimestamp(),
+            $evenements[0]->date->getTimestamp(),
+        );
+        self::assertSame(date_default_timezone_get(), $evenements[0]->date->getTimezone()->getName());
         self::assertSame(TypeEvenement::JobDating, $evenements[1]->type);
-        self::assertSame('Espace Mairie, Exempleville', $evenements[1]->lieu);
+        self::assertSame('Exempleville', $evenements[1]->lieu);
         self::assertNull($evenements[1]->url);
-        self::assertStringContainsString('commune=99999&distance=30', implode(' ', $this->urls));
+        self::assertSame('À distance', $evenements[2]->lieu);
+    }
+
+    public function testRechercheEnPostAvecPositionEtRayon(): void
+    {
+        $this->source()->chercher('Exempleville', 25);
+
+        self::assertCount(1, $this->recherches);
+        [$methode, $url, $corps] = $this->recherches[0];
+        self::assertSame('POST', $methode);
+        self::assertStringContainsString('/partenaire/evenements/v1/mee/evenements', $url);
+        self::assertStringContainsString('size=100', $url);
+        $json = json_decode($corps, true);
+        self::assertSame(48.5, $json['latitude']);
+        self::assertSame(2.5, $json['longitude']);
+        self::assertSame(25, $json['rayon']);
+        self::assertSame((new \DateTimeImmutable('today'))->format('Y-m-d'), $json['dateDebut']);
     }
 
     public function testTypes(): void
@@ -74,6 +101,10 @@ final class EvenementsTest extends BaseDeDonneesTestCase
         self::assertSame(TypeEvenement::Forum, TypeEvenement::depuisLibelle('Forum emploi'));
         self::assertSame(TypeEvenement::JobDating, TypeEvenement::depuisLibelle('JOB_DATING'));
         self::assertSame(TypeEvenement::Reunion, TypeEvenement::depuisLibelle('Réunion d\'information'));
+        self::assertSame(TypeEvenement::Salon, TypeEvenement::depuisLibelle('Salon en ligne'));
+        self::assertSame(TypeEvenement::JobDating, TypeEvenement::depuisLibelle('Job Dating'));
+        self::assertSame(TypeEvenement::Forum, TypeEvenement::depuisLibelle('Forum'));
+        self::assertSame(TypeEvenement::Reunion, TypeEvenement::depuisLibelle('Visites d\'entreprise'));
         self::assertSame(TypeEvenement::Reunion, TypeEvenement::depuisLibelle(''));
     }
 
@@ -141,7 +172,7 @@ final class EvenementsTest extends BaseDeDonneesTestCase
         self::assertSame([['Exempleville', 30]], $actualisation->zones());
         $bilan = $actualisation->actualiser();
 
-        self::assertSame(2, $bilan['crees']);
+        self::assertSame(3, $bilan['crees']);
         self::assertSame([], $bilan['erreurs']);
     }
 

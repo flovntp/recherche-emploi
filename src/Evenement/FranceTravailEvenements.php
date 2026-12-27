@@ -12,14 +12,16 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Connecteur « Mes Évènements Emploi » de France Travail (API ouverte, mêmes identifiants que les offres).
- * Le chemin et les scopes se règlent par l'environnement : ils se lisent sur la fiche de l'API après souscription.
+ * Connecteur « Mes évènements emploi » de France Travail (API ouverte, mêmes identifiants que les offres).
+ * Recherche en POST : position et rayon dans le corps. Le chemin et les scopes se règlent par l'environnement.
  */
 class FranceTravailEvenements
 {
     public const SOURCE = 'france_travail';
 
     private const DEFAUT_RAYON_KM = 30;
+    private const TAILLE_PAGE = 100;
+    private const LIEU_A_DISTANCE = 'À distance';
 
     public function __construct(
         #[Autowire(service: 'france_travail.client')] private readonly HttpClientInterface $client,
@@ -42,13 +44,19 @@ class FranceTravailEvenements
      */
     public function chercher(string $ville, ?int $rayonKm): array
     {
-        $reponse = $this->client->request('GET', $this->chemin, [
-            'query' => ['commune' => $this->geocodeur->codeInsee($ville), 'distance' => $rayonKm ?? self::DEFAUT_RAYON_KM],
+        $centre = $this->geocodeur->centre($ville);
+        $reponse = $this->client->request('POST', $this->chemin, [
+            'query' => ['size' => self::TAILLE_PAGE],
+            'json' => [
+                'dateDebut' => (new \DateTimeImmutable('today'))->format('Y-m-d'),
+                'latitude' => $centre['latitude'],
+                'longitude' => $centre['longitude'],
+                'rayon' => $rayonKm ?? self::DEFAUT_RAYON_KM,
+            ],
             'auth_bearer' => $this->jeton->jeton($this->scopes),
             'headers' => ['Accept' => 'application/json'],
         ]);
-        $donnees = ReponseJson::lire($reponse, 'France Travail (événements)');
-        $liste = $donnees['evenements'] ?? $donnees['resultats'] ?? $donnees;
+        $liste = ReponseJson::lire($reponse, 'France Travail (événements)')['content'] ?? [];
 
         $evenements = [];
         foreach (is_array($liste) ? $liste : [] as $e) {
@@ -65,21 +73,45 @@ class FranceTravailEvenements
     private function evenement(array $e): ?EvenementBrut
     {
         $id = ReponseJson::texte($e['id'] ?? null);
-        $titre = ReponseJson::texte($e['titre'] ?? $e['intitule'] ?? null);
-        $date = ReponseJson::date($e['dateDebut'] ?? $e['date'] ?? null);
+        $titre = ReponseJson::texte($e['titre'] ?? null);
+        $date = ReponseJson::date($e['dateEvenement'] ?? null);
         if (null === $id || null === $titre || null === $date) {
             return null;
         }
-        $lieu = $e['lieu'] ?? null;
 
         return new EvenementBrut(
             source: self::SOURCE,
             idExterne: $id,
             titre: $titre,
-            type: TypeEvenement::depuisLibelle((string) ReponseJson::texte($e['typeEvenement'] ?? $e['type'] ?? null)),
-            date: $date,
-            lieu: is_array($lieu) ? ReponseJson::texte($lieu['libelle'] ?? $lieu['ville'] ?? null) : ReponseJson::texte($lieu),
-            url: ReponseJson::url($e['url'] ?? $e['lien'] ?? null),
+            type: TypeEvenement::depuisLibelle((string) ReponseJson::texte($e['type'] ?? null)),
+            date: $date->setTimezone(new \DateTimeZone(date_default_timezone_get())),
+            lieu: $this->lieu($e),
+            url: ReponseJson::url($e['urlDetailEvenement'] ?? null),
         );
+    }
+
+    /** @param array<mixed> $e */
+    private function lieu(array $e): ?string
+    {
+        $ville = ReponseJson::texte($e['ville'] ?? null);
+        if (null === $ville) {
+            return $this->aDistance($e) ? self::LIEU_A_DISTANCE : null;
+        }
+        $codePostal = ReponseJson::texte($e['codePostal'] ?? null);
+
+        return null === $codePostal ? $ville : $ville.' ('.$codePostal.')';
+    }
+
+    /** @param array<mixed> $e */
+    private function aDistance(array $e): bool
+    {
+        $modalites = is_array($e['modalites'] ?? null) ? $e['modalites'] : [];
+        foreach ($modalites as $modalite) {
+            if (is_string($modalite) && str_contains(mb_strtolower($modalite), 'distance')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
