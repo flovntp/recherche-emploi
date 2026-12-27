@@ -24,6 +24,13 @@ final class TableauDeBordController extends AbstractController
     ) {
     }
 
+    /** La racine mène au tableau de bord (qui renvoie au guidage tant que la configuration est incomplète). */
+    #[Route('/', name: 'accueil', methods: ['GET'])]
+    public function accueil(): Response
+    {
+        return $this->redirectToRoute('tableau_de_bord');
+    }
+
     #[Route('/tableau-de-bord', name: 'tableau_de_bord', methods: ['GET'])]
     public function index(): Response
     {

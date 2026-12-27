@@ -15,9 +15,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip curl 
 
 # install-php-extensions est fourni par l'image FrankenPHP. sodium et pdo_sqlite
 # sont déjà compilés dans PHP (l'appel ne fait alors rien) : ils sont listés pour
-# que l'exigence reste visible. Les en-têtes du noyau (outils de compilation)
+# que l'exigence reste visible (pdo_sqlite : les tests tournent en SQLite en mémoire).
+# pdo_pgsql : la base est PostgreSQL. Les en-têtes du noyau (outils de compilation)
 # partent : rien ne se compile à l'exécution.
-RUN install-php-extensions intl pdo_sqlite opcache sodium zip \
+RUN install-php-extensions intl pdo_pgsql pdo_sqlite opcache sodium zip \
     && apt-get purge -y --auto-remove linux-libc-dev \
     && rm -rf /var/lib/apt/lists/*
 

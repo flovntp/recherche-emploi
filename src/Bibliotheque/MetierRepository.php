@@ -18,7 +18,8 @@ class MetierRepository extends ServiceEntityRepository
     /** @return list<Metier> */
     public function tous(): array
     {
-        return $this->findBy([], ['libelle' => 'ASC']);
+        // LOWER : même ordre sous SQLite et PostgreSQL, indépendant de la casse.
+        return array_values($this->createQueryBuilder('m')->orderBy('LOWER(m.libelle)', 'ASC')->addOrderBy('m.id', 'ASC')->getQuery()->getResult());
     }
 
     public function trouverParSlug(string $slug): ?Metier

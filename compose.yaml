@@ -1,5 +1,10 @@
-# Pile de VNTP Emploi : FrankenPHP (php) et le planificateur Messenger (worker,
-# profil « scheduler »). La base est un fichier SQLite dans un volume nommé.
+# Pile de VNTP Emploi : FrankenPHP (php), sa base PostgreSQL (database) et le
+# planificateur Messenger (worker).
+#
+# Démarrage local sans aucun réglage : `docker compose up -d`, puis
+# http://localhost:8088. Les secrets de l'instance (APP_SECRET, clé de
+# chiffrement APP_CLE_SECRETS) sont générés une fois au premier démarrage dans
+# le volume « data » (instance.conf, voir docker/entrypoint.sh).
 #
 # Ce fichier est la partie commune aux deux endroits où l'appli tourne. Le
 # propre à chacun est dans le fichier override que Compose lit à côté :
@@ -8,12 +13,12 @@
 #                compose.override.yaml par vps/remote-deploy.sh (code dans
 #                app/, Tailscale, aucun port publié)
 #
-# Les réglages viennent de l'environnement, jamais de ce fichier. En local :
-# copier docker/env.example en .env.docker.local (ignoré par git, mode 600),
-# le remplir, et lancer chaque commande avec :
-#   docker compose --env-file .env.docker.local up -d
-# (le .env à la racine est celui de Symfony : Compose le lirait sinon.)
-# Sur le VPS ils sont dans ~/emploi/.env (créé par remote-deploy.sh).
+# Réglages avancés (facultatifs) : jamais dans ce fichier, mais dans
+# l'environnement. En local, copier docker/env.example en .env.docker.local et
+# lancer avec `docker compose --env-file .env.docker.local …`. Sur le VPS ils
+# sont dans ~/emploi/.env (créé par remote-deploy.sh). Toutes les variables de
+# Compose ont le préfixe EMPLOI_ : le .env de Symfony, que Compose lit à la
+# racine, n'a donc aucun effet ici.
 name: emploi
 
 x-app: &app
@@ -26,18 +31,22 @@ x-app: &app
     # EMPLOI_APP_ENV=dev suffit pour le mode local : Symfony déboguée et
     # recompile son cache seul (APP_DEBUG suit APP_ENV).
     - APP_ENV=${EMPLOI_APP_ENV:-prod}
-    - APP_SECRET=${EMPLOI_APP_SECRET:?renseigner EMPLOI_APP_SECRET}
-    # Clé maîtresse du chiffrement des secrets saisis dans l'appli (32 octets
-    # en base64) : sans elle l'appli refuse d'enregistrer une clé.
-    - APP_CLE_SECRETS=${EMPLOI_APP_CLE_SECRETS:?renseigner EMPLOI_APP_CLE_SECRETS}
-    - DEFAULT_URI=${EMPLOI_DEFAULT_URI:?renseigner EMPLOI_DEFAULT_URI}
+    # Vides par défaut : l'entrypoint les génère une fois dans le volume
+    # « data » (puis le noyau Symfony les lit). Fournis ici (VPS), ils priment.
+    # APP_CLE_SECRETS : 32 octets en base64, chiffre les secrets saisis dans l'appli.
+    - APP_SECRET=${EMPLOI_APP_SECRET:-}
+    - APP_CLE_SECRETS=${EMPLOI_APP_CLE_SECRETS:-}
+    - DEFAULT_URI=${EMPLOI_DEFAULT_URI:-http://localhost:8088}
     - APP_TIMEZONE=${EMPLOI_APP_TIMEZONE:-Europe/Paris}
-    # Base SQLite et PDF : le volume « data », partagé par php et worker.
+    # La base est PostgreSQL (service « database », jamais publié). DATA_DIR
+    # (volume « data », partagé par php et worker) garde les PDF (CV importés
+    # et générés) et instance.conf.
+    - DATABASE_URL=postgresql://${EMPLOI_DB_USER:-emploi}:${EMPLOI_DB_PASSWORD:-emploi-local}@database:5432/${EMPLOI_DB_NAME:-emploi}?serverVersion=${EMPLOI_POSTGRES_VERSION:-17}&charset=utf8
     - DATA_DIR=/var/lib/emploi
-    - DATABASE_URL=sqlite:////var/lib/emploi/app.db
     # CLI Claude Code (dans l'image) ; sa connexion est dans le volume
     # « claude », qui sert de dossier personnel pour que ~/.claude et
-    # ~/.claude.json survivent aux reconstructions.
+    # ~/.claude.json survivent aux reconstructions. Les processus lancés par
+    # l'appli (Symfony Process) héritent de cet environnement.
     - CLAUDE_BIN=/usr/local/bin/claude
     - HOME=/claude
     - CLAUDE_CONFIG_DIR=/claude/.claude
@@ -78,30 +87,56 @@ services:
       - claude:/claude
       - ./docker/Caddyfile:/etc/frankenphp/Caddyfile:ro
     # Le healthcheck de l'image ne sonde que l'API d'administration de Caddy
-    # (coupée ici) : on sonde /healthz.
+    # (coupée ici) : on sonde /healthz. Le premier démarrage installe les
+    # dépendances (entrypoint) : start_period large, le worker attend « sain ».
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/healthz"]
-      interval: 30s
+      interval: 15s
       timeout: 5s
       retries: 3
-      start_period: 20s
+      start_period: 600s
+    depends_on:
+      database:
+        condition: service_healthy
     # Marge pour la CLI Claude, lancée par l'appli pendant la discussion.
     mem_limit: 512m
 
+  # PostgreSQL propre à l'appli, jamais publié : seuls les conteneurs de ce
+  # projet la joignent. Compromis assumé : le mot de passe par défaut
+  # (emploi-local) est fixe et public, acceptable parce que le port n'est pas
+  # exposé. Sur le VPS, remote-deploy.sh en génère un au hasard.
+  database:
+    image: postgres:${EMPLOI_POSTGRES_VERSION:-17}-alpine
+    environment:
+      POSTGRES_DB: ${EMPLOI_DB_NAME:-emploi}
+      POSTGRES_USER: ${EMPLOI_DB_USER:-emploi}
+      POSTGRES_PASSWORD: ${EMPLOI_DB_PASSWORD:-emploi-local}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d \"$$POSTGRES_DB\" -U \"$$POSTGRES_USER\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    restart: unless-stopped
+
   # Planificateur de la veille des offres (transport `scheduler_default`).
-  # Sous un profil : en local il démarre avec `--profile scheduler` ; sur le
-  # VPS COMPOSE_PROFILES=scheduler dans ~/emploi/.env le démarre avec le reste.
   # Il s'arrête chaque heure et Docker le relance.
   worker:
     <<: *app
-    profiles: [scheduler]
     command: ["php", "bin/console", "messenger:consume", "scheduler_default", "--time-limit=3600", "--memory-limit=128M", "--no-interaction"]
     # Pas de serveur web ici : le healthcheck de l'image échouerait.
     healthcheck:
       disable: true
-    # Attend que php soit sain : son entrypoint a appliqué les migrations.
+    # Attend que php soit sain : son entrypoint a installé les dépendances et
+    # appliqué les migrations.
     depends_on:
       php:
+        condition: service_healthy
+      database:
         condition: service_healthy
     # La veille peut lancer la CLI Claude (analyse des offres).
     mem_limit: 384m
@@ -109,3 +144,4 @@ services:
 volumes:
   data:
   claude:
+  database_data:

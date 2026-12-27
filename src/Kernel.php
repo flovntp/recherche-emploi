@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Donnees\ConfigurationInstance;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 
@@ -21,6 +22,8 @@ class Kernel extends BaseKernel
     {
         $fuseau = $_SERVER['APP_TIMEZONE'] ?? $_ENV['APP_TIMEZONE'] ?? '';
         date_default_timezone_set(\is_string($fuseau) && '' !== $fuseau && \in_array($fuseau, \DateTimeZone::listIdentifiers(), true) ? $fuseau : self::FUSEAU_PAR_DEFAUT);
+
+        ConfigurationInstance::chargerDepuisEnvironnement();
 
         parent::boot();
     }

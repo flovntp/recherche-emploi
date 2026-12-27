@@ -63,8 +63,8 @@ EMPLOI_APP_TIMEZONE=Europe/Paris
 # Hôtes supplémentaires acceptés par /mcp, séparés par des virgules (adresse
 # Tailscale 100.x.y.z, nom court). Vide : seul l'hôte de EMPLOI_DEFAULT_URI.
 MCP_HOTES_AUTORISES=
-# Le planificateur (veille des offres) démarre avec le reste.
-COMPOSE_PROFILES=scheduler
+# Base PostgreSQL du projet (jamais publiée) ; nom et utilisateur : emploi par défaut.
+EMPLOI_DB_PASSWORD=$(openssl rand -hex 24)
 # Clé d'authentification Tailscale (étiquetée), pour le premier démarrage du nœud « emploi » seulement (la vider ensuite).
 TS_AUTHKEY=
 ENV
@@ -134,6 +134,7 @@ steps() {
     $CLI php bin/console importmap:install --env=prod --no-debug
     $CLI php bin/console asset-map:compile --env=prod --no-debug
     if [ "$1" = 1 ]; then
+        $COMPOSE up -d --wait database
         $CLI php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --env=prod
     fi
     $CLI php bin/console cache:warmup --env=prod --no-debug
