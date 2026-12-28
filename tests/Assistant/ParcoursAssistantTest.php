@@ -51,7 +51,7 @@ final class ParcoursAssistantTest extends WebTestCase
     }
 
     /** @param list<array<mixed>> $reponsesIa */
-    private function demarrer(array $reponsesIa = []): void
+    private function demarrer(array $reponsesIa = [], string $agent = 'claude'): void
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
@@ -60,7 +60,7 @@ final class ParcoursAssistantTest extends WebTestCase
         (new SchemaTool($em))->createSchema($em->getMetadataFactory()->getAllMetadata());
 
         $this->source = new SourceFactice('adzuna');
-        $conteneur->set(RegistreFournisseurs::class, Montage::registre(new FournisseurFactice($reponsesIa, 'claude')));
+        $conteneur->set(RegistreFournisseurs::class, Montage::registre(new FournisseurFactice($reponsesIa, $agent)));
         $conteneur->set(RegistreSources::class, new RegistreSources([$this->source]));
     }
 
@@ -276,6 +276,22 @@ final class ParcoursAssistantTest extends WebTestCase
         self::assertSame(StatutEtape::Passee, $this->suivi()->statut(EtapeAssistant::Installation));
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
+    }
+
+    public function testLaCarteCodexAfficheUnLibelleAuDessusDeChaqueCommande(): void
+    {
+        $this->demarrer(agent: 'codex');
+        $libelles = [
+            'Avec Docker : se connecter',
+            'Avec Docker : vérifier la connexion',
+            'Sans Docker : se connecter',
+            'Sans Docker : vérifier la connexion',
+        ];
+
+        $carte = $this->client->request('GET', '/assistant/etape/1')->filter('section[aria-labelledby="agent-codex"]');
+
+        self::assertSame($libelles, $carte->filter('.consigne div > p')->each(static fn ($p): string => $p->text()));
+        self::assertSame($libelles, $carte->filter('.consigne .copie input')->extract(['aria-label']));
     }
 
     public function testUneAdresseLinkedinEstRefuseeAvecLExplicationEtLeLienVersLExportPdf(): void

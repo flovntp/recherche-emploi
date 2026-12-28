@@ -19,7 +19,11 @@
             <div class="consigne pile">
                 <p class="petit">{{ carte.explication }}</p>
                 {% for commande in carte.commandes %}
-                    <twig:BlocCommande :commande="commande" :libelle="'Commande ' ~ loop.index ~ ' de ' ~ carte.nom" />
+                    {% set libelle = carte.libelles[loop.index0] ?? null %}
+                    <div>
+                        {% if libelle %}<p class="petit doux">{{ libelle }}</p>{% endif %}
+                        <twig:BlocCommande :commande="commande" :libelle="libelle ?? ('Commande ' ~ loop.index ~ ' de ' ~ carte.nom)" />
+                    </div>
                 {% endfor %}
             </div>
             <form method="post" action="{{ path('assistant_fournisseur_tester', {identifiant: carte.identifiant}) }}" class="pile" {{ al.attributs('Test de la connexion à ' ~ carte.nom, 'quelques secondes', 'Test…', 'plug-zap') }}>

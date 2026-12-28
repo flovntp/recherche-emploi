@@ -38,7 +38,7 @@ Deux façons d'installer. **Sur votre ordinateur** : le plus simple, mais l'appl
 
 Ce guide installe VNTP Emploi sur votre ordinateur, pas à pas. Aucune connaissance en informatique n'est nécessaire. Vous tapez des commandes dans une fenêtre de texte : copiez-les exactement, puis appuyez sur Entrée.
 
-**Ce qu'il vous faut :** un ordinateur Mac ou Windows, une connexion Internet, et un compte Claude avec abonnement si vous voulez générer des CV et des lettres (étape 6).
+**Ce qu'il vous faut :** un ordinateur Mac ou Windows, une connexion Internet, et un compte Claude ou ChatGPT si vous voulez générer des CV et des lettres (étape 6).
 
 #### 1. Installer Docker Desktop
 
@@ -91,9 +91,11 @@ Vous devez voir le guidage de première connexion : il vous accompagne pour votr
 
 Si la page ne s'affiche pas tout de suite, attendez une ou deux minutes, puis actualisez-la. Voir le dépannage plus bas.
 
-#### 6. Connecter Claude (pour générer CV et lettres)
+#### 6. Connecter l'IA (pour générer CV et lettres)
 
-Cette étape sert à générer les CV et les lettres avec Claude. Elle se fait dans le même terminal que l'étape 4.
+Cette étape sert à générer les CV et les lettres. Choisissez l'IA dont vous avez le compte : **Claude** ou **ChatGPT**. Suivez la procédure correspondante. Elle se fait dans le même terminal que l'étape 4.
+
+##### Avec Claude
 
 1. Tapez :
 
@@ -101,9 +103,32 @@ Cette étape sert à générer les CV et les lettres avec Claude. Elle se fait d
    docker compose exec -it php claude
    ```
 
-2. Suivez les instructions à l'écran. Tapez `/login`, puis Entrée. Aucun navigateur ne s'ouvre tout seul, car l'appli tourne dans un conteneur. Ouvrez le lien affiché dans votre navigateur, connectez-vous à votre compte Claude, puis recopiez le code qui s'affiche dans le terminal.
+2. Suivez les instructions à l'écran. Tapez `/login`, puis Entrée. Aucun navigateur ne s'ouvre tout seul, car l'appli tourne dans un conteneur. Ouvrez le lien affiché dans votre navigateur, connectez-vous à votre compte Claude. Le code s'affiche **sur la page web** : recopiez-le **dans le terminal**.
 3. Quand la connexion est faite, tapez `/exit`, puis Entrée.
 4. Dans l'appli, allez dans **Réglages**, choisissez **Claude Code**, puis cliquez sur **Enregistrer et tester**.
+
+##### Avec ChatGPT (Codex)
+
+1. Dans les paramètres de sécurité de votre compte ChatGPT, activez la **connexion par code d'appareil**. Sans ce réglage, la connexion est refusée.
+2. Dans le terminal, tapez :
+
+   ```bash
+   docker compose exec -it php codex login --device-auth
+   ```
+
+3. Le terminal affiche un lien et un code. Ouvrez le lien dans votre navigateur, connectez-vous à ChatGPT, puis saisissez le code **dans la page web**. Ne le tapez pas dans le terminal : c'est l'inverse de Claude.
+4. Vérifiez la connexion :
+
+   ```bash
+   docker compose exec php codex login status
+   ```
+
+   Le message doit confirmer la connexion. S'il signale une erreur, recommencez l'étape 2.
+5. Dans l'appli, allez dans **Réglages**, choisissez **Codex CLI**, puis cliquez sur **Enregistrer et tester**.
+
+Avec Codex, l'appli ne cherche pas d'offres sur le web et ne prépare pas de notes : seul Claude Code le fait.
+
+Ne donnez ce code à personne, ni à l'IA qui vous aide : c'est vous qui le saisissez.
 
 La connexion est gardée, même après un redémarrage de l'ordinateur. Vous ne la refaites pas à chaque fois.
 
@@ -215,6 +240,8 @@ Vos données sont gardées : elles sont stockées dans Docker, pas dans le dossi
 <details><summary><strong>Étape facultative : ouvrir l'appli sur mon téléphone</strong></summary>
 
 Cette étape rend l'appli joignable depuis votre téléphone, par Tailscale, un réseau privé entre vos appareils. Elle est facultative. Les commandes se tapent dans le terminal du dossier du projet, sauf mention contraire.
+
+**Sous Linux, cette étape ne marche pas telle quelle.** Le fichier `.env` est créé par l'appli dans le conteneur, au nom de l'utilisateur 33 (www-data). Votre compte ne peut donc pas le modifier, et l'étape 8 échoue. Ce guide est prévu pour Mac et Windows. Nous n'avons pas de contournement vérifié pour Linux : sur Linux, le serveur est la voie prévue pour le téléphone.
 
 **Avant de commencer.** L'appli s'ouvre déjà sur http://localhost:8088. Elle ne sera joignable depuis le téléphone que si l'ordinateur est allumé, éveillé, avec Docker et Tailscale lancés.
 
@@ -547,7 +574,7 @@ Sur le serveur, effacez la clé Tailscale, qui ne sert plus :
 cd ~/emploi && sed -i 's/^TS_AUTHKEY=.*/TS_AUTHKEY=/' .env
 ```
 
-#### 7. Connecter Claude (sur le serveur)
+#### 7. Connecter l'IA (sur le serveur)
 
 Le serveur n'a pas de navigateur. Connectez-vous en SSH, puis tapez :
 
@@ -555,16 +582,47 @@ Le serveur n'a pas de navigateur. Connectez-vous en SSH, puis tapez :
 cd ~/emploi
 ```
 
-```bash
-docker compose exec -it php claude
-```
+Choisissez l'IA dont vous avez le compte : **Claude** ou **ChatGPT**. Suivez la procédure correspondante, dans votre terminal sur le serveur.
 
-1. Tapez `/login`, puis Entrée.
-2. Ouvrez le lien affiché sur votre ordinateur, connectez-vous à votre compte Claude, puis recopiez le code qui s'affiche dans le terminal du serveur.
-3. Tapez `/exit`, puis Entrée.
-4. Dans l'appli, allez dans **Réglages**, choisissez **Claude Code**, puis cliquez sur **Enregistrer et tester**.
+##### Avec Claude
 
-Vous devez voir « Claude Code répond correctement ». La connexion survit aux mises à jour.
+1. Tapez :
+
+   ```bash
+   docker compose exec -it php claude
+   ```
+
+2. Tapez `/login`, puis Entrée.
+3. Ouvrez le lien affiché sur votre ordinateur, connectez-vous à votre compte Claude. Le code s'affiche **sur la page web** : recopiez-le **dans le terminal du serveur**.
+4. Tapez `/exit`, puis Entrée.
+5. Dans l'appli, allez dans **Réglages**, choisissez **Claude Code**, puis cliquez sur **Enregistrer et tester**.
+
+Vous devez voir « Claude Code répond correctement ».
+
+##### Avec ChatGPT (Codex)
+
+1. Dans les paramètres de sécurité de votre compte ChatGPT, activez la **connexion par code d'appareil**. Sans ce réglage, la connexion est refusée.
+2. Tapez :
+
+   ```bash
+   docker compose exec -it php codex login --device-auth
+   ```
+
+3. Le terminal du serveur affiche un lien et un code. Ouvrez le lien sur votre ordinateur, connectez-vous à ChatGPT, puis saisissez le code **dans la page web**. Ne le tapez pas dans le terminal : c'est l'inverse de Claude.
+4. Vérifiez la connexion :
+
+   ```bash
+   docker compose exec php codex login status
+   ```
+
+   Le message doit confirmer la connexion. S'il signale une erreur, recommencez l'étape 2.
+5. Dans l'appli, allez dans **Réglages**, choisissez **Codex CLI**, puis cliquez sur **Enregistrer et tester**.
+
+Avec Codex, l'appli ne cherche pas d'offres sur le web et ne prépare pas de notes : seul Claude Code le fait.
+
+Ne donnez ce code à personne, ni à l'IA qui vous aide : c'est vous qui le saisissez.
+
+La connexion survit aux mises à jour.
 
 #### Mettre à jour
 

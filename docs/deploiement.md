@@ -68,7 +68,7 @@ Le projet Compose s'appelle `emploi`. Les fichiers qui le décrivent sont dans `
 Volumes Docker (préfixés par `emploi_`) :
 
 - `emploi_data` : dossier de données de l'appli (`/var/lib/emploi`) : PDF générés ou importés, et `instance.conf` (secrets générés au premier démarrage).
-- `emploi_claude` : connexion de la CLI Claude, gardée entre les mises à jour.
+- `emploi_claude` : connexions des CLI Claude et Codex (ChatGPT), gardées entre les mises à jour.
 - `emploi_database_data` : base PostgreSQL.
 - `emploi_tailscale-state` : identité du nœud Tailscale.
 

@@ -11,6 +11,7 @@ final readonly class CarteFournisseur
 {
     /**
      * @param list<string> $commandes consignes à copier (commandes, lignes du fichier .env ; jamais un secret)
+     * @param list<string> $libelles  libellé visible de chaque commande, dans le même ordre ; vide si aucun
      */
     public function __construct(
         public string $identifiant,
@@ -23,6 +24,7 @@ final readonly class CarteFournisseur
         public ?string $secretNom,
         public ?EtatSecret $etatSecret,
         public bool $actif,
+        public array $libelles = [],
     ) {
     }
 }

@@ -11,6 +11,7 @@ Ces pages sont les seules sources. Lisez-les avant de répondre sur une étape :
 - README : https://raw.githubusercontent.com/flovntp/recherche-emploi/main/README.md
 - Déploiement sur un serveur : https://raw.githubusercontent.com/flovntp/recherche-emploi/main/docs/deploiement.md
 - Fournisseurs d'IA : https://raw.githubusercontent.com/flovntp/recherche-emploi/main/docs/fournisseurs-ia.md
+- Sources d'offres et d'événements (France Travail) : https://raw.githubusercontent.com/flovntp/recherche-emploi/main/docs/api-france-travail.md
 
 Ce guide ne répète pas les commandes de ces pages : il vous dit où les trouver. **C'est vous qui les lisez**, puis vous donnez à la personne la commande exacte, mot pour mot, avec son explication. Ne l'envoyez pas la chercher elle-même dans le README.
 
@@ -116,14 +117,14 @@ Expliquez ce tableau. Chaque compte est créé **par la personne elle-même**. V
 
 | Compte | Lien | À quoi il sert | Facultatif ? |
 |---|---|---|---|
-| Abonnement Claude | https://claude.com/pricing | Analyser le CV, rédiger CV et lettres, chercher des offres sur le web (avec Claude Code) | Pour ouvrir l'appli : oui. Pour l'analyse et la rédaction : non, il est nécessaire. Forfait Pro, Max, Team ou Enterprise |
+| Abonnement Claude, ou compte ChatGPT | https://claude.com/pricing (Claude) ou https://chatgpt.com (ChatGPT) | Analyser le CV, rédiger CV et lettres. Chercher des offres sur le web : Claude Code seulement | Pour ouvrir l'appli : oui. Pour l'analyse et la rédaction : il faut un compte Claude ou ChatGPT. Forfait Pro, Max, Team ou Enterprise pour Claude Code |
 | Tailscale | https://login.tailscale.com/start | Accéder à l'appli depuis le téléphone, ou depuis un serveur | Oui, seulement pour le serveur ou le téléphone. Offre Personal gratuite |
 | Adzuna | https://developer.adzuna.com/signup | Offres d'emploi (clé gratuite, 25 appels par mois) | Oui |
 | France Travail | https://francetravail.io/inscription | Événements emploi (inscription gratuite). Les offres d'emploi sont à accès restreint | Oui |
 
 Précisez :
 
-- Le compte Claude de l'appli n'a pas à être celui de l'IA qui vous aide. Le forfait Claude est requis pour Claude Code.
+- Le compte de l'IA de l'appli n'a pas à être celui de l'IA qui vous aide. Le forfait Claude est requis pour Claude Code. Pour Codex, il faut un compte ChatGPT.
 - Sans clé Adzuna, les offres de télétravail (Remotive, Himalayas, Jobicy) restent disponibles pour les recherches « Full remote ».
 - Les offres France Travail ne marchent que si la personne a déjà des identifiants autorisés. Pour les événements, l'inscription suffit.
 
@@ -131,12 +132,12 @@ Source : section « Sources d'offres et d'événements » (`docs/api-france-trav
 
 ## 6. Choisir l'IA de l'appli
 
-Dites-le **avant** que la personne choisisse. Ces faits sont vérifiés dans le code et dans `docs/fournisseurs-ia.md`, section « Dans Docker : seul Claude Code » :
+Dites-le **avant** que la personne choisisse. Ces faits sont vérifiés dans le code et dans `docs/fournisseurs-ia.md`, section « Dans Docker : Claude Code et Codex » :
 
-- Avec Docker, l'image ne contient **que Claude Code**. Codex, Gemini et Mistral Vibe apparaissent « Introuvable » dans l'appli. Ils ne marchent pas sans modifier l'image : ne les proposez pas.
-- Hors Docker, les quatre savent analyser le CV, calculer la concordance des offres, rédiger et répondre par texte dans la discussion.
+- Avec Docker, l'image contient **Claude Code** et **Codex** (ChatGPT). Gemini et Mistral Vibe apparaissent « Introuvable » dans l'appli. Ils ne marchent pas sans modifier l'image : ne les proposez pas.
+- Avec Claude Code comme avec Codex, l'appli analyse le CV, calcule la concordance des offres, rédige et répond par texte dans la discussion.
 - Seul Claude Code peut aussi chercher des offres sur le web, et préparer des notes dans l'appli depuis la discussion. La personne confirme chaque écriture.
-- Forfait Claude requis : Pro, Max, Team ou Enterprise.
+- Forfait Claude requis pour Claude Code : Pro, Max, Team ou Enterprise. Pour Codex : un compte ChatGPT.
 
 ## 7. Parcours ordinateur
 
@@ -172,13 +173,16 @@ Suivez les étapes dans l'ordre. Pour chacune : renvoi, vérification, puis ce q
 - Vérification : `curl -fsS http://127.0.0.1:8088/healthz` répond « ok ». Dans le navigateur, http://localhost:8088 affiche le guidage de première connexion.
 - Si ça échoue : attendre une à deux minutes, puis `docker compose logs php`. La ligne « premier démarrage : installation des dépendances » annonce le début de l'installation, « dépendances installées » annonce sa fin. Sans cette seconde ligne, elle n'est pas finie. L'option `-f` suit les journaux en continu et ne rend pas la main : ne la lancez pas vous-même.
 
-### 7.6 Connecter Claude
+### 7.6 Connecter Claude ou ChatGPT
 
-- Renvoi : README, même bloc, étape 6.
-- C'est la personne qui tape la commande `docker compose exec -it php claude` et `/login` dans **son** terminal. Vous ne le lancez pas.
-- Elle ouvre le lien affiché, se connecte à son compte Claude, recopie le code, puis tape `/exit`.
-- Vérification : dans l'appli, Réglages, choisir Claude Code, puis « Enregistrer et tester ». Le test doit réussir.
-- Si ça échoue : redemander la connexion. Vérifier que le forfait Claude est actif.
+- Renvoi : README, même bloc, étape 6 (deux procédures : « Avec Claude » et « Avec ChatGPT (Codex) »).
+- Demandez quelle IA la personne a choisie, puis ne donnez que sa procédure.
+- C'est la personne qui tape les commandes dans **son** terminal. Vous ne les lancez pas.
+- **Claude** : elle tape `docker compose exec -it php claude`, puis `/login`. Le code s'affiche sur la page web et se recopie dans le terminal, puis elle tape `/exit`.
+- **ChatGPT** : elle active d'abord la connexion par code d'appareil dans les paramètres de sécurité de ChatGPT, sinon la connexion est refusée. Elle tape `docker compose exec -it php codex login --device-auth`. Le code s'affiche dans le terminal et se saisit sur la page ChatGPT : c'est l'inverse de Claude. Elle vérifie avec `docker compose exec php codex login status`.
+- Ne demandez jamais le code. Il ne passe ni par la discussion, ni par vous.
+- Vérification : dans l'appli, Réglages, choisir Claude Code ou Codex CLI, puis « Enregistrer et tester ». Le test doit réussir.
+- Si ça échoue : voir le tableau de dépannage (section 12.1).
 
 ### 7.7 Sauvegarder la clé de chiffrement
 
@@ -202,6 +206,7 @@ Seulement si la personne l'a choisi à la section 3, et seulement sur l'ordinate
 - Vérification : l'adresse `https://nom.reseau.ts.net` s'ouvre sur le téléphone, Tailscale activé.
 - Rappel : l'appli n'est joignable que si l'ordinateur est allumé, éveillé. Les alertes ne partent pas entre 22 h et 7 h.
 - Si ça échoue : voir « Dépannage Tailscale » (section 12.2), dans la même partie du README.
+- Sous **Linux**, cette étape ne marche pas en local : le fichier `.env` appartient à l'utilisateur 33 (www-data), et l'étape 8 du README échoue. Dites-le à la personne. Il n'y a pas de contournement vérifié : proposez le serveur (section 9) à la place, et ne tentez aucun `sudo` ni `chown` sans sa confirmation.
 
 ## 9. Parcours serveur
 
@@ -220,7 +225,7 @@ Suivez le README, section « Sur un serveur, accessible de partout (Docker + Tai
   - Contrôle sans secret : `grep '^EMPLOI_DEFAULT_URI=' .env` affiche l'adresse ; `grep -c '^TS_AUTHKEY=tskey-auth-' .env` répond `1`. Ces deux commandes se lancent dans le terminal de la personne, sur le serveur.
 - Étape 5 (déployer) : `./deploy-vps.sh --force`. Vous devez voir « déployée sur le VPS ». En cas d'échec, le message indique la ligne et si l'ancienne version tourne encore. Le journal est `~/emploi/.deploy.log`, sur le serveur (`docs/deploiement.md`, section 7).
 - Étape 6 (ouvrir l'appli) : depuis un appareil du réseau Tailscale, l'adresse `https://emploi.<votre réseau>.ts.net` affiche le guidage.
-- Étape 7 (Claude sur le serveur) : la personne fait la connexion dans son terminal sur le serveur, comme à la section 7.6.
+- Étape 7 (IA sur le serveur) : la personne fait la connexion dans son terminal sur le serveur, Claude ou ChatGPT, comme à la section 7.6.
 
 Après l'étape 6, demandez à la personne d'effacer la clé Tailscale du fichier `.env` du serveur, avec la commande donnée à la fin de cette étape. **Rien ne l'efface tout seul.**
 
@@ -253,6 +258,7 @@ Pour une étape échouée, diagnostiquez **avant** de continuer. Ne relancez pas
 | La page ne répond pas, la première fois | `docker compose logs php` : la ligne « dépendances installées » est-elle affichée ? | Attendre 3 à 5 minutes, puis actualiser. Si l'erreur est en rouge, lire la dernière ligne et la signaler. |
 | `healthz` ne répond pas « ok » | `docker compose ps` : un service est-il arrêté ou « unhealthy » ? | Regarder les journaux de `php`. Si `database` est arrêté, le redémarrer par `docker compose up -d`. |
 | Test de Claude Code échoue | La personne est-elle connectée (`/login`) ? Le forfait est-il actif ? | Refaire la connexion dans son terminal (section 7.6). |
+| Test de Codex échoue | `docker compose exec php codex login status` : la connexion est-elle active ? La connexion par code d'appareil est-elle activée dans les paramètres de sécurité de ChatGPT ? Le code a-t-il été saisi dans la page ChatGPT, et non dans le terminal ? | Activer le réglage dans ChatGPT si besoin, puis refaire la connexion ChatGPT dans son terminal (section 7.6). |
 | Linux : « permission denied » sur le dossier | Le dossier est-il inscriptible par l'utilisateur 33 ? | Avancé : README, « Linux (avancé) ». Demandez confirmation avant tout `sudo`. |
 | Serveur : `sudo` demande un mot de passe | `sudo -n true` échoue. | `sudo` doit marcher sans mot de passe pour le script : demander à la personne de le configurer, ou de passer par son administrateur. |
 | Serveur : `./deploy-vps.sh --force` échoue | Le message indique la ligne et « Retour à la version précédente » ou « n'a pas été remplacé ». Journal : `~/emploi/.deploy.log` sur le serveur. | Lire la ligne en cause avec la personne. Ne relancez qu'après correction. |

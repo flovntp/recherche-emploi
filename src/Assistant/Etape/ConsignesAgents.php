@@ -16,12 +16,18 @@ final class ConsignesAgents
             'secret' => CoffreSecrets::CLAUDE_CODE_OAUTH_TOKEN,
         ],
         'codex' => [
-            'explication' => 'Il vous faut un compte ChatGPT. Activez d\'abord la connexion par code d\'appareil dans les paramètres de sécurité de ChatGPT. Sur le serveur, lancez la commande de connexion, ouvrez le lien affiché et saisissez-y le code, puis vérifiez la connexion. Avec Docker, utilisez les commandes 1 et 2 ; sans Docker, les commandes 3 et 4.',
+            'explication' => 'Il vous faut un compte ChatGPT. Activez d\'abord la connexion par code d\'appareil dans les paramètres de sécurité de ChatGPT. Sur le serveur, lancez la commande de connexion, ouvrez le lien affiché et saisissez sur cette page web le code montré dans le terminal, puis vérifiez la connexion.',
             'commandes' => [
                 'docker compose exec -it php codex login --device-auth',
                 'docker compose exec php codex login status',
                 'codex login --device-auth',
                 'codex login status',
+            ],
+            'libelles' => [
+                'Avec Docker : se connecter',
+                'Avec Docker : vérifier la connexion',
+                'Sans Docker : se connecter',
+                'Sans Docker : vérifier la connexion',
             ],
             'secret' => null,
         ],
@@ -39,7 +45,7 @@ final class ConsignesAgents
 
     private const VIDE = ['explication' => '', 'commandes' => [], 'secret' => null];
 
-    /** @return array{explication: string, commandes: list<string>, secret: ?string} */
+    /** @return array{explication: string, commandes: list<string>, libelles?: list<string>, secret: ?string} */
     public static function pour(string $identifiant): array
     {
         return self::CONSIGNES[$identifiant] ?? self::VIDE;

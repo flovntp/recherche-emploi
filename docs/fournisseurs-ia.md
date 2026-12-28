@@ -4,13 +4,14 @@ VNTP Emploi génère CV et lettres en appelant la **CLI officielle** d'un fourni
 
 > **Cadre d'usage.** Un abonnement est personnel. Utilisez-le uniquement pour votre propre usage, dans le respect des conditions de chaque fournisseur. Ne partagez pas vos identifiants.
 
-## Dans Docker : seul Claude Code
+## Dans Docker : Claude Code et Codex
 
-L'image Docker ne contient que la CLI **Claude Code**. Codex, Gemini et Mistral Vibe apparaissent « Introuvable » dans l'assistant et ne sont pas utilisables sans modifier l'image.
+L'image Docker contient les CLI **Claude Code** et **Codex** (ChatGPT, version 0.180.0). Gemini et Mistral Vibe ne sont pas dans l'image : ils apparaissent « Introuvable » dans l'assistant et ne sont pas utilisables sans modifier l'image.
 
-- Hors Docker, les quatre CLI savent analyser le CV, calculer la concordance, rédiger et répondre par texte dans la discussion.
+- Avec Claude Code comme avec Codex, l'appli analyse le CV, calcule la concordance, rédige et répond par texte dans la discussion.
 - Seul Claude Code peut aussi chercher des offres sur le web et préparer des notes dans l'appli depuis la discussion (la personne confirme avant chaque écriture).
-- Forfait Claude requis pour Claude Code : Pro, Max, Team ou Enterprise.
+- Hors Docker, les quatre CLI savent analyser le CV, calculer la concordance, rédiger et répondre par texte dans la discussion.
+- Forfait Claude requis pour Claude Code : Pro, Max, Team ou Enterprise. Pour Codex : un compte ChatGPT.
 - L'abonnement de l'IA qui vous aide à installer l'appli n'a pas à être celui de l'appli.
 
 ## Principe commun
@@ -42,8 +43,12 @@ CLAUDE_CODE_OAUTH_TOKEN=exemple-jeton-a-remplacer
 
 ## Codex CLI (abonnement ChatGPT)
 
-Vérifié sur codex-cli 0.178.
+Version dans l'image Docker : codex-cli 0.180.0, testée sur un serveur Docker. Vérifié sur codex-cli 0.178 pour le reste des commandes.
 
+- Dans Docker, connexion par code d'appareil : activer ce réglage dans les paramètres de sécurité de ChatGPT (sinon la connexion est refusée), puis, dans le dossier du projet, `docker compose exec -it php codex login --device-auth`. Le terminal affiche un lien et un code : le code se saisit **sur la page ChatGPT**, et non dans le terminal (à l'inverse de Claude). Procédure pas à pas : README, étape 6.
+- Vérifier dans Docker : `docker compose exec php codex login status`.
+- La connexion est rangée dans `~/.codex`, donc dans le volume `claude` de Docker, et survit aux mises à jour.
+- L'appli lance toujours Codex en le privant du shell, du web, de la lecture d'images et des connecteurs du compte, sans lire la configuration locale, dans un dossier vide propre à chaque appel. Cela réduit fortement le risque qu'une annonce piégée lui fasse lire des clés.
 - Serveur sans navigateur : `codex login --device-auth`.
 - Alternative : copier `~/.codex/auth.json` de la machine connectée vers le même chemin du serveur.
 - Vérifier : `codex login status`.

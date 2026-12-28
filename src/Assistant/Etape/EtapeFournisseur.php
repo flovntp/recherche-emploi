@@ -48,6 +48,7 @@ class EtapeFournisseur implements EtapeConfiguration
                 $consigne['secret'],
                 null === $consigne['secret'] ? null : $this->coffre->etat($consigne['secret']),
                 $identifiant === $actif,
+                $consigne['libelles'] ?? [],
             );
         }
 
