@@ -16,8 +16,13 @@ final class ConsignesAgents
             'secret' => CoffreSecrets::CLAUDE_CODE_OAUTH_TOKEN,
         ],
         'codex' => [
-            'explication' => 'Connectez-vous par code d\'appareil sur le serveur, puis vérifiez la connexion.',
-            'commandes' => ['codex login --device-auth', 'codex login status'],
+            'explication' => 'Il vous faut un compte ChatGPT. Activez d\'abord la connexion par code d\'appareil dans les paramètres de sécurité de ChatGPT. Sur le serveur, lancez la commande de connexion, ouvrez le lien affiché et saisissez-y le code, puis vérifiez la connexion. Avec Docker, utilisez les commandes 1 et 2 ; sans Docker, les commandes 3 et 4.',
+            'commandes' => [
+                'docker compose exec -it php codex login --device-auth',
+                'docker compose exec php codex login status',
+                'codex login --device-auth',
+                'codex login status',
+            ],
             'secret' => null,
         ],
         'gemini' => [

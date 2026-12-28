@@ -47,7 +47,12 @@ x-app: &app
     # « claude », qui sert de dossier personnel pour que ~/.claude et
     # ~/.claude.json survivent aux reconstructions. Les processus lancés par
     # l'appli (Symfony Process) héritent de cet environnement.
+    # CLI Codex (ChatGPT), elle aussi dans l'image : sa connexion est gardée
+    # dans ~/.codex, donc dans le même volume (son nom « claude » est conservé
+    # pour les installations existantes). Pas de CODEX_HOME : à notre
+    # connaissance, Codex refuse de démarrer si ce dossier n'existe pas.
     - CLAUDE_BIN=/usr/local/bin/claude
+    - CODEX_BIN=/usr/local/bin/codex
     - HOME=/claude
     - CLAUDE_CONFIG_DIR=/claude/.claude
     - COMPOSER_HOME=/var/www/.composer
@@ -104,7 +109,7 @@ services:
     depends_on:
       database:
         condition: service_healthy
-    # Marge pour la CLI Claude, lancée par l'appli pendant la discussion.
+    # Marge pour la CLI de l'IA, lancée par l'appli pendant la discussion.
     mem_limit: 512m
 
   # PostgreSQL propre à l'appli, jamais publié : seuls les conteneurs de ce
@@ -144,7 +149,7 @@ services:
         condition: service_healthy
       database:
         condition: service_healthy
-    # La veille peut lancer la CLI Claude (analyse des offres).
+    # La veille peut lancer la CLI de l'IA (analyse des offres).
     mem_limit: 384m
 
 volumes:

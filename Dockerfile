@@ -1,7 +1,7 @@
 # FrankenPHP (Caddy + PHP dans un seul processus) pour VNTP Emploi, PHP 8.5.
 # Le code n'est PAS dans l'image : il est monté en volume (compose.yaml).
-# L'image ne contient que PHP, ses extensions, Composer, la CLI Claude Code et
-# les réglages (docker/php.ini, docker/entrypoint.sh).
+# L'image ne contient que PHP, ses extensions, Composer, les CLI Claude Code et
+# Codex (ChatGPT), et les réglages (docker/php.ini, docker/entrypoint.sh).
 # Configuration du serveur : docker/Caddyfile (monté en lecture seule).
 # Le service « worker » (compose.yaml, profil « scheduler ») utilise le PHP CLI
 # de cette même image.
@@ -35,8 +35,31 @@ RUN HOME=/tmp/claude-install bash -c 'curl -fsSL https://claude.ai/install.sh | 
     && rm -rf /tmp/claude-install \
     && claude --version
 
+# CLI Codex (ChatGPT) : binaire autonome publié par OpenAI (sans Node), version
+# figée et empreinte SHA-256 vérifiée avant extraction. Sa connexion vit dans
+# ~/.codex, donc dans le volume « claude » (HOME=/claude). Pour changer de
+# version, reprendre aussi les deux empreintes.
+ARG CODEX_VERSION=0.180.0
+ARG CODEX_SHA256_X86_64=5e71d014a798f154f0bf569f7b3b580b6506ddc3981fadbe8c7947c9bb8ea008
+ARG CODEX_SHA256_AARCH64=4ed8e88d543f90fb5d695303f739f3ec50a515cf1d8cf04f6c24e3d5c9b7409c
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+        amd64) arch=x86_64; empreinte="$CODEX_SHA256_X86_64" ;; \
+        arm64) arch=aarch64; empreinte="$CODEX_SHA256_AARCH64" ;; \
+        *) echo "Codex : architecture non prise en charge ($(dpkg --print-architecture)), seules amd64 et arm64 le sont." >&2; exit 1 ;; \
+    esac; \
+    nom="codex-${arch}-unknown-linux-musl"; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL -o "$tmp/codex.tar.gz" "https://github.com/openai/codex/releases/download/rust-v${CODEX_VERSION}/${nom}.tar.gz"; \
+    echo "${empreinte}  $tmp/codex.tar.gz" | sha256sum -c -; \
+    tar -xzf "$tmp/codex.tar.gz" -C "$tmp" "$nom"; \
+    install -m 755 "$tmp/$nom" /usr/local/bin/codex; \
+    rm -rf "$tmp"; \
+    HOME=/tmp/codex-install codex --version; \
+    rm -rf /tmp/codex-install
+
 # Le dossier personnel de www-data (/var/www) appartient à root dans l'image de
-# base : cache Composer accessible en écriture, et dossier de connexion Claude.
+# base : cache Composer accessible en écriture, et dossier de connexion des IA.
 RUN mkdir -p /var/www/.composer/cache /claude \
     && chown -R www-data:www-data /var/www/.composer /claude
 

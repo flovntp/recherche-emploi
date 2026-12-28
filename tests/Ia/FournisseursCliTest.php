@@ -101,13 +101,53 @@ final class FournisseursCliTest extends TestCase
 
             return new SortieCommande(0, 'bruit de la console', '');
         });
-        $codex = new CodexCli($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'codex');
-
-        self::assertSame(['ville' => 'Exempleville'], $codex->demander('Où ?', self::SCHEMA));
+        self::assertSame(['ville' => 'Exempleville'], $this->codex($lanceur)->demander('Où ?', self::SCHEMA));
 
         $commande = $lanceur->appels[0]['commande'];
         self::assertSame(['codex', 'exec'], array_slice($commande, 0, 2));
         self::assertSame('-', end($commande), 'le prompt est lu sur l\'entrée standard');
+        self::assertFileDoesNotExist($commande[array_search('--output-last-message', $commande, true) + 1]);
+    }
+
+    public function testCodexNeRecoitAucunOutilEtTravailleDansUnDossierVide(): void
+    {
+        $contenu = null;
+        $lanceur = new LanceurFactice(static function (array $commande) use (&$contenu): SortieCommande {
+            $contenu = scandir($commande[array_search('-C', $commande, true) + 1]);
+
+            return new SortieCommande(0, self::REPONSE, '');
+        });
+
+        $this->codex($lanceur)->demander('Où ?', self::SCHEMA);
+
+        $commande = $lanceur->appels[0]['commande'];
+        $texte = ' '.implode(' ', $commande).' ';
+        foreach ([
+            '--sandbox read-only', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--ignore-rules',
+            '--disable shell_tool', '--disable unified_exec', '--disable apps', '--disable plugins',
+            '--disable view_image', '--disable browser_use', '--disable computer_use',
+            '--disable image_generation', '--disable hooks', '-c web_search="disabled"',
+        ] as $option) {
+            self::assertStringContainsString(' '.$option.' ', $texte);
+        }
+        self::assertStringNotContainsString('danger-full-access', $texte);
+        self::assertStringNotContainsString('--dangerously-bypass-approvals-and-sandbox', $texte);
+        self::assertSame(['.', '..'], $contenu, 'le dossier de travail est vide pendant l\'appel');
+        self::assertDirectoryDoesNotExist($commande[array_search('-C', $commande, true) + 1]);
+    }
+
+    public function testCodexSupprimeSesFichiersTemporairesQuandLaCliEchoue(): void
+    {
+        $lanceur = LanceurFactice::sortie('', 1, 'Not logged in');
+
+        try {
+            $this->codex($lanceur)->demander('Où ?', self::SCHEMA);
+            self::fail('l\'échec de la CLI doit remonter');
+        } catch (ErreurFournisseur) {
+        }
+
+        $commande = $lanceur->appels[0]['commande'];
+        self::assertDirectoryDoesNotExist($commande[array_search('-C', $commande, true) + 1]);
         self::assertFileDoesNotExist($commande[array_search('--output-last-message', $commande, true) + 1]);
     }
 
@@ -161,6 +201,11 @@ final class FournisseursCliTest extends TestCase
         $resultat = $gemini->testerConnexion();
         self::assertFalse($resultat->reussi);
         self::assertStringContainsString('introuvable', $resultat->message);
+    }
+
+    private function codex(LanceurProcessus $lanceur): CodexCli
+    {
+        return new CodexCli($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'codex');
     }
 
     private function gemini(LanceurProcessus $lanceur): GeminiCli
