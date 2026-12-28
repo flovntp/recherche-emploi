@@ -4,6 +4,15 @@ VNTP Emploi génère CV et lettres en appelant la **CLI officielle** d'un fourni
 
 > **Cadre d'usage.** Un abonnement est personnel. Utilisez-le uniquement pour votre propre usage, dans le respect des conditions de chaque fournisseur. Ne partagez pas vos identifiants.
 
+## Dans Docker : seul Claude Code
+
+L'image Docker ne contient que la CLI **Claude Code**. Codex, Gemini et Mistral Vibe apparaissent « Introuvable » dans l'assistant et ne sont pas utilisables sans modifier l'image.
+
+- Hors Docker, les quatre CLI savent analyser le CV, calculer la concordance, rédiger et répondre par texte dans la discussion.
+- Seul Claude Code peut aussi chercher des offres sur le web et préparer des notes dans l'appli depuis la discussion (la personne confirme avant chaque écriture).
+- Forfait Claude requis pour Claude Code : Pro, Max, Team ou Enterprise.
+- L'abonnement de l'IA qui vous aide à installer l'appli n'a pas à être celui de l'appli.
+
 ## Principe commun
 
 1. Installer la CLI et s'y connecter sur une machine **avec navigateur**, ou utiliser la méthode headless du fournisseur.
