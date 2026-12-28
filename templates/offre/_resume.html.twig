@@ -1,0 +1,12 @@
+{# Ce qu'on dit de l'offre dans la liste : le résumé de l'analyse (extrait replié), sinon la description. Variables : offre, analyse. #}
+{% if analyse and analyse.resume %}
+    {{ include('offre/_texte_replie.html.twig', {texte: analyse.resume}) }}
+    {% if offre.description %}
+        <details class="depliant petit">
+            <summary>Extrait de l'annonce</summary>
+            <p>{{ offre.description }}</p>
+        </details>
+    {% endif %}
+{% elseif offre.description %}
+    {{ include('offre/_texte_replie.html.twig', {texte: offre.description, classe: 'petit'}) }}
+{% endif %}

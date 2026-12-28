@@ -22,22 +22,34 @@ class EnregistreurOffres
      */
     public function enregistrer(array $brutes, \DateTimeImmutable $vueLe): int
     {
+        return $this->enregistrerLot($brutes, $vueLe)->creees;
+    }
+
+    /**
+     * Comme enregistrer(), mais rend aussi les offres touchées : l'appelant décide lesquelles sont nouvelles
+     * pour sa recherche (voir SuiviNouveautes). Deux sources qui donnent la même annonce (même empreinte) donnent une seule offre.
+     *
+     * @param list<OffreBrute> $brutes
+     */
+    public function enregistrerLot(array $brutes, \DateTimeImmutable $vueLe): LotEnregistre
+    {
         /** @var array<string, Offre> $crees offres créées pendant ce lot, pas encore en base */
         $crees = [];
-        $nouvelles = 0;
+        /** @var array<string, Offre> $touchees offres distinctes du lot, par empreinte */
+        $touchees = [];
         foreach ($brutes as $brute) {
             $empreinte = Empreinte::calculer($brute->entreprise, $brute->intitule, $brute->lieu, $brute->remote);
             $offre = $this->offres->trouverParLien($brute->source, $brute->idExterne)
                 ?? $crees[$empreinte] ?? $this->offres->trouverParEmpreinte($empreinte);
             if (null === $offre) {
                 $offre = $crees[$empreinte] = $this->creer($brute, $empreinte, $vueLe);
-                ++$nouvelles;
             }
+            $touchees[$offre->getEmpreinte()] = $offre;
             $this->rattacher($offre, $brute, $vueLe);
         }
         $this->em->flush();
 
-        return $nouvelles;
+        return new LotEnregistre(array_values($touchees), count($crees));
     }
 
     private function creer(OffreBrute $brute, string $empreinte, \DateTimeImmutable $vueLe): Offre

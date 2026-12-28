@@ -8,7 +8,7 @@
     {% if derniere.derniereErreur %}<p class="bandeau alerte" role="alert">{{ derniere.derniereErreur|nl2br }}</p>{% endif %}
 {% endif %}
 
-<form method="post" action="{{ path('assistant_recherche') }}" class="pile" {{ al.attributs('Recherche des offres', 'en général moins d’une minute', 'Recherche…', 'briefcase') }}>
+<form method="post" action="{{ path('assistant_recherche') }}" class="pile compact" {{ al.attributs('Recherche des offres', 'en général moins d’une minute', 'Recherche…', 'briefcase') }}>
     <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
     <label class="champ" for="intitules">Intitulés de poste, un par ligne
         <textarea id="intitules" name="intitules" rows="4" required aria-describedby="intitules-aide"></textarea>

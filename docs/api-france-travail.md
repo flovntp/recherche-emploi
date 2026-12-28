@@ -46,7 +46,7 @@ ADZUNA_APPELS_PAR_MOIS=25
 
 **Plafond mensuel.** Le nombre d'appels du mois calendaire est compté **en base** (table `appel_source`, pas dans le cache,
 qui est vidé à chaque déploiement). Chaque critère (intitulé + zone) n'est réinterrogé qu'après un intervalle
-`max(24 h, 30 jours × critères actifs ÷ quota)` ; entre deux appels, les offres du dernier appel sont renvoyées, en
+d'au moins 4 h, calculé pour tenir le quota du mois (détail dans `docs/notifications.md`) ; entre deux appels, les offres du dernier appel sont renvoyées, en
 résultat non complet (aucune offre n'expire à tort). Quota atteint, ou réponse HTTP 429 d'Adzuna : la source se tait sans
 erreur jusqu'au mois suivant. Le bouton « Tester » fait un vrai appel, qui compte dans le quota. L'assistant (étape 3)
 affiche « X appels utilisés sur 25 ce mois-ci ».
@@ -54,8 +54,8 @@ affiche « X appels utilisés sur 25 ce mois-ci ».
 ## 3 quater. Sources d'offres en télétravail (sans clé)
 
 Actives par défaut, uniquement pour les recherches full remote ; chacune se coupe par `REMOTIVE_ENABLED`, `HIMALAYAS_ENABLED`
-ou `JOBICY_ENABLED` (`false`). Les listes sont gardées 6 h en cache, filtrées localement par intitulé ; les offres affichent
-leur source (« Remotive », « Himalayas », « Jobicy ») et renvoient vers l'annonce d'origine.
+ou `JOBICY_ENABLED` (`false`). Les listes sont gardées 6 h en cache, filtrées localement par intitulé ; chaque offre
+renvoie vers l'annonce d'origine, avec le nom de la source sur le bouton (sauf Himalayas, qui ne demande que le lien).
 
 - **Remotive** : `https://remotive.com/api/remote-jobs`.
 - **Himalayas** : `https://himalayas.app/jobs/api/search` (mot-clé `q`, pays `country=FR`). Conditions : lien visible vers
@@ -80,7 +80,7 @@ Quand les API d'offres sont fermées ou limitées, l'agent du fournisseur d'IA c
 
 - La source s'active toute seule dès que Claude est le fournisseur choisi et installé.
 - Elle ne tourne que dans la **veille planifiée** (planning ou commande), jamais dans une requête web : un appel dure plusieurs minutes (délai maximal : 10 min).
-- **Une fois par jour au plus et par recherche** (intitulé + zone) : le résultat est gardé 24 h. Chaque appel **consomme votre abonnement Claude**.
+- **Toutes les 6 h au plus et par recherche** : tous les intitulés d'une recherche partent dans une seule requête, reliés par « ou ». Le résultat est gardé entre deux appels. Chaque appel **consomme votre abonnement Claude**.
 - Seules les offres de moins de 30 jours, avec un lien http(s), sont gardées. Le site d'origine apparaît dans la description (« via … »).
 - **À vérifier vous-même** : l'IA peut se tromper. Elle ne prouve jamais qu'une offre a disparu, donc elle ne fait expirer aucune offre.
 - Le bouton « Lancer » d'une recherche et le guidage n'affichent que les résultats déjà en cache.

@@ -1,0 +1,30 @@
+{# Une compétence demandée (R55). Variables : offre, competence {libelle, etat, couvertePar}, actionsConcordance. #}
+{% set etats = {
+    couverte: {couleur: 'vert', texte: 'Couverte'},
+    proche: {couleur: 'jaune', texte: 'Proche'},
+    absente: {couleur: 'rouge', texte: 'Absente'},
+    ajoutee: {couleur: 'vert', texte: 'Ajoutée'},
+} %}
+{% set etat = etats[competence.etat] ?? etats.absente %}
+{# data-competence : libellé normalisé (AnalyseConcordance::normaliser), cible du Turbo Stream « ajoutée » sur toutes les offres. #}
+<li class="competence" data-competence="{{ competence.libelle|trim|lower }}">
+    <div class="tete">
+        <span class="nom">{{ competence.libelle }}</span>
+        <twig:Badge :couleur="etat.couleur">{{ etat.texte }}</twig:Badge>
+    </div>
+    {% if competence.etat == 'couverte' and competence.couvertePar %}
+        <p class="lien-profil">Couverte par « {{ competence.couvertePar }} » de votre profil (rapprochée par le sens)</p>
+    {% elseif competence.etat == 'proche' and competence.couvertePar %}
+        <p class="lien-profil">Proche de « {{ competence.couvertePar }} » dans votre profil</p>
+    {% elseif competence.etat == 'ajoutee' %}
+        <p class="lien-profil">Ajoutée à votre profil. Recalculez la concordance pour en tenir compte.</p>
+    {% elseif competence.etat == 'absente' %}
+        <p class="lien-profil">Rien de comparable dans votre profil</p>
+    {% endif %}
+    {% if actionsConcordance and competence.etat in ['proche', 'absente'] %}
+        <twig:Confirmation declencheur="Ajouter à mon profil" :nom_accessible="': ' ~ competence.libelle" variante="neutre"
+            :titre="'Ajouter « ' ~ competence.libelle ~ ' » à votre profil ?'" message="Vous confirmez maîtriser cette compétence."
+            confirmer="Ajouter" :action="path('profil_competence_ajouter')" jeton="competence"
+            :champs="{competence: competence.libelle, offre: offre.id}" />
+    {% endif %}
+</li>

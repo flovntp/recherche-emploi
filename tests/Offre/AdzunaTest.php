@@ -80,6 +80,7 @@ final class AdzunaTest extends TestCase
         self::assertFalse($php->remote);
         self::assertSame('CDI', $php->contrat);
         self::assertSame(52000, $php->salaireMin);
+        self::assertSame('EUR', $php->salaireDevise);
         self::assertSame(60000, $php->salaireMax);
         self::assertSame("52\u{202F}000 – 60\u{202F}000 € brut/an", $php->salaireTexte);
         self::assertSame('2026-12-22', $php->publieeLe?->format('Y-m-d'));
@@ -154,14 +155,16 @@ final class AdzunaTest extends TestCase
 
     public function testReinterrogeApresLIntervalle(): void
     {
-        // 30 appels par mois pour un seul critère : un appel par jour (avec 25, l'intervalle serait de 30 j / 25 ≈ 29 h).
+        // Le 24 décembre à 10 h : 29 appels restants sur 7 j 14 h → un appel toutes les 6 h 14 environ (plancher de 4 h dépassé).
         $source = $this->sourceNeuve(200, 30);
         $source->rechercher(new CritereRecherche('PHP', true));
-        $this->horloge?->sleep(86400 - 1);
+        $this->horloge?->sleep(4 * 3600);
         $source->rechercher(new CritereRecherche('PHP', true));
-        self::assertCount(1, $this->urls);
+        self::assertCount(1, $this->urls, 'trop tôt : 4 h seulement');
+        self::assertFalse($source->due(new CritereRecherche('PHP', true)));
 
-        $this->horloge?->sleep(2);
+        $this->horloge?->sleep(3 * 3600);
+        self::assertTrue($source->due(new CritereRecherche('PHP', true)));
         $source->rechercher(new CritereRecherche('PHP', true));
         self::assertCount(2, $this->urls);
     }
@@ -228,11 +231,42 @@ final class AdzunaTest extends TestCase
         $source->verifier();
     }
 
+    private function budget(int $quota, string $date, int $appelsFaits = 0): BudgetAdzuna
+    {
+        $horloge = new MockClock($date);
+        $compteur = new QuotaMemoire($this->createStub(EntityManagerInterface::class), $horloge);
+        for ($i = 0; $i < $appelsFaits; ++$i) {
+            $compteur->noterAppel(BudgetAdzuna::SOURCE);
+        }
+
+        return new BudgetAdzuna($compteur, $this->createStub(RechercheRepository::class), $horloge, $quota);
+    }
+
     public function testIntervalleSEtaleSurLeMois(): void
     {
-        $budget = new BudgetAdzuna(new QuotaMemoire($this->createStub(EntityManagerInterface::class), new MockClock()), $this->createStub(RechercheRepository::class), new MockClock(), 5);
+        // 31 jours restants, 5 appels, un critère : 31 j / 5 (15 h de jour par jour, converties en temps réel).
+        self::assertSame(31 * 86400 / 5, $this->budget(5, '2026-12-01 00:00:00')->intervalle());
+    }
 
-        self::assertSame(30 * 86400 / 5, $budget->intervalle());
+    public function testQuotaDe25EnDebutDeMoisDonneEnviron29Heures(): void
+    {
+        $intervalle = $this->budget(25, '2026-12-01 08:00:00')->intervalle();
+
+        self::assertGreaterThan(28 * 3600, $intervalle);
+        self::assertLessThan(30 * 3600, $intervalle, 'environ un jour : c\'est voulu avec un quota aussi petit');
+    }
+
+    public function testGrosQuotaDonneLePlancherDeQuatreHeures(): void
+    {
+        self::assertSame(4 * 3600, $this->budget(1000, '2026-12-01 08:00:00')->intervalle());
+    }
+
+    public function testLIntervalleSeRecalculeAvecLesAppelsRestants(): void
+    {
+        $neuf = $this->budget(25, '2026-12-15 08:00:00')->intervalle();
+        $entame = $this->budget(25, '2026-12-15 08:00:00', 20)->intervalle();
+
+        self::assertGreaterThan($neuf, $entame, 'moins d\'appels restants : on espace davantage');
     }
 
     public function testErreurHttpSansFuiteDeCle(): void

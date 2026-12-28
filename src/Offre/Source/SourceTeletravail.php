@@ -22,6 +22,9 @@ abstract class SourceTeletravail implements SourceOffres
 {
     use ChercheLesOffres;
 
+    /** À changer quand OffreBrute gagne un champ : les listes gardées avant, sans ce champ, sont alors retéléchargées. */
+    private const VERSION_CACHE = 'v3.';
+
     private ?ErreurSource $erreur = null;
 
     public function __construct(
@@ -58,20 +61,10 @@ abstract class SourceTeletravail implements SourceOffres
         if (!$this->accepte($critere)) {
             return new ResultatSource([]);
         }
-        $mots = explode(' ', Empreinte::normaliser($critere->intitule));
 
         return new ResultatSource(array_values(array_filter(
             $this->offres($critere),
-            static function (OffreBrute $offre) use ($mots): bool {
-                $titre = Empreinte::normaliser($offre->intitule);
-                foreach ($mots as $mot) {
-                    if (!str_contains($titre, $mot)) {
-                        return false;
-                    }
-                }
-
-                return true;
-            },
+            static fn (OffreBrute $offre): bool => Empreinte::intituleCorrespond($critere->intitule, $offre->intitule),
         )));
     }
 
@@ -81,7 +74,7 @@ abstract class SourceTeletravail implements SourceOffres
         if (null !== $this->erreur) {
             throw $this->erreur;
         }
-        $item = $this->cache->getItem($this->cleCache($critere));
+        $item = $this->cache->getItem(self::VERSION_CACHE.$this->cleCache($critere));
         if ($item->isHit() && is_array($item->get())) {
             return $item->get();
         }

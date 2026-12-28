@@ -1,19 +1,71 @@
 {% extends 'base.html.twig' %}
 
+{% import _self as f %}
 {% form_theme formulaire 'form/theme.html.twig' %}
 
+{# Une case de filtre (R52) : toutes de la même taille, la case est dans le libellé. #}
+{% macro case(champ, attributs = {}) %}
+    <label class="case" for="{{ champ.vars.id }}">{{ form_widget(champ, {attr: attributs}) }}<span>{{ champ.vars.label }}</span></label>
+{% endmacro %}
+
 {% set titre_ecran = recherche.id ? 'Modifier la recherche' : 'Nouvelle recherche' %}
+{% set retour_ecran = {chemin: path('recherches'), nom: 'Recherches enregistrées'} %}
 
 {% block title %}{{ titre_ecran }} · VNTP Emploi{% endblock %}
 
 {% block body %}
-    {{ form_start(formulaire, {attr: {class: 'pile'}}) }}
+    {# Enregistrer lance aussi la recherche, puis ouvre ses offres : notification d'action longue (R48), sans IA. #}
+    {{ form_start(formulaire, {attr: {
+        class: 'pile compact',
+        'data-controller': 'action-longue',
+        'data-action': 'submit->action-longue#soumis turbo:submit-start->action-longue#debut turbo:submit-end->action-longue#fin pageshow@window->action-longue#reprise',
+        'data-action-longue-libelle-value': 'Recherche enregistrée, recherche des offres en cours',
+        'data-action-longue-duree-value': 'quelques secondes',
+        'data-action-longue-attente-value': 'Recherche en cours…',
+        'data-action-longue-fin-value': 'Recherche terminée : voici ses offres.',
+        'data-action-longue-delai-value': 0,
+        'data-action-longue-icone-value': 'briefcase',
+    }}) }}
         {{ form_errors(formulaire) }}
+        {{ form_row(formulaire.titre) }}
         {{ form_row(formulaire.intitules) }}
-        {{ form_row(formulaire.remote) }}
-        {{ form_row(formulaire.ville) }}
-        {{ form_row(formulaire.rayonKm) }}
-        {{ form_row(formulaire.active) }}
+        <div class="carte pile">
+            <div class="pile" role="radiogroup" aria-labelledby="remote-libelle">
+                <strong id="remote-libelle">{{ formulaire.remote.vars.label }}</strong>
+                {{ form_errors(formulaire.remote) }}
+                <div class="cases">
+                    {% for choix in formulaire.remote %}{{ f.case(choix) }}{% endfor %}
+                </div>
+            </div>
+            <div class="cartes">
+                {{ form_row(formulaire.ville) }}
+                {{ form_row(formulaire.rayonKm) }}
+            </div>
+        </div>
+        <fieldset class="carte pile" data-controller="curseur">
+            <legend>Filtres</legend>
+            <div class="cartes">
+                {{ form_row(formulaire.salaireMin) }}
+                {{ form_row(formulaire.salaireMax) }}
+            </div>
+            <div class="curseur">
+                <label for="{{ formulaire.seuilConcordance.vars.id }}">{{ formulaire.seuilConcordance.vars.label }}</label>
+                {{ form_errors(formulaire.seuilConcordance) }}
+                <div class="ligne">
+                    {{ form_widget(formulaire.seuilConcordance, {type: 'range', attr: {min: 0, max: 100, step: 5, 'data-curseur-target': 'entree', 'data-action': 'input->curseur#maj', 'aria-describedby': 'seuil-aide'}}) }}
+                    <output for="{{ formulaire.seuilConcordance.vars.id }}" data-curseur-target="valeur"></output>
+                </div>
+                <small class="doux" id="seuil-aide" aria-live="polite" data-curseur-target="aide"></small>
+            </div>
+            <div class="cases">
+                {{ f.case(formulaire.inclureSansSalaire) }}
+                {{ f.case(formulaire.masquerSousSeuil, {'data-curseur-target': 'masquer', 'data-action': 'change->curseur#maj'}) }}
+            </div>
+        </fieldset>
+        <div class="cases">
+            {{ f.case(formulaire.notifier) }}
+            {{ f.case(formulaire.active) }}
+        </div>
         {{ form_rest(formulaire) }}
         <div class="rangee">
             <a class="bouton secondaire" href="{{ path('recherches') }}">Annuler</a>

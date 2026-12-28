@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Profil;
 
+use App\Offre\HtmlEnTexte;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -94,10 +95,7 @@ class ImportCvEnLigne
 
     private function htmlVersTexte(string $html): string
     {
-        $html = preg_replace('#<(script|style|noscript|svg)\b.*?</\1>#is', ' ', $html) ?? $html;
-        $html = preg_replace('#<(br|/p|/div|/li|/h[1-6]|/tr)\b[^>]*>#i', "\n", $html) ?? $html;
-        $texte = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $texte = trim((string) preg_replace(["/[ \t\xC2\xA0]+/", "/\s*\n\s*/"], [' ', "\n"], $texte));
+        $texte = HtmlEnTexte::convertir($html);
         if (mb_strlen($texte) < 40) {
             throw new ErreurProfil('Cette page ne contient pas assez de texte (page chargée par JavaScript ?).');
         }

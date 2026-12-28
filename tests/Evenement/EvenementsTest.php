@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Evenement;
 
 use App\Evenement\ActualisationEvenements;
+use App\Evenement\ChoixVille;
 use App\Evenement\EvenementBrut;
 use App\Evenement\FranceTravailEvenements;
 use App\Evenement\ImporteurEvenements;
@@ -14,6 +15,7 @@ use App\Configuration\CoffreSecrets;
 use App\FranceTravail\JetonFranceTravail;
 use App\Recherche\Recherche;
 use App\Recherche\ZoneParDefaut;
+use App\Reglages\StockReglages;
 use App\Tests\Support\BaseDeDonneesTestCase;
 use App\Tests\Support\Montage;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -149,7 +151,7 @@ final class EvenementsTest extends BaseDeDonneesTestCase
         $bilan = $this->actualisation($this->source(null))->actualiser();
 
         self::assertSame([ActualisationEvenements::NON_CONFIGUREE], $bilan['erreurs']);
-        self::assertStringContainsString('source non configurée', ActualisationEvenements::NON_CONFIGUREE);
+        self::assertStringContainsString('France Travail n\'est pas encore connecté', ActualisationEvenements::NON_CONFIGUREE);
         self::assertSame([], $this->urls, 'aucun appel réseau sans identifiants');
     }
 
@@ -174,6 +176,51 @@ final class EvenementsTest extends BaseDeDonneesTestCase
 
         self::assertSame(3, $bilan['crees']);
         self::assertSame([], $bilan['erreurs']);
+    }
+
+    public function testLaVilleChoisiePasseAvantCellesDesRecherches(): void
+    {
+        $recherche = new Recherche();
+        $recherche->setIntitules(['PHP']);
+        $recherche->setRemote(false);
+        $recherche->setVille('Exempleville');
+        $this->em->persist($recherche);
+        $this->em->flush();
+
+        $this->choix()->choisir('Autreville');
+
+        self::assertSame([['Autreville', null]], (new ActualisationEvenements(
+            $this->source(),
+            new ImporteurEvenements($this->em, $this->evenements()),
+            $this->recherches(),
+            new ZoneParDefaut(new StockReglages($this->em), '', ''),
+        ))->zones());
+    }
+
+    public function testChangerDeVilleNeGardeQueLesEvenementsSuivis(): void
+    {
+        $importeur = new ImporteurEvenements($this->em, $this->evenements());
+        $importeur->importer([
+            new EvenementBrut('france_travail', 'ancien', 'Ancien', TypeEvenement::Salon, new \DateTimeImmutable('2027-01-14 09:00')),
+            new EvenementBrut('france_travail', 'suivi', 'Suivi', TypeEvenement::Forum, new \DateTimeImmutable('2027-01-10 09:00')),
+        ]);
+        $this->evenements()->trouverParExterne('france_travail', 'suivi')?->setSuivi(true);
+        $this->em->flush();
+
+        $resultat = $this->choix()->choisir('  autreville ');
+
+        self::assertSame(['ville' => 'Autreville', 'trouves' => 3], $resultat);
+        self::assertNull($this->evenements()->trouverParExterne('france_travail', 'ancien'));
+        self::assertNotNull($this->evenements()->trouverParExterne('france_travail', 'suivi'));
+        self::assertCount(4, $this->evenements()->findAll());
+    }
+
+    private function choix(): ChoixVille
+    {
+        $reglages = new StockReglages($this->em);
+        $geo = new GeocodeurCommune(new MockHttpClient(new MockResponse('[{"nom":"Autreville"}]'), 'https://geo.exemple.test'), new ArrayAdapter());
+
+        return new ChoixVille($geo, $this->source(), new ImporteurEvenements($this->em, $this->evenements()), $this->evenements(), $reglages, new ZoneParDefaut($reglages, '', ''), $this->em);
     }
 
     public function testActualisationSansZone(): void

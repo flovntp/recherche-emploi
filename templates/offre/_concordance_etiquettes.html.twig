@@ -1,0 +1,9 @@
+{# Badges de concordance (R53, R56). Variables : analyse (nulle si non calculée), sous_seuil, recherche.
+   Sur téléphone, seul le pourcentage se voit (app.css) ; le libellé complet reste lu par les lecteurs d'écran. #}
+{% set niveaux = {forte: 'Forte', moyenne: 'Moyenne', faible: 'Faible'} %}
+{% if analyse %}
+    <span class="badge concord {{ analyse.niveau }}"><span class="complet">Concordance {{ analyse.score }} % · {{ niveaux[analyse.niveau] ?? analyse.niveau }}</span><span class="court" aria-hidden="true">{{ analyse.score }} %</span></span>
+    {% if sous_seuil %}<span class="badge jaune sous-seuil">Sous votre seuil ({{ recherche.seuilConcordance }} %)</span>{% endif %}
+{% else %}
+    <span class="badge concord inconnue">Concordance non calculée</span>
+{% endif %}

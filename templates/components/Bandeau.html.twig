@@ -1,0 +1,8 @@
+{# Bandeau d'état (R24), annoncé aux lecteurs d'écran, avec sa croix. type : succes, erreur, info, avertissement. #}
+{% props type, message %}
+{% set styles = {succes: 'ok', erreur: 'alerte', info: 'info', avertissement: ''} %}
+{% set icones = {succes: 'lucide:circle-check', erreur: 'lucide:circle-alert', info: 'lucide:info', avertissement: 'lucide:triangle-alert'} %}
+<div class="bandeau {{ styles[type] ?? '' }}" role="{{ type == 'erreur' ? 'alert' : 'status' }}" data-controller="fermer">
+    {{ ux_icon(icones[type] ?? 'lucide:info', {'aria-hidden': 'true'}) }}<span class="bandeau-texte">{{ message }}</span>
+    {% include 'components/_bouton_fermer.html.twig' %}
+</div>

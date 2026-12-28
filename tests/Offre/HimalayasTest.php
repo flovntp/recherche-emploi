@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Offre;
 
+use App\Offre\Empreinte;
 use App\Offre\ErreurSource;
 use App\Offre\Source\Himalayas;
 use App\Recherche\CritereRecherche;
@@ -48,9 +49,11 @@ final class HimalayasTest extends TestCase
         self::assertSame('Temps plein', $o->contrat);
         self::assertSame("50\u{202F}000 – 60\u{202F}000 EUR/an", $o->salaireTexte);
         self::assertSame(50000, $o->salaireMin);
+        self::assertSame('EUR', $o->salaireDevise);
         self::assertSame('https://himalayas.app/companies/exemplia/jobs/developpeur-php-senior', $o->url, 'lien visible vers l\'annonce sur himalayas.app');
         self::assertStringContainsString('Postuler : https://himalayas.app/apply/exemplia-php-1', (string) $o->description, 'applicationLink repris tel quel');
         self::assertStringNotContainsString('<b>', (string) $o->description);
+        self::assertSame("Missions\nConcevoir des API\nRelire le code & le tester", $o->texteComplet);
         self::assertSame('2025-12-23', $o->publieeLe?->format('Y-m-d'));
     }
 
@@ -88,6 +91,17 @@ final class HimalayasTest extends TestCase
 
         $source->chercher(new CritereRecherche('Symfony', true));
         self::assertSame(2, $this->appels, 'un autre mot-clé fait un autre appel');
+    }
+
+    public function testUneListeGardeeAvantLeTexteCompletEstRetelechargee(): void
+    {
+        $cache = new ArrayAdapter();
+        $cache->save($cache->getItem('himalayas.'.sha1(Empreinte::normaliser('Développeur PHP')))->set([]));
+
+        $offres = $this->source($cache)->chercher(new CritereRecherche('Développeur PHP', true));
+
+        self::assertSame(1, $this->appels);
+        self::assertNotNull($offres[0]->texteComplet);
     }
 
     public function testRienEnVilleRayonNiQuandCoupee(): void

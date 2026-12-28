@@ -7,7 +7,7 @@ namespace App\Assistant\Etape;
 use App\Assistant\EtapeAssistant;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
-/** Les étapes taguées, retrouvées par numéro. Les étapes « bientôt » n'ont pas de classe : leurs données sont vides. */
+/** Les étapes taguées, retrouvées par numéro. Une étape sans classe n'a pas de données. */
 class RegistreEtapes
 {
     /** @var array<int, EtapeConfiguration> */

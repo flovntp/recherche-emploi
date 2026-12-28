@@ -1,0 +1,12 @@
+{# Choix de la ville des événements : reçoit villeSaisie, erreurVille et bouton. #}
+{% import 'components/action_longue.html.twig' as al %}
+<form method="post" action="{{ path('evenements_ville') }}" class="pile ville-evenements" {{ al.attributs('', '', 'Recherche…') }}>
+    <input type="hidden" name="_token" value="{{ csrf_token('evenement') }}">
+    <div class="champ">
+        <label for="ville-evenements">Ville</label>
+        <input type="text" id="ville-evenements" name="ville" value="{{ villeSaisie }}" required maxlength="100" autocomplete="address-level2" aria-describedby="ville-evenements-aide"{% if erreurVille %} aria-invalid="true" autofocus{% endif %}>
+        {% if erreurVille %}<ul role="alert"><li>{{ erreurVille }}</li></ul>{% endif %}
+        <small id="ville-evenements-aide">Seuls les événements autour de cette ville seront affichés, avec ceux que vous suivez.</small>
+    </div>
+    <button type="submit" class="bouton">{{ bouton }}</button>
+</form>

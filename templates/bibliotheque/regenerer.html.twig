@@ -1,13 +1,14 @@
 {% extends 'base.html.twig' %}
-{% import 'components/action_longue.html.twig' as al %}
 
 {% set titre_ecran = 'Régénérer le CV' %}
+{% set retour_ecran = {chemin: path('bibliotheque'), nom: 'CV'} %}
 
 {% block title %}Régénérer le CV · VNTP Emploi{% endblock %}
 
 {% block body %}
     {# R13 : régénérer remplace la version actuelle, donc on demande confirmation (sans fenêtre bloquante). #}
     <twig:Carte :titre="'Régénérer le CV de base « ' ~ metier.libelle ~ ' » ?'">
+        {% import 'components/action_longue.html.twig' as al %}
         <p>L'IA va écrire une nouvelle version et <strong>remplacer</strong> le CV de base actuel, y compris vos modifications à la main. Les variantes déjà créées pour des offres ne changent pas.</p>
         <form method="post" action="{{ path('bibliotheque_regenerer', {id: metier.id}) }}" class="rangee" {{ al.attributs('{fournisseur} rédige votre CV de base', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
             <input type="hidden" name="_token" value="{{ csrf_token('bibliotheque') }}">

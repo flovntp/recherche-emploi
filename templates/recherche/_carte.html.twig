@@ -1,0 +1,46 @@
+{# Carte d'une recherche (R49) : le titre est un lien étendu vers /offres?recherche={id}, les contrôles passent au-dessus. #}
+{% set offres = path('offres', {recherche: recherche.id}) %}
+<article class="carte pile recherche">
+    <h2><a href="{{ offres }}">{{ recherche.titre() }}</a></h2>
+    <div class="puces-ou" aria-label="Intitulés recherchés">
+        {% for intitule in recherche.intitules %}
+            <twig:Badge>{{ intitule }}</twig:Badge>{% if not loop.last %}<span class="ou">ou</span>{% endif %}
+        {% endfor %}
+        {% if not recherche.active %}<twig:Badge couleur="jaune">Inactive</twig:Badge>{% endif %}
+    </div>
+    <dl class="kv">
+        <dt>Lieu</dt>
+        <dd>{% if recherche.remote %}Full remote{% else %}{{ recherche.ville ?? 'Ville par défaut' }}{% if recherche.rayonKm %}, rayon {{ recherche.rayonKm }} km{% endif %}{% endif %}</dd>
+        <dt>Salaire</dt>
+        <dd>
+            {% if recherche.salaireMin and recherche.salaireMax %}{{ recherche.salaireMin|number_format(0, ',', ' ') }} – {{ recherche.salaireMax|number_format(0, ',', ' ') }} € par an
+            {% elseif recherche.salaireMin %}à partir de {{ recherche.salaireMin|number_format(0, ',', ' ') }} € par an
+            {% elseif recherche.salaireMax %}jusqu'à {{ recherche.salaireMax|number_format(0, ',', ' ') }} € par an
+            {% else %}pas de filtre{% endif %}
+            {% if recherche.salaireMin or recherche.salaireMax %} · offres sans salaire {{ recherche.inclureSansSalaire ? 'incluses' : 'exclues' }}{% endif %}
+        </dd>
+        <dt>Concordance</dt>
+        <dd>{% if recherche.seuilConcordance %}seuil {{ recherche.seuilConcordance }} % · offres sous le seuil {{ recherche.masquerSousSeuil ? 'masquées' : 'signalées' }}{% else %}pas de seuil{% endif %}</dd>
+        <dt>Dernier passage</dt>
+        <dd>
+            {% if recherche.derniereExecution %}{{ recherche.derniereExecution|date('d/m/Y H:i') }}{% else %}jamais exécutée{% endif %}
+            {% if recherche.derniereExecution %}
+                {% if recherche.dernieresNouvelles %}<twig:Badge couleur="bleu">{{ recherche.dernieresNouvelles }} nouvelle{{ recherche.dernieresNouvelles > 1 ? 's' : '' }} offre{{ recherche.dernieresNouvelles > 1 ? 's' : '' }}</twig:Badge>{% else %}<twig:Badge>Aucune nouvelle offre</twig:Badge>{% endif %}
+            {% endif %}
+        </dd>
+    </dl>
+    {% if recherche.derniereErreur %}<p class="message message-erreur" role="alert">{{ recherche.derniereErreur|nl2br }}</p>{% endif %}
+    <form method="post" action="{{ path('recherche_notifier', {id: recherche.id}) }}" data-controller="soumission-auto" class="recherche-notifier">
+        <input type="hidden" name="_token" value="{{ csrf_token('recherche') }}">
+        <twig:Interrupteur libelle="Notifications : {{ recherche.notifier ? 'activées' : 'désactivées' }}" :coche="recherche.notifier" data-action="change->soumission-auto#soumettre" aria-label="Notifications pour {{ recherche.titre() }}" />
+        <noscript><button type="submit" class="bouton secondaire">Appliquer</button></noscript>
+    </form>
+    <div class="rangee compact">
+        <a class="bouton" href="{{ offres }}">Voir les offres<span class="sr-only"> de {{ recherche.titre() }}</span></a>
+        <a class="bouton secondaire" href="{{ path('recherche_modifier', {id: recherche.id}) }}">Modifier<span class="sr-only"> {{ recherche.titre() }}</span></a>
+        <twig:Confirmation declencheur="Supprimer" :nom_accessible="recherche.titre()" classe_declencheur="bouton danger"
+            :titre="'Supprimer « ' ~ recherche.titre() ~ ' » ?'"
+            message="Les offres déjà trouvées restent dans Offres, mais cette recherche ne s'exécutera plus."
+            confirmer="Supprimer définitivement" :action="path('recherche_supprimer', {id: recherche.id})" jeton="recherche" />
+    </div>
+</article>

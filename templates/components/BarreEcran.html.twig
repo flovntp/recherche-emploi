@@ -1,9 +1,12 @@
-{# Barre d'écran : titre de la page (le seul h1), actions à droite, et « Discuter » (R36) : bouton de 48 px dans la barre, jamais flottant. #}
-{% props titre %}
+{# Barre d'écran : chevron de retour (écran parent {chemin, nom} s'il existe ; assets/fil_retour.js le remplace par l'écran précédent), titre de la page (le seul h1), actions à droite, et la discussion (R36) : une icône dans la barre, jamais flottante. #}
+{% props titre, retour = null %}
 <header {{ attributes.defaults({class: 'barre'}) }}>
+    <a class="bouton secondaire retour" data-retour href="{{ retour.chemin ?? '#' }}"{% if retour %} data-parent-chemin="{{ retour.chemin }}" data-parent-nom="{{ retour.nom }}" title="Retour : {{ retour.nom }}"{% else %} hidden{% endif %}>
+        {{ ux_icon('lucide:chevron-left', {'aria-hidden': 'true'}) }}<span class="sr-only">Retour{% if retour %} : {{ retour.nom }}{% endif %}</span>
+    </a>
     <h1 class="titre">{{ titre }}</h1>
     {% block content %}{% endblock %}
-    <button class="bouton discuter" type="button" data-discussion-ouvrir aria-expanded="false" aria-controls="panneau-discussion">
-        {{ ux_icon('lucide:message-circle', {'aria-hidden': 'true'}) }}Discuter
+    <button class="bouton discuter" type="button" data-discussion-ouvrir aria-expanded="false" aria-controls="panneau-discussion" title="Discuter avec l'IA">
+        {{ ux_icon('lucide:message-circle', {'aria-hidden': 'true'}) }}<span class="sr-only">Discuter avec l'IA</span>
     </button>
 </header>

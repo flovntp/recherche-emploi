@@ -6,15 +6,29 @@ export default class extends Controller {
     static values = { valeur: String };
 
     static MASQUE = '••••••••••••••••••••••••';
+    // « Afficher » est temporaire : le secret se recache seul.
+    static DUREE_AFFICHAGE = 30000;
 
     connect() {
         this.visible = false;
     }
 
+    disconnect() {
+        clearTimeout(this.minuteur);
+    }
+
     basculer() {
-        this.visible = !this.visible;
-        this.texteTarget.textContent = this.visible ? this.valeurValue : this.constructor.MASQUE;
-        this.boutonTarget.textContent = this.visible ? 'Masquer' : 'Afficher';
-        this.boutonTarget.setAttribute('aria-pressed', String(this.visible));
+        this.montrer(!this.visible);
+        clearTimeout(this.minuteur);
+        if (this.visible) {
+            this.minuteur = setTimeout(() => this.montrer(false), this.constructor.DUREE_AFFICHAGE);
+        }
+    }
+
+    montrer(visible) {
+        this.visible = visible;
+        this.texteTarget.textContent = visible ? this.valeurValue : this.constructor.MASQUE;
+        this.boutonTarget.textContent = visible ? 'Masquer' : 'Afficher';
+        this.boutonTarget.setAttribute('aria-pressed', String(visible));
     }
 }

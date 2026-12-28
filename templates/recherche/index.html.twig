@@ -1,7 +1,4 @@
 {% extends 'base.html.twig' %}
-{% import 'components/action_longue.html.twig' as al %}
-
-{% form_theme planification 'form/theme.html.twig' %}
 
 {% set titre_ecran = 'Recherches enregistrées' %}
 
@@ -9,64 +6,17 @@
 
 {% block body %}
     {% if recherches is empty %}
-        <twig:Etat titre="Aucune recherche enregistrée." message="Une recherche = des intitulés de poste, un lieu ou le full remote.">
+        <twig:Etat titre="Aucune recherche enregistrée." message="Une recherche = des intitulés de poste, un lieu ou le full remote, et vos filtres.">
             <a class="bouton" href="{{ path('assistant_etape', {numero: 4}) }}">Créer ma première recherche</a>
             <a class="bouton secondaire" href="{{ path('recherche_nouvelle') }}">Créer une recherche</a>
         </twig:Etat>
     {% else %}
-        <div class="cartes">
+        <a class="bouton" href="{{ path('recherche_nouvelle') }}">+ Nouvelle recherche</a>
+        {{ include('recherche/_notifications.html.twig') }}
+        <div class="pile" id="liste-recherches">
             {% for recherche in recherches %}
-                <article class="carte pile recherche">
-                    <h2>{{ recherche.titre }}</h2>
-                    <div class="puces">
-                        {% for intitule in recherche.intitules %}<twig:Badge>{{ intitule }}</twig:Badge>{% endfor %}
-                        {% if not recherche.active %}<twig:Badge couleur="jaune">Inactive</twig:Badge>{% endif %}
-                    </div>
-                    <dl class="kv">
-                        <dt>Mode</dt>
-                        <dd>{% if recherche.remote %}Full remote{% else %}{{ recherche.ville ?? 'Ville par défaut' }}{% if recherche.rayonKm %}, rayon {{ recherche.rayonKm }} km{% endif %}{% endif %}</dd>
-                        <dt>Dernière exécution</dt>
-                        <dd>
-                            {% if recherche.derniereExecution %}
-                                {{ recherche.derniereExecution|date('d/m/Y H:i') }} ·
-                                {% if recherche.dernieresNouvelles %}{{ recherche.dernieresNouvelles }} nouvelle{{ recherche.dernieresNouvelles > 1 ? 's' : '' }}{% else %}aucune nouvelle{% endif %}
-                            {% else %}jamais exécutée{% endif %}
-                        </dd>
-                    </dl>
-                    {% if recherche.derniereErreur %}<p class="message message-erreur" role="alert">{{ recherche.derniereErreur|nl2br }}</p>{% endif %}
-                    <div class="rangee">
-                        <form method="post" action="{{ path('recherche_lancer', {id: recherche.id}) }}" {{ al.attributs('Recherche des offres', 'en général moins d’une minute', 'Recherche…', 'briefcase') }}>
-                            <input type="hidden" name="_token" value="{{ csrf_token('recherche') }}">
-                            <button type="submit" class="bouton">Lancer maintenant</button>
-                        </form>
-                        <a class="bouton secondaire" href="{{ path('recherche_modifier', {id: recherche.id}) }}">Modifier</a>
-                        <form method="post" action="{{ path('recherche_basculer', {id: recherche.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('recherche') }}">
-                            <button type="submit" class="bouton secondaire">{{ recherche.active ? 'Désactiver' : 'Activer' }}</button>
-                        </form>
-                        <form method="post" action="{{ path('recherche_supprimer', {id: recherche.id}) }}" data-turbo-confirm="Supprimer cette recherche ?">
-                            <input type="hidden" name="_token" value="{{ csrf_token('recherche') }}">
-                            <button type="submit" class="bouton secondaire">Supprimer</button>
-                        </form>
-                    </div>
-                </article>
+                {{ include('recherche/_carte.html.twig', {recherche: recherche}) }}
             {% endfor %}
         </div>
-        <p><a class="bouton" href="{{ path('recherche_nouvelle') }}">Nouvelle recherche</a></p>
     {% endif %}
-
-    <twig:Carte titre="Planification">
-        <p class="doux petit">
-            La veille tourne en tâche de fond : <code>php bin/console messenger:consume scheduler_default</code>.
-            Lancement manuel : <code>php bin/console app:veille:lancer</code>.
-        </p>
-        {{ form_start(planification, {attr: {class: 'pile'}}) }}
-            {{ form_errors(planification) }}
-            {{ form_row(planification.executionsParJour) }}
-            {{ form_row(planification.villeParDefaut) }}
-            {{ form_row(planification.rayonParDefautKm) }}
-            {{ form_rest(planification) }}
-            <button type="submit" class="bouton">Enregistrer</button>
-        {{ form_end(planification) }}
-    </twig:Carte>
 {% endblock %}

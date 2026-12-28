@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Offre;
 
 use App\Offre\FiltreOffres;
+use App\Offre\Offre;
 use App\Offre\SuiviVisites;
 use App\Tests\Support\BaseDeDonneesTestCase;
 use App\Tests\Support\Montage;
@@ -14,6 +15,21 @@ final class NouvellesOffresTest extends BaseDeDonneesTestCase
     private function a(string $date): \DateTimeImmutable
     {
         return new \DateTimeImmutable($date);
+    }
+
+    private function nombreDeNouvelles(?\DateTimeImmutable $reference): int
+    {
+        return count(array_filter($this->offres()->rechercher(new FiltreOffres(), null), static fn (Offre $o): bool => $o->estNouvelle($reference)));
+    }
+
+    public function testUneOffreExpireeNEstPasNouvelle(): void
+    {
+        $offre = $this->enregistreur()->enregistrerLot([self::brute(id: '1')], $this->a('2026-12-24 08:00:00'))->offres[0];
+        self::assertTrue($offre->estNouvelle(null));
+
+        $offre->setExpiree(true);
+
+        self::assertFalse($offre->estNouvelle(null));
     }
 
     public function testPremiereVisiteToutEstNouveau(): void
@@ -48,8 +64,8 @@ final class NouvellesOffresTest extends BaseDeDonneesTestCase
         $this->enregistreur()->enregistrer([self::brute(id: '2', intitule: 'Consultant Symfony')], $this->a('2026-12-24 12:00:00'));
         $reference = $this->a('2026-12-24 10:00:00');
 
-        self::assertSame(1, $this->offres()->compterNouvelles($reference));
-        self::assertSame(2, $this->offres()->compterNouvelles(null));
+        self::assertSame(1, $this->nombreDeNouvelles($reference));
+        self::assertSame(2, $this->nombreDeNouvelles(null));
 
         $filtre = new FiltreOffres();
         $filtre->nouvellesSeulement = true;
@@ -63,7 +79,7 @@ final class NouvellesOffresTest extends BaseDeDonneesTestCase
         $this->enregistreur()->enregistrer([self::brute(id: '1')], $this->a('2026-12-24 08:00:00'));
         $this->enregistreur()->enregistrer([self::brute(id: '1')], $this->a('2026-12-24 12:00:00'));
 
-        self::assertSame(0, $this->offres()->compterNouvelles($this->a('2026-12-24 10:00:00')));
+        self::assertSame(0, $this->nombreDeNouvelles($this->a('2026-12-24 10:00:00')));
     }
 
     public function testFiltresTexteSourceContratEtLieu(): void

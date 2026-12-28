@@ -8,6 +8,7 @@ namespace App\Mcp\Proposition;
 final class ResumeProposition
 {
     public const MESSAGE_ATTENTE = 'Proposition en attente de confirmation dans l\'appli : rien n\'est modifié tant que l\'utilisateur n\'a pas confirmé.';
+    private const MESSAGE_ADRESSE = 'Donnez à l\'utilisateur cette adresse pour confirmer : %s';
     private const VIDE = '(vide)';
 
     /** @return list<string> */
@@ -24,15 +25,27 @@ final class ResumeProposition
         return $lignes;
     }
 
-    /** Réponse de l'outil d'écriture : identifiant, état et résumé lisible. @return array<string, mixed> */
-    public static function reponse(PropositionEcriture $proposition): array
+    /**
+     * Réponse de l'outil d'écriture : identifiant, état et résumé lisible.
+     *
+     * @param string|null $adresse écran « À confirmer », quand la proposition s'y affiche (client HTTP)
+     *
+     * @return array<string, mixed>
+     */
+    public static function reponse(PropositionEcriture $proposition, ?string $adresse = null): array
     {
-        return [
+        $reponse = [
             'proposition_id' => $proposition->getId(),
             'etat' => $proposition->getEtat()->value,
             'message' => self::MESSAGE_ATTENTE,
             'je_vais_noter' => self::lignes($proposition),
         ];
+        if (null !== $adresse) {
+            $reponse['message'] .= ' '.sprintf(self::MESSAGE_ADRESSE, $adresse);
+            $reponse['adresse_confirmation'] = $adresse;
+        }
+
+        return $reponse;
     }
 
     private static function valeur(?string $valeur): string

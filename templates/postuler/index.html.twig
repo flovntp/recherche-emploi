@@ -2,6 +2,7 @@
 {% import 'components/action_longue.html.twig' as al %}
 
 {% set titre_ecran = 'Postuler' %}
+{% set retour_ecran = {chemin: path('offres'), nom: 'Offres'} %}
 
 {% block title %}Postuler · VNTP Emploi{% endblock %}
 
@@ -53,6 +54,7 @@
                 </twig:Carte>
 
                 <twig:Carte titre="Lettre de motivation" class="apercu">
+                    {% import 'components/action_longue.html.twig' as al %}
                     <form method="post" action="{{ path('postuler_lettre', {id: offre.id}) }}" class="pile" {{ al.attributs('', '', 'Génération du PDF…') }}>
                         <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
                         <input type="hidden" name="metier" value="{{ metier.id }}">

@@ -45,6 +45,7 @@ final class RemotiveTest extends TestCase
         self::assertSame('2026-12-23', $o->publieeLe?->format('Y-m-d'));
         self::assertSame('https://remotive.com/remote-jobs/software-dev/developpeur-php-9001', $o->url);
         self::assertStringNotContainsString('<b>', (string) $o->description);
+        self::assertSame('Rejoignez Exemplia en télétravail.', $o->texteComplet);
     }
 
     public function testFiltreLocalSansAccentNiCasse(): void

@@ -1,0 +1,31 @@
+{# Notifications sur cet appareil (R50), sur la page Recherches et à l'étape 5 du guidage : contrôleur Stimulus « notifications-push ».
+   Un seul panneau visible à la fois (data-etat) ; le contrôleur choisit l'état au chargement. Sans JavaScript, « non activées » reste affiché. #}
+<section class="carte notif-tel compact" aria-label="Notifications sur cet appareil"
+         data-controller="notifications-push"
+         data-notifications-push-cle-url-value="{{ path('notifications_cle') }}"
+         data-notifications-push-creer-cles-url-value="{{ path('notifications_creer_cles') }}"
+         data-notifications-push-abonner-url-value="{{ path('notifications_abonner') }}"
+         data-notifications-push-essai-url-value="{{ path('notifications_essai') }}"
+         data-notifications-push-service-worker-value="/sw.js">
+    <div data-notifications-push-target="panneau" data-etat="non">
+        <p><strong>Notifications non activées sur cet appareil.</strong> Recevez une alerte pour les nouvelles offres de vos recherches et les relances à faire.</p>
+        <button type="button" class="bouton" data-action="notifications-push#activer">Activer les notifications sur cet appareil</button>
+    </div>
+    <div class="pile" data-notifications-push-target="panneau" data-etat="actif" hidden>
+        <p class="bandeau ok"><span class="bandeau-texte"><strong>Notifications activées</strong> sur cet appareil. Un appui sur une alerte ouvre la page concernée.</span></p>
+        <div class="rangee">
+            <button type="button" class="bouton secondaire" data-action="notifications-push#essai">Envoyer une notification d'essai</button>
+            <button type="button" class="bouton secondaire" data-action="notifications-push#desactiver">Désactiver</button>
+        </div>
+    </div>
+    <div data-notifications-push-target="panneau" data-etat="refus" hidden>
+        <p class="bandeau alerte"><span class="bandeau-texte"><strong>Notifications refusées par le navigateur.</strong> Autorisez-les dans les réglages du navigateur pour ce site, puis rechargez cette page.</span></p>
+    </div>
+    <div data-notifications-push-target="panneau" data-etat="iphone" hidden>
+        <p class="bandeau info"><span class="bandeau-texte"><strong>Ajoutez l'appli à l'écran d'accueil pour recevoir les notifications.</strong> Dans Safari : Partager, puis « Sur l'écran d'accueil ». Ouvrez ensuite l'appli depuis cette icône.</span></p>
+    </div>
+    <div data-notifications-push-target="panneau" data-etat="indisponible" hidden>
+        <p class="bandeau info"><span class="bandeau-texte"><strong>Ce navigateur ne gère pas les notifications.</strong> Essayez avec un navigateur récent.</span></p>
+    </div>
+    <p class="petit" role="status" data-notifications-push-target="statut"></p>
+</section>

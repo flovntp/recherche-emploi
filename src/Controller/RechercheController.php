@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Offre\Offre;
 use App\Recherche\ExecutionRecherche;
+use App\Recherche\MenageResultats;
 use App\Recherche\PlanificationType;
 use App\Recherche\Recherche;
 use App\Recherche\RechercheRepository;
 use App\Recherche\RechercheType;
+use App\Recherche\ResultatExecution;
 use App\Reglages\Reglages;
 use App\Reglages\StockReglages;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,11 +27,16 @@ use Symfony\Component\Routing\Attribute\Route;
 final class RechercheController extends AbstractController
 {
     private const JETON = 'recherche';
+    /** Seuil proposé à la création ; 0 = aucun seuil (le curseur ne peut pas rester vide). */
+    private const SEUIL_PAR_DEFAUT = 60;
 
     public function __construct(
         private readonly RechercheRepository $recherches,
         private readonly EntityManagerInterface $em,
         private readonly StockReglages $stock,
+        private readonly ExecutionRecherche $execution,
+        private readonly ClockInterface $horloge,
+        private readonly MenageResultats $menage,
     ) {
     }
 
@@ -44,7 +52,10 @@ final class RechercheController extends AbstractController
     #[Route('/recherches/nouvelle', name: 'recherche_nouvelle', methods: ['GET', 'POST'])]
     public function nouvelle(Request $request): Response
     {
-        return $this->editer($request, new Recherche());
+        $recherche = new Recherche();
+        $recherche->setSeuilConcordance(self::SEUIL_PAR_DEFAUT);
+
+        return $this->editer($request, $recherche);
     }
 
     #[Route('/recherches/{id}/modifier', name: 'recherche_modifier', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
@@ -76,20 +87,23 @@ final class RechercheController extends AbstractController
         return $this->redirectToRoute('recherches');
     }
 
-    #[Route('/recherches/{id}/lancer', name: 'recherche_lancer', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function lancer(Request $request, Recherche $recherche, ExecutionRecherche $execution, ClockInterface $horloge): RedirectResponse
+    /** Interrupteur « Notifications » d'une recherche (R50). */
+    #[Route('/recherches/{id}/notifier', name: 'recherche_notifier', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function notifier(Request $request, Recherche $recherche): RedirectResponse
     {
         if ($this->jetonValide($request)) {
-            set_time_limit(0);
-            $resultat = $execution->executer($recherche, $horloge->now());
-            $this->addFlash('succes', match ($resultat->nouvelles) {
-                0 => 'Recherche exécutée : aucune nouvelle offre.',
-                1 => 'Recherche exécutée : 1 nouvelle offre.',
-                default => sprintf('Recherche exécutée : %d nouvelles offres.', $resultat->nouvelles),
-            });
-            foreach ($resultat->erreurs as $erreur) {
-                $this->addFlash('erreur', $erreur);
-            }
+            $recherche->setNotifier(!$recherche->isNotifier());
+            $this->em->flush();
+        }
+
+        return $this->redirectToRoute('recherches');
+    }
+
+    #[Route('/recherches/{id}/lancer', name: 'recherche_lancer', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function lancer(Request $request, Recherche $recherche): RedirectResponse
+    {
+        if ($this->jetonValide($request)) {
+            $this->executer($recherche, 'Recherche exécutée');
         }
 
         return $this->redirectToRoute('recherches');
@@ -115,12 +129,24 @@ final class RechercheController extends AbstractController
 
     private function editer(Request $request, Recherche $recherche): Response
     {
+        $avant = clone $recherche; // le formulaire écrit dans $recherche
         $formulaire = $this->createForm(RechercheType::class, $recherche);
+        if (!$formulaire->isSubmitted() && null === $recherche->getSeuilConcordance()) {
+            $formulaire->get('seuilConcordance')->setData(0);
+        }
         $formulaire->handleRequest($request);
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
             $this->em->persist($recherche);
             $this->em->flush();
-            $this->addFlash('succes', 'Recherche enregistrée.');
+            // Lancée tout de suite (sources rapides seulement, quota Adzuna respecté), comme au parcours de départ.
+            if ($recherche->isActive()) {
+                $resultat = $this->executer($recherche, 'Recherche enregistrée et lancée');
+                $this->retirerLesAnciennes($avant, $recherche, $resultat->offresTrouvees);
+
+                return $this->redirectToRoute('offres', ['recherche' => $recherche->getId()]);
+            }
+            $this->retirerLesAnciennes($avant, $recherche, []);
+            $this->addFlash('succes', 'Recherche enregistrée (en pause, elle n\'est pas lancée).');
 
             return $this->redirectToRoute('recherches');
         }
@@ -129,6 +155,34 @@ final class RechercheController extends AbstractController
             'recherche' => $recherche,
             'formulaire' => $formulaire,
         ], new Response(status: $formulaire->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /** Exécute la recherche et dit ce qu'elle a trouvé ; les erreurs de source s'affichent à part. */
+    private function executer(Recherche $recherche, string $prefixe): ResultatExecution
+    {
+        set_time_limit(0);
+        $resultat = $this->execution->executer($recherche, $this->horloge->now());
+        $this->addFlash('succes', sprintf('%s : %s.', $prefixe, match ($resultat->nouvelles) {
+            0 => 'aucune nouvelle offre',
+            1 => '1 nouvelle offre',
+            default => sprintf('%d nouvelles offres', $resultat->nouvelles),
+        }));
+        foreach ($resultat->erreurs as $erreur) {
+            $this->addFlash('erreur', $erreur);
+        }
+
+        return $resultat;
+    }
+
+    /** @param list<Offre> $trouvees */
+    private function retirerLesAnciennes(Recherche $avant, Recherche $recherche, array $trouvees): void
+    {
+        $retirees = $this->menage->apresModification($avant, $recherche, $trouvees);
+        if ($retirees > 0) {
+            $this->addFlash('succes', 1 === $retirees
+                ? '1 offre trouvée avec les anciens critères a été retirée de cette recherche.'
+                : sprintf('%d offres trouvées avec les anciens critères ont été retirées de cette recherche.', $retirees));
+        }
     }
 
     private function formulairePlanification(): FormInterface

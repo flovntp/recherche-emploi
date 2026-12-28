@@ -2,37 +2,72 @@
 
 {% form_theme formulaire 'form/theme.html.twig' %}
 
-{% set titre_ecran = 'Offres' %}
+{% set titre_ecran = recherche|default(null) ? 'Offres - ' ~ recherche.titre() : 'Offres' %}
+{% set retour_ecran = recherche|default(null) ? {chemin: path('recherches'), nom: 'Recherches enregistrées'} : null %}
 
-{% block title %}Offres · VNTP Emploi{% endblock %}
+{% block title %}{{ titre_ecran }} · VNTP Emploi{% endblock %}
 
 {% block body %}
-    {% if nouvelles > 0 %}
-        <p><twig:Badge couleur="bleu">{{ nouvelles }} nouvelle{{ nouvelles > 1 ? 's' : '' }}</twig:Badge></p>
+    {% set analyses = analyses|default({}) %}
+    {% set salaires = salaires|default({}) %}
+    {% set actionsConcordance = actionsConcordance|default(false) %}
+    {% set recherche = recherche|default(null) %}
+    {% if recherche %}
+        <div class="contexte carte">
+            <span class="petit doux">
+                {% if recherche.seuilConcordance %}Recherche enregistrée · seuil de concordance {{ recherche.seuilConcordance }} % · offres sous le seuil {{ recherche.masquerSousSeuil ? 'masquées' : 'signalées' }}{% else %}Recherche enregistrée · pas de seuil de concordance{% endif %}
+            </span>
+            <span class="rangee">
+                <a href="{{ path('recherche_modifier', {id: recherche.id}) }}">Modifier la recherche</a>
+                <a href="{{ path('offres') }}">Toutes les offres</a>
+            </span>
+        </div>
     {% endif %}
 
-    <details class="filtres carte">
-        <summary>Filtres</summary>
-        {{ form_start(formulaire, {attr: {class: 'pile'}}) }}
-            {{ form_errors(formulaire) }}
-            {{ form_row(formulaire.texte) }}
-            <div class="cartes">
-                {{ form_row(formulaire.source) }}
-                {{ form_row(formulaire.contrat) }}
-                {{ form_row(formulaire.lieu) }}
-            </div>
-            {{ form_row(formulaire.nouvellesSeulement) }}
-            {{ form_row(formulaire.masquerExpirees) }}
-            {{ form_row(formulaire.ecartees) }}
-            {{ form_rest(formulaire) }}
+    {# Icône filtre à droite du nombre d'offres : pastille = filtres ajoutés, un clic ouvre le formulaire (contrôleur « filtres »). #}
+    {% set filtres_ouverts = formulaire.vars.submitted and not formulaire.vars.valid %}
+    <div class="filtres" data-controller="filtres" data-action="keydown.esc->filtres#fermer">
+        <div class="filtres-tete">
+            {# Les nouvelles sont comptées dans la liste affichée, filtres compris : jamais plus de nouvelles que d'offres. #}
+            {% set nouvelles = offres|filter(o => o.estNouvelle(reference))|length %}
+            <p class="doux" role="status">
+                {# data-compte : mis à jour sur place quand une offre est écartée (assets/retrait_offre.js). #}
+                <span data-compte="offres">{{ offres|length }} offre{{ offres|length > 1 ? 's' : '' }}</span>
+                {% if nouvelles %}<span data-compte="nouvelles"><twig:Badge couleur="bleu">{{ nouvelles }} nouvelle{{ nouvelles > 1 ? 's' : '' }}</twig:Badge></span>{% endif %}
+            </p>
             <div class="rangee">
-                <button type="submit" class="bouton">Filtrer</button>
-                <a class="bouton secondaire" href="{{ path('offres') }}">Réinitialiser</a>
+                <a class="bouton secondaire filtres-bouton" href="{{ path('favoris') }}">
+                    {{ ux_icon('lucide:heart', {'aria-hidden': 'true'}) }}<span class="sr-only">Mes favoris</span>
+                    <span id="favoris-nombre">{{ include('offre/_favoris_nombre.html.twig') }}</span>
+                </a>
+                <button type="button" class="bouton secondaire filtres-bouton" aria-expanded="{{ filtres_ouverts ? 'true' : 'false' }}" aria-controls="filtres-offres"
+                        data-filtres-target="bouton" data-action="filtres#basculer">
+                    {{ ux_icon('lucide:funnel', {'aria-hidden': 'true'}) }}<span class="sr-only">Filtres</span>
+                    {% if filtresActifs %}<span class="filtres-nombre">{{ filtresActifs }}<span class="sr-only"> actif{{ filtresActifs > 1 ? 's' : '' }}</span></span>{% endif %}
+                </button>
             </div>
-        {{ form_end(formulaire) }}
-    </details>
-
-    <p class="doux" role="status">{{ offres|length }} offre{{ offres|length > 1 ? 's' : '' }}</p>
+        </div>
+        <div class="carte" id="filtres-offres" data-filtres-target="panneau"{% if not filtres_ouverts %} hidden{% endif %}>
+            {{ form_start(formulaire, {attr: {class: 'pile compact'}}) }}
+                {{ form_errors(formulaire) }}
+                {% if recherche %}<input type="hidden" name="recherche" value="{{ recherche.id }}">{% endif %}
+                {{ form_row(formulaire.texte) }}
+                <div class="cartes">
+                    {{ form_row(formulaire.source) }}
+                    {{ form_row(formulaire.contrat) }}
+                    {{ form_row(formulaire.lieu) }}
+                </div>
+                {{ form_row(formulaire.nouvellesSeulement) }}
+                {{ form_row(formulaire.masquerExpirees) }}
+                {{ form_row(formulaire.ecartees) }}
+                {{ form_rest(formulaire) }}
+                <div class="rangee">
+                    <button type="submit" class="bouton">Filtrer</button>
+                    <a class="bouton secondaire" href="{{ recherche ? path('offres', {recherche: recherche.id}) : path('offres') }}">Réinitialiser</a>
+                </div>
+            {{ form_end(formulaire) }}
+        </div>
+    </div>
 
     {% if offres is empty %}
         {% if aucuneRecherche %}
@@ -44,6 +79,11 @@
                 <a class="bouton" href="{{ path('assistant_etape', {numero: 3}) }}">Configurer une source</a>
                 <a class="bouton secondaire" href="{{ path('recherches') }}">Recherches</a>
             </twig:Etat>
+        {% elseif recherche %}
+            <twig:Etat titre="Aucune offre pour cette recherche." message="Élargissez ses intitulés, son lieu ou son salaire, ou assouplissez les filtres de la liste.">
+                <a class="bouton" href="{{ path('recherche_modifier', {id: recherche.id}) }}">Modifier la recherche</a>
+                <a class="bouton secondaire" href="{{ path('offres') }}">Toutes les offres</a>
+            </twig:Etat>
         {% else %}
             <twig:Etat titre="Aucune offre pour l'instant." message="Lancez une recherche ou assouplissez les filtres.">
                 <a class="bouton" href="{{ path('recherches') }}">Recherches</a>
@@ -52,40 +92,9 @@
     {% else %}
         <div class="pile" id="liste-offres">
             {% for offre in offres %}
-                {% set nouvelle = reference is null or offre.premiereVue > reference %}
-                <article class="carte offre" id="offre-{{ offre.id }}">
-                    <div class="rangee entre">
-                        <h2>{{ offre.intitule }}</h2>
-                        <span>
-                            {% if nouvelle and not offre.expiree %}<twig:Badge couleur="bleu">Nouvelle</twig:Badge>{% endif %}
-                            {% if offre.expiree %}<twig:Badge couleur="jaune">Expirée</twig:Badge>{% endif %}
-                        </span>
-                    </div>
-                    <p>{{ offre.entreprise ?? 'Entreprise non indiquée' }}{% if offre.lieuAffiche %} · {{ offre.lieuAffiche }}{% endif %}</p>
-                    <p class="doux petit">
-                        {% for lien in offre.liens %}{{ loop.first ? 'via ' : '' }}{{ sources[lien.source] ?? lien.source }}{{ not loop.last ? ' + ' : '' }}{% endfor %}
-                        {% if offre.publieeLe %} · publiée le {{ offre.publieeLe|date('d/m/Y') }}{% endif %}
-                        {% if offre.contrat %} · {{ offre.contrat }}{% endif %}
-                        · {{ offre.salaireTexte ?? 'salaire non indiqué' }}
-                    </p>
-                    {% if offre.description %}<p class="petit">{{ offre.description }}</p>{% endif %}
-                    <div class="rangee actions">
-                        {% if offre.expiree %}
-                            <span class="bouton" aria-disabled="true">Postuler</span>
-                        {% else %}
-                            <a class="bouton" href="/offres/{{ offre.id }}/postuler">Postuler</a>
-                        {% endif %}
-                        {% for lien in offre.liens %}
-                            {% if lien.url %}
-                                <a class="bouton secondaire" href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Voir l'annonce{% if offre.liens|length > 1 %} ({{ sources[lien.source] ?? lien.source }}){% endif %}</a>
-                            {% endif %}
-                        {% endfor %}
-                        <form method="post" action="{{ path(offre.ecartee ? 'offre_retablir' : 'offre_ecarter', {id: offre.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('offre-' ~ offre.id) }}">
-                            <button type="submit" class="bouton secondaire">{{ offre.ecartee ? 'Rétablir' : 'Écarter' }}</button>
-                        </form>
-                    </div>
-                </article>
+                {% set analyse = analyses[offre.id] ?? null %}
+                {% set sous_seuil = analyse and recherche and recherche.seuilConcordance and analyse.score < recherche.seuilConcordance %}
+                {{ include('offre/_carte.html.twig', {nouvelle: offre.estNouvelle(reference), ecartable: true}) }}
             {% endfor %}
         </div>
     {% endif %}

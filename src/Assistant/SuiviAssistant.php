@@ -23,9 +23,6 @@ class SuiviAssistant
 
     public function statut(EtapeAssistant $etape): StatutEtape
     {
-        if (!$etape->disponible()) {
-            return StatutEtape::Bientot;
-        }
         $enregistree = $this->enregistree($etape);
         if (null !== $enregistree) {
             return $enregistree->getStatut();
@@ -47,14 +44,9 @@ class SuiviAssistant
 
     /**
      * @param array<string, string> $erreurs messages par élément de l'étape (remplacent les précédents)
-     *
-     * @throws ErreurAssistant étape « bientôt disponible » : elle ne se valide pas
      */
     public function marquer(EtapeAssistant $etape, StatutEtape $statut, ?string $detail = null, array $erreurs = []): void
     {
-        if (!$etape->disponible() || StatutEtape::Bientot === $statut) {
-            throw new ErreurAssistant('Cette étape sera disponible dans une prochaine mise à jour.');
-        }
         $enregistree = $this->enregistree($etape);
         if (null === $enregistree) {
             $this->em->persist(new EtapeEnregistree($etape, $statut, $detail, $this->horloge->now(), $erreurs));
@@ -76,7 +68,7 @@ class SuiviAssistant
         return null;
     }
 
-    /** Étapes 1 à 4 faites ou passées ; les étapes « bientôt » ne comptent pas. */
+    /** Étapes 1 à 4 faites ou passées ; les étapes facultatives (5 et 6) ne comptent pas. */
     public function complete(): bool
     {
         return null === $this->courante();

@@ -11,7 +11,6 @@ enum StatutEtape: string
     case Faite = 'faite';
     case Passee = 'passee';
     case Erreur = 'erreur';
-    case Bientot = 'bientot';
 
     public function libelle(): string
     {
@@ -20,7 +19,6 @@ enum StatutEtape: string
             self::Faite => 'fait',
             self::Passee => 'passée',
             self::Erreur => 'en erreur',
-            self::Bientot => 'bientôt disponible',
         };
     }
 
@@ -29,7 +27,7 @@ enum StatutEtape: string
         return match ($this) {
             self::AFaire => 'jaune',
             self::Faite => 'vert',
-            self::Passee, self::Bientot => 'gris',
+            self::Passee => 'gris',
             self::Erreur => 'rouge',
         };
     }
@@ -41,13 +39,12 @@ enum StatutEtape: string
     }
 
     /** Ce que l'utilisateur peut faire ensuite depuis la liste de configuration. */
-    public function actionLibelle(): ?string
+    public function actionLibelle(): string
     {
         return match ($this) {
             self::AFaire => 'Commencer',
             self::Passee, self::Erreur => 'Reprendre',
             self::Faite => 'Revoir',
-            self::Bientot => null,
         };
     }
 }

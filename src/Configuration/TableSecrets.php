@@ -6,7 +6,10 @@ namespace App\Configuration;
 
 use Doctrine\ORM\EntityManagerInterface;
 
-/** Accès brut à la table des secrets. Seul CoffreSecrets l'appelle : jamais directement par le reste de l'application. */
+/**
+ * Accès brut à la table des secrets. Le reste de l'application passe par CoffreSecrets ; seule exception,
+ * CreationCles vérifie ici qu'une clé est présente, même illisible, pour ne pas l'écraser.
+ */
 class TableSecrets
 {
     public function __construct(private readonly EntityManagerInterface $em)

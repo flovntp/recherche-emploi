@@ -38,6 +38,24 @@ class GeocodeurCommune
     }
 
     /**
+     * Nom officiel de la commune (« lyon » devient « Lyon »).
+     *
+     * @throws ErreurSource commune introuvable ou service injoignable
+     */
+    public function nom(string $ville): string
+    {
+        return $this->cache->get('commune_nom_'.$this->cle($ville), function (ItemInterface $item) use ($ville): string {
+            $item->expiresAfter(self::DUREE_CACHE);
+            $nom = $this->commune($ville, 'nom')['nom'] ?? null;
+            if (!is_string($nom) || '' === $nom) {
+                throw $this->introuvable($ville);
+            }
+
+            return $nom;
+        });
+    }
+
+    /**
      * Centre de la commune en degrés décimaux.
      *
      * @return array{latitude: float, longitude: float}

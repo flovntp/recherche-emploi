@@ -22,6 +22,17 @@ class PropositionRepository extends ServiceEntityRepository
         return array_values($this->findBy(['etat' => EtatProposition::EnAttente], ['id' => 'ASC']));
     }
 
+    /** @return list<PropositionEcriture> en attente, venues de cette origine, les plus anciennes d'abord */
+    public function enAttenteDe(string $origine): array
+    {
+        return array_values($this->findBy(['etat' => EtatProposition::EnAttente, 'origine' => $origine], ['id' => 'ASC']));
+    }
+
+    public function nombreEnAttenteDe(string $origine): int
+    {
+        return $this->count(['etat' => EtatProposition::EnAttente, 'origine' => $origine]);
+    }
+
     /** Plus grand numéro de proposition (0 s'il n'y en a pas) : repère avant un tour de discussion. */
     public function plusGrandId(): int
     {

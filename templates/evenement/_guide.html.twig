@@ -1,0 +1,12 @@
+{# Ce qu'il manque pour voir les événements, une étape à la fois : connecter France Travail, puis choisir sa ville (R3). #}
+{% if not sourceConfiguree %}
+    <twig:Etat class="vide carte" icone="lucide:calendar" titre="Voyez les événements emploi près de chez vous"
+               message="Salons, forums et job datings viennent de France Travail. Connectez-le une fois : l'inscription est ouverte à tous, et les étapes sont expliquées.">
+        <a class="bouton" href="{{ path('assistant_etape', {numero: 3, _fragment: 'source-france_travail'}) }}">Connecter France Travail</a>
+    </twig:Etat>
+{% else %}
+    <twig:Etat class="vide carte" icone="lucide:calendar" titre="Où chercher les événements ?"
+               message="France Travail est connecté. Il ne manque que votre ville.">
+        {{ include('evenement/_ville.html.twig', {bouton: 'Voir les événements'}) }}
+    </twig:Etat>
+{% endif %}

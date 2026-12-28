@@ -1,0 +1,18 @@
+{# Confirmation dans la page (R51, R55) avec le contrôleur Stimulus « confirmation ». Le bouton déclencheur fait place à la boîte.
+   Props : declencheur (texte du bouton), titre et message (la question), confirmer (texte du bouton qui envoie), action (URL POST),
+   jeton (identifiant CSRF), champs (champs cachés), variante (danger ou neutre), classe_declencheur, nom_accessible (précise le bouton pour les lecteurs d'écran). #}
+{% props declencheur, titre, message = '', confirmer, action, jeton, champs = {}, variante = 'danger', classe_declencheur = 'bouton secondaire', nom_accessible = '' %}
+<div class="confirmation-groupe" data-controller="confirmation" data-action="keydown.esc->confirmation#echap">
+    <span data-confirmation-target="action">
+        <button type="button" class="{{ classe_declencheur }}" data-action="confirmation#ouvrir">{{ declencheur }}{% if nom_accessible %}<span class="sr-only"> {{ nom_accessible }}</span>{% endif %}</button>
+    </span>
+    <form method="post" action="{{ action }}" class="confirmation {{ variante == 'neutre' ? 'neutre' : '' }}" role="group" aria-label="{{ titre }}" hidden data-confirmation-target="boite">
+        <input type="hidden" name="_token" value="{{ csrf_token(jeton) }}">
+        {% for nom, valeur in champs %}<input type="hidden" name="{{ nom }}" value="{{ valeur }}">{% endfor %}
+        <p><strong>{{ titre }}</strong>{% if message %} {{ message }}{% endif %}</p>
+        <div class="rangee">
+            <button type="submit" class="bouton {{ variante == 'neutre' ? '' : 'danger' }}">{{ confirmer }}</button>
+            <button type="button" class="bouton secondaire" data-confirmation-target="premier" data-action="confirmation#annuler">{{ variante == 'neutre' ? 'Annuler' : 'Garder' }}</button>
+        </div>
+    </form>
+</div>

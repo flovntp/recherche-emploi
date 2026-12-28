@@ -37,6 +37,14 @@ class Reglages
     #[ORM\Column(type: Types::INTEGER, options: ['default' => PlanRelance::DELAI_DEFAUT_JOURS])]
     private int $relanceJours = PlanRelance::DELAI_DEFAUT_JOURS;
 
+    /** Notification du matin pour les relances arrivées à échéance. */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => true])]
+    private bool $rappelRelances = true;
+
+    /** Jour (heure de Paris) du dernier rappel des relances. */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $dernierRappelRelances = null;
+
     /** Ville par défaut des recherches « ville + rayon » ; vide : variable DEFAULT_CITY. */
     #[ORM\Column(type: Types::STRING, length: 200, nullable: true)]
     private ?string $villeParDefaut = null;
@@ -72,6 +80,26 @@ class Reglages
     public function setRelanceJours(int $jours): void
     {
         $this->relanceJours = max(1, min(PlanRelance::DELAI_MAX_JOURS, $jours));
+    }
+
+    public function isRappelRelances(): bool
+    {
+        return $this->rappelRelances;
+    }
+
+    public function setRappelRelances(bool $rappel): void
+    {
+        $this->rappelRelances = $rappel;
+    }
+
+    public function getDernierRappelRelances(): ?\DateTimeImmutable
+    {
+        return $this->dernierRappelRelances;
+    }
+
+    public function setDernierRappelRelances(?\DateTimeImmutable $jour): void
+    {
+        $this->dernierRappelRelances = $jour;
     }
 
     public function getVilleParDefaut(): ?string

@@ -9,6 +9,7 @@ export default class extends Controller {
         libelle: String,
         duree: String,
         attente: String,
+        fin: String,
         icone: { type: String, default: 'sparkles' },
         fournisseur: String,
         delai: { type: Number, default: 1500 },
@@ -46,6 +47,7 @@ export default class extends Controller {
         this.annoncer(EVENEMENT_DEBUT, {
             libelle: this.libelleValue.replace('{fournisseur}', this.fournisseurValue || 'L’IA'),
             duree: this.dureeValue,
+            fin: this.finValue,
             icone: this.iconeValue,
             delai: this.delaiValue,
             debut: Date.now(),

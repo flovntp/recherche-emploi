@@ -20,7 +20,7 @@ class FranceTravailEvenements
 {
     public const SOURCE = 'france_travail';
 
-    private const DEFAUT_RAYON_KM = 30;
+    public const DEFAUT_RAYON_KM = 30;
     private const TAILLE_PAGE = 100;
     private const API = 'l\'API « Mes évènements emploi »';
     private const LIEU_A_DISTANCE = 'À distance';

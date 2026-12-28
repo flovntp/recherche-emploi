@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Offre\Source;
 
 use App\Offre\ErreurSource;
+use App\Offre\HtmlEnTexte;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -58,6 +59,14 @@ final class ReponseJson
         $url = self::texte($valeur);
 
         return null !== $url && 1 === preg_match('#^https?://#i', $url) ? $url : null;
+    }
+
+    /** Texte long d'une annonce (HTML converti, sauts de ligne gardés), ou null s'il est vide. */
+    public static function texteLong(mixed $valeur): ?string
+    {
+        $texte = is_string($valeur) ? HtmlEnTexte::convertir($valeur) : '';
+
+        return '' === $texte ? null : $texte;
     }
 
     /** Texte nettoyé, ou null s'il est vide. */

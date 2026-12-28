@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Reglages;
 
-use App\Candidature\PlanRelance;
 use App\Ia\FournisseurIa;
 use App\Ia\ParametresFournisseur;
 use Symfony\Component\Form\AbstractType;
@@ -14,11 +13,10 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Range;
 
-/** Formulaire des réglages : fournisseur d'IA actif, puis chemin du programme et délai de chaque fournisseur. */
-final class ReglagesType extends AbstractType
+/** Bloc « IA utilisée » des réglages : l'IA choisie, puis (réglages avancés) le programme et le délai de chacune. */
+final class ReglagesIaType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -26,15 +24,11 @@ final class ReglagesType extends AbstractType
         $fournisseurs = $options['fournisseurs'];
 
         $builder->add('fournisseur', ChoiceType::class, [
-            'label' => 'Fournisseur d\'IA actif',
+            'label' => 'Votre IA',
             'required' => false,
-            'placeholder' => 'Aucun',
-            'choices' => array_flip(array_map(static fn (FournisseurIa $f): string => $f->nom(), $fournisseurs)),
-        ]);
-        $builder->add('relanceJours', IntegerType::class, [
-            'label' => 'Délai de relance (jours après l\'envoi)',
-            'help' => 'Une candidature passée à « Envoyée » est à relancer après ce délai.',
-            'constraints' => [new NotBlank(), new Range(min: 1, max: PlanRelance::DELAI_MAX_JOURS)],
+            'placeholder' => 'Aucune',
+            'choices' => array_keys($fournisseurs),
+            'choice_label' => static fn (string $identifiant): string => self::libelle($fournisseurs[$identifiant]),
         ]);
         $parametres = $builder->create('parametres', FormType::class, ['label' => false]);
         foreach ($fournisseurs as $identifiant => $fournisseur) {
@@ -54,5 +48,10 @@ final class ReglagesType extends AbstractType
     {
         $resolver->setRequired('fournisseurs');
         $resolver->setAllowedTypes('fournisseurs', 'array');
+    }
+
+    private static function libelle(FournisseurIa $fournisseur): string
+    {
+        return $fournisseur->nom().($fournisseur->disponible() ? '' : ' (non installée)');
     }
 }

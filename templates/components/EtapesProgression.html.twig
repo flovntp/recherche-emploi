@@ -1,6 +1,6 @@
 {# Progression « Étape N sur 6 » (R26) : six pastilles de 48 px, liens cliquables. L'état est écrit dans le nom accessible, jamais porté par la seule couleur. #}
 {% props lignes, courante %}
-{% set symboles = {faite: '✓', passee: '⏭', erreur: '!', bientot: '…'} %}
+{% set symboles = {faite: '✓', passee: '⏭', erreur: '!'} %}
 <ol {{ attributes.defaults({class: 'etapes', 'aria-label': 'Progression de la configuration'}) }}>
     {% for ligne in lignes %}
         <li>

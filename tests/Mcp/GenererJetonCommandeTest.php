@@ -8,6 +8,7 @@ use App\Configuration\ChiffreurSecrets;
 use App\Configuration\CoffreSecrets;
 use App\Configuration\TableSecrets;
 use App\Mcp\Serveur\GenererJetonCommande;
+use App\Mcp\Serveur\JetonMcp;
 use App\Tests\Support\Montage;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -44,7 +45,7 @@ final class GenererJetonCommandeTest extends TestCase
         };
         $coffre = new CoffreSecrets($env, $table, new MockClock('2026-12-24 10:00:00'), new ChiffreurSecrets($cle));
 
-        return [new CommandTester(new GenererJetonCommande($coffre, 'http://100.64.0.1')), $coffre, $table];
+        return [new CommandTester(new GenererJetonCommande(new JetonMcp($coffre), 'http://100.64.0.1')), $coffre, $table];
     }
 
     public function testLeJetonEstEnregistreChiffreEtRelu(): void

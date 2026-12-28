@@ -1,0 +1,7 @@
+{# Réponse Turbo Stream au cœur d'une offre : seuls le cœur et la pastille changent (cible absente, sur /favoris : ignorée par Turbo). #}
+<turbo-stream action="replace" target="favori-{{ offre.id }}">
+    <template>{{ include('offre/_favori.html.twig', {rendreLeFocus: true}) }}</template>
+</turbo-stream>
+<turbo-stream action="update" target="favoris-nombre">
+    <template>{{ include('offre/_favoris_nombre.html.twig') }}</template>
+</turbo-stream>

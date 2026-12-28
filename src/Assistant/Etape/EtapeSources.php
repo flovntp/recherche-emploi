@@ -38,9 +38,14 @@ class EtapeSources implements EtapeConfiguration
         ],
         FranceTravailOffres::IDENTIFIANT => [
             'facultative' => true,
-            'description' => 'Accès restreint, accordé sur demande par France Travail. Si vous ne l\'avez pas, ignorez cette source : Adzuna suffit.',
-            'lien' => 'https://francetravail.io/',
-            'libelleLien' => 'Procédure d\'accès (nouvel onglet)',
+            'description' => 'Pour voir les salons, forums et job datings de votre zone. L\'inscription est ouverte à tous. Les offres d\'emploi de France Travail, elles, sont en accès restreint : Adzuna s\'en charge.',
+            'lien' => 'https://francetravail.io/inscription',
+            'libelleLien' => 'S\'inscrire sur francetravail.io (nouvel onglet)',
+            'demarche' => [
+                'Inscrivez-vous sur francetravail.io, puis créez une application.',
+                'Abonnez cette application à l\'API « Mes évènements emploi ».',
+                'Copiez ici son identifiant client et sa clé secrète.',
+            ],
             'champs' => [CoffreSecrets::FRANCE_TRAVAIL_CLIENT_ID => 'Identifiant client', CoffreSecrets::FRANCE_TRAVAIL_CLIENT_SECRET => 'Clé secrète'],
         ],
     ];
@@ -75,6 +80,7 @@ class EtapeSources implements EtapeConfiguration
                 $this->etat($identifiant, $erreurs),
                 $erreurs[$identifiant] ?? null,
                 $adzuna?->libelleQuota(),
+                $definition['demarche'] ?? [],
             );
         }
 

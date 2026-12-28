@@ -1,0 +1,15 @@
+{# Réponse Turbo Stream à « Calculer / Recalculer la concordance » : l'offre se met à jour sur place, dépliée ou repliée comme elle l'était.
+   Une cible absente est ignorée par Turbo : le panneau n'existe que si l'offre avait déjà une analyse, « initiale » que dans le cas contraire. #}
+<turbo-stream action="update" target="concordance-etiquettes-{{ offre.id }}">
+    <template>{{ include('offre/_concordance_etiquettes.html.twig') }}</template>
+</turbo-stream>
+<turbo-stream action="update" target="concordance-panneau-{{ offre.id }}">
+    <template>{{ include('offre/_concordance_panneau.html.twig') }}</template>
+</turbo-stream>
+<turbo-stream action="replace" target="concordance-initiale-{{ offre.id }}">
+    <template>{{ include('offre/_concordance_detail.html.twig') }}</template>
+</turbo-stream>
+<turbo-stream action="update" target="offre-resume-{{ offre.id }}">
+    <template>{{ include('offre/_resume.html.twig') }}</template>
+</turbo-stream>
+<turbo-stream action="update" target="concordance-message-{{ offre.id }}"><template></template></turbo-stream>

@@ -12,6 +12,7 @@ use App\Offre\Empreinte;
 use App\Offre\ErreurSource;
 use App\Offre\OffreBrute;
 use App\Offre\ResultatSource;
+use App\Offre\RegroupeLesIntitules;
 use App\Offre\SourceLente;
 use App\Recherche\CritereRecherche;
 use Psr\Cache\CacheItemPoolInterface;
@@ -20,10 +21,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Recherche d'offres par l'IA : l'agent du fournisseur actif (Claude Code) cherche lui-même sur le web.
- * Un appel par critère et par 24 h au plus (résultat en cache), jamais dans une requête web (voir SourceLente).
+ * Un appel par recherche et par tranche de 6 h au plus : tous les intitulés d'une recherche partent en une seule requête,
+ * reliés par « ou » (voir RegroupeLesIntitules). Jamais dans une requête web (voir SourceLente).
  * Les résultats ne prouvent pas l'absence d'une offre : la source est toujours incomplète et ne fait rien expirer.
  */
-final class RechercheIa implements SourceLente
+final class RechercheIa implements SourceLente, RegroupeLesIntitules
 {
     use ChercheLesOffres;
 
@@ -50,7 +52,10 @@ final class RechercheIa implements SourceLente
         ]]],
     ];
 
-    private const DUREE_CACHE = 86400;
+    /** Temps minimal entre deux appels pour une même recherche. */
+    private const INTERVALLE = 6 * 3600;
+    /** Les offres gardées entre deux appels (celles de plus de 30 jours sont de toute façon écartées à la lecture). */
+    private const DUREE_CACHE = 7 * 86400;
     private const JOURS_MAX = 30;
     private const OFFRES_MAX = 15;
 
@@ -98,12 +103,30 @@ final class RechercheIa implements SourceLente
         if (null === $fournisseur || !$this->accepte($critere)) {
             return new ResultatSource([], false);
         }
-        $item = $this->cache->getItem($this->cle($critere));
-        if (!$item->isHit() || !is_array($item->get())) {
-            $this->cache->save($item->set($this->interroger($fournisseur, $critere))->expiresAfter(self::DUREE_CACHE));
+        if (!$this->due($critere)) {
+            return $this->enCache($critere);
         }
+        $this->noterAppel($critere); // avant l'appel : un appel en échec compte aussi, pas de nouvel essai avant 6 h
+        $offres = $this->interroger($fournisseur, $critere);
+        $this->cache->save($this->cache->getItem($this->cle($critere))->set($offres)->expiresAfter(self::DUREE_CACHE));
 
-        return new ResultatSource($item->get(), false);
+        return new ResultatSource($offres, false);
+    }
+
+    /** Due si la source est utilisable pour ce critère et que le dernier appel date de 6 h ou plus (ou n'a jamais eu lieu). */
+    public function due(CritereRecherche $critere): bool
+    {
+        if (!$this->accepte($critere)) {
+            return false;
+        }
+        $dernier = $this->cache->getItem($this->cleAppel($critere));
+
+        return !$dernier->isHit() || $this->horloge->now()->getTimestamp() >= (int) $dernier->get() + self::INTERVALLE;
+    }
+
+    private function noterAppel(CritereRecherche $critere): void
+    {
+        $this->cache->save($this->cache->getItem($this->cleAppel($critere))->set($this->horloge->now()->getTimestamp())->expiresAfter(self::DUREE_CACHE));
     }
 
     private function fournisseur(): ?FournisseurAvecWeb
@@ -211,5 +234,10 @@ final class RechercheIa implements SourceLente
             Empreinte::normaliser($critere->intitule),
             $critere->remote ? 'remote' : Empreinte::normaliser((string) $critere->ville).'/'.(int) $critere->rayonKm,
         ]));
+    }
+
+    private function cleAppel(CritereRecherche $critere): string
+    {
+        return $this->cle($critere).'_le';
     }
 }

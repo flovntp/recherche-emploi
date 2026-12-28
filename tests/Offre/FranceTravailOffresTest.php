@@ -68,6 +68,7 @@ final class FranceTravailOffresTest extends TestCase
         self::assertSame('75 - Exempleville', $offres[0]->lieu);
         self::assertFalse($offres[0]->remote);
         self::assertSame('CDI', $offres[0]->contrat);
+        self::assertSame('Poste en télétravail complet pour Acme.', $offres[0]->texteComplet);
         self::assertSame('Annuel de 52000,00 Euros à 60000,00 Euros', $offres[0]->salaireTexte);
         self::assertSame('2026-12-23', $offres[0]->publieeLe?->format('Y-m-d'));
         self::assertNull($offres[1]->url, 'un lien javascript: est refusé');

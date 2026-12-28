@@ -1,0 +1,12 @@
+{# Concordance d'une offre avec le profil (R53 à R56).
+   Variables : offre, analyse (nulle si non calculée : voir le contrat de l'analyse), sous_seuil, recherche (nulle possible), actionsConcordance (routes de l'autre lot présentes).
+   Le cadre Turbo garde les actions dans l'offre : la page ne bouge pas, et une action sur une autre offre n'interrompt pas un calcul en cours.
+   Les badges sont dans l'entête de l'offre (index.html.twig). Les identifiants sont les cibles de _concordance_calculee.stream.html.twig et _concordance_erreur.stream.html.twig. #}
+<turbo-frame id="concordance-{{ offre.id }}" class="cadre-concordance" data-controller="cadre-stable" data-action="turbo:frame-missing->cadre-stable#garder">
+    {% if analyse %}
+        {{ include('offre/_concordance_detail.html.twig') }}
+    {% elseif actionsConcordance %}
+        <div id="concordance-initiale-{{ offre.id }}">{{ include('offre/_calcul_concordance.html.twig', {libelle: 'Calculer la concordance'}) }}</div>
+    {% endif %}
+    <div id="concordance-message-{{ offre.id }}" data-cadre-stable-target="message"></div>
+</turbo-frame>

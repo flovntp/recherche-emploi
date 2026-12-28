@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Favoris' %}
+
+{% block title %}Favoris · VNTP Emploi{% endblock %}
+
+{% block body %}
+    {% if offres is empty %}
+        <twig:Etat titre="Aucun favori pour l'instant." message="Touchez le cœur d'une offre pour la retrouver ici.">
+            <a class="bouton" href="{{ path('offres') }}">Voir les offres</a>
+        </twig:Etat>
+    {% else %}
+        <p class="doux">{{ offres|length }} offre{{ offres|length > 1 ? 's' : '' }} en favori</p>
+        <div class="pile" id="liste-offres">
+            {% for offre in offres %}
+                {{ include('offre/_carte.html.twig', {analyse: analyses[offre.id] ?? null, sous_seuil: false, recherche: null, actionsConcordance: true, nouvelle: false, ecartable: false}) }}
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

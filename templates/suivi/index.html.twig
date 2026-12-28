@@ -11,7 +11,7 @@
             <a class="bouton secondaire" href="{{ path('suivi_ajouter') }}">Ajouter à la main</a>
         </twig:Etat>
     {% else %}
-        <form method="get" action="{{ path('suivi') }}" class="rangee">
+        <form method="get" action="{{ path('suivi') }}" class="rangee compact">
             <label class="champ plein">Statut
                 <select name="statut">
                     <option value="">Tous les statuts</option>

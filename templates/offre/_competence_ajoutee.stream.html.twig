@@ -1,0 +1,7 @@
+{# Réponse Turbo Stream à « Ajouter à mon profil » : chaque ligne de cette compétence, sur toutes les offres affichées, passe à « Ajoutée ».
+   Variable : libelle (tel qu'ajouté au profil). Le sélecteur est échappé pour le CSS : un libellé comme « C# » ou « "Go" » reste sûr. #}
+<turbo-stream action="replace" targets='li.competence[data-competence="{{ libelle|trim|lower|e('css') }}"]'>
+    <template>
+        {{ include('offre/_competence.html.twig', {offre: null, competence: {libelle: libelle, etat: 'ajoutee', couvertePar: null}, actionsConcordance: false}) }}
+    </template>
+</turbo-stream>

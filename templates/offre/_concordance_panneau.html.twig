@@ -1,0 +1,30 @@
+{# Contenu de l'offre dépliée (R54 à R56) : seul remplacé après un recalcul, pour que <details> garde son état.
+   Variables : celles de _concordance.html.twig ; recalculee (vrai juste après un recalcul : on ne sait plus si le masquage est coché). #}
+{% if sous_seuil %}
+    <p class="bandeau">Cette offre est sous votre seuil de {{ recherche.seuilConcordance }} %.{% if not recalculee|default(false) %} Elle reste affichée parce que « Masquer les offres sous ce seuil » est décochée.{% endif %}</p>
+{% endif %}
+<section aria-labelledby="pourquoi-{{ offre.id }}">
+    <h3 id="pourquoi-{{ offre.id }}">Pourquoi ce score</h3>
+    <ul class="preuves">
+        {% for point in analyse.correspondances %}
+            <li><span class="signe oui" aria-hidden="true">✓</span><span><strong>Correspond :</strong> {{ point.libelle }}{% if point.preuve %}<small>{{ point.preuve }}</small>{% endif %}</span></li>
+        {% endfor %}
+        {% for point in analyse.manques %}
+            <li><span class="signe non" aria-hidden="true">✗</span><span><strong>Manque :</strong> {{ point.libelle }}{% if point.raison %}<small>{{ point.raison }}</small>{% endif %}</span></li>
+        {% endfor %}
+    </ul>
+</section>
+<section aria-labelledby="competences-{{ offre.id }}">
+    <h3 id="competences-{{ offre.id }}">Compétences demandées</h3>
+    <ul class="competences">
+        {% for competence in analyse.competences %}
+            {{ include('offre/_competence.html.twig', {offre: offre, competence: competence, actionsConcordance: actionsConcordance}) }}
+        {% else %}
+            <li class="doux">Aucune compétence détectée dans l'annonce.</li>
+        {% endfor %}
+    </ul>
+</section>
+<div class="pied-panneau">
+    <span class="petit doux">{% if analyse.calculeeLe %}Calculée le {{ analyse.calculeeLe|date('d/m/Y H:i') }}{% endif %}</span>
+    {% if actionsConcordance %}{{ include('offre/_calcul_concordance.html.twig', {offre: offre, libelle: 'Recalculer la concordance'}) }}{% endif %}
+</div>

@@ -62,16 +62,18 @@ final class PlanningVeilleTest extends TestCase
         self::assertTrue($planning->estDue($maintenant));
     }
 
-    public function testLePlanningDefaultContientLeReveilDeLaVeille(): void
+    public function testLePlanningDefaultContientLesDeuxReveils(): void
     {
         $messages = (new Schedule(new ArrayAdapter()))->getSchedule()->getRecurringMessages();
 
-        self::assertCount(1, $messages);
+        self::assertCount(2, $messages, 'la veille et le rappel des relances');
         self::assertContainsOnlyInstancesOf(RecurringMessage::class, $messages);
         $maintenant = new \DateTimeImmutable();
-        $prochain = $messages[0]->getTrigger()->getNextRunDate($maintenant);
-        self::assertNotNull($prochain);
-        self::assertGreaterThan($maintenant, $prochain);
-        self::assertLessThanOrEqual(600, $prochain->getTimestamp() - $maintenant->getTimestamp(), 'le planning se réveille toutes les 10 minutes');
+        foreach ($messages as $message) {
+            $prochain = $message->getTrigger()->getNextRunDate($maintenant);
+            self::assertNotNull($prochain);
+            self::assertGreaterThan($maintenant, $prochain);
+            self::assertLessThanOrEqual(600, $prochain->getTimestamp() - $maintenant->getTimestamp(), 'le planning se réveille toutes les 10 minutes');
+        }
     }
 }

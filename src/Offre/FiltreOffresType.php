@@ -29,11 +29,14 @@ final class FiltreOffresType extends AbstractType
             ->add('nouvellesSeulement', CheckboxType::class, ['label' => 'Nouvelles seulement', 'required' => false])
             ->add('masquerExpirees', CheckboxType::class, ['label' => 'Masquer les expirées', 'required' => false])
             ->add('ecartees', CheckboxType::class, ['label' => 'Voir les offres écartées', 'required' => false]);
+        if ($options['avec_seuil']) {
+            $builder->add('masquerSousSeuil', CheckboxType::class, ['label' => 'Masquer les offres sous ce seuil', 'required' => false]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => FiltreOffres::class, 'method' => 'GET', 'csrf_protection' => false]);
+        $resolver->setDefaults(['data_class' => FiltreOffres::class, 'method' => 'GET', 'csrf_protection' => false, 'allow_extra_fields' => true, 'avec_seuil' => false]); // « recherche » (lien des notifications) n'est pas un champ
         $resolver->setRequired(['sources', 'contrats']);
     }
 

@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Offre\Source;
 
 use App\Configuration\CoffreSecrets;
+use App\Devise\ConvertisseurEuros;
 use App\Offre\ChercheLesOffres;
 use App\Offre\ErreurSource;
 use App\Offre\OffreBrute;
 use App\Offre\Quota\BudgetAdzuna;
 use App\Offre\ResultatSource;
-use App\Offre\SourceOffres;
+use App\Offre\SourceCadencee;
 use App\Recherche\CritereRecherche;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -24,7 +25,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  * intervalle, ses dernières offres sont renvoyées entre deux appels (résultat non complet : rien n'expire à tort), et
  * quand le quota est atteint (ou sur un HTTP 429) la source se tait sans erreur jusqu'au mois suivant.
  */
-final class Adzuna implements SourceOffres
+final class Adzuna implements SourceCadencee
 {
     use ChercheLesOffres;
 
@@ -68,15 +69,21 @@ final class Adzuna implements SourceOffres
         return true;
     }
 
+    /** Due si le quota du mois le permet et que l'intervalle du budget est écoulé pour ce critère. */
+    public function due(CritereRecherche $critere): bool
+    {
+        return !$this->budget->atteint() && $this->budget->reinterrogeable($critere);
+    }
+
     public function rechercher(CritereRecherche $critere): ResultatSource
     {
-        if ($this->budget->atteint() || !$this->budget->reinterrogeable($critere)) {
-            return $this->dernieresOffres($critere);
+        if (!$this->due($critere)) {
+            return $this->enCache($critere);
         }
         $this->budget->noterAppel($critere);
         $resultat = $this->appeler($critere);
         if (null === $resultat) {
-            return $this->dernieresOffres($critere);
+            return $this->enCache($critere);
         }
         $this->cache->save($this->cache->getItem(self::CLE_DERNIERES.BudgetAdzuna::cle($critere))->set($resultat->offres)->expiresAfter(self::DUREE_DERNIERES));
 
@@ -113,7 +120,7 @@ final class Adzuna implements SourceOffres
     }
 
     /** Les offres du dernier appel pour ce critère (cache), toujours en résultat incomplet. */
-    private function dernieresOffres(CritereRecherche $critere): ResultatSource
+    public function enCache(CritereRecherche $critere): ResultatSource
     {
         $item = $this->cache->getItem(self::CLE_DERNIERES.BudgetAdzuna::cle($critere));
 
@@ -209,6 +216,8 @@ final class Adzuna implements SourceOffres
             salaireMax: $max,
             url: ReponseJson::url($r['redirect_url'] ?? null),
             description: ReponseJson::texte($r['description'] ?? null),
+            // Seul Adzuna France est sûrement en euros ; pour un autre pays, la devise reste inconnue.
+            salaireDevise: 'fr' === $this->pays ? ConvertisseurEuros::EURO : null,
         );
     }
 

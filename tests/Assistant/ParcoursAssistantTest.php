@@ -113,7 +113,7 @@ final class ParcoursAssistantTest extends WebTestCase
         $page = $this->contenu('/reglages');
         self::assertStringContainsString('Agent IA', $page, 'la section Configuration liste les six étapes');
         self::assertStringContainsString('Application et notifications', $page);
-        self::assertStringContainsString('Bientôt disponible', $page);
+        self::assertStringContainsString('(facultatif)', $page);
         $this->contenu('/profil');
         $this->contenu('/assistant/etape/1');
     }
@@ -126,8 +126,9 @@ final class ParcoursAssistantTest extends WebTestCase
         $this->client->request('POST', '/assistant/plus-tard', ['_token' => $jeton]);
 
         self::assertResponseRedirects('/offres');
-        $this->contenu('/offres');
-        $this->contenu('/suivi');
+        foreach (['/offres', '/recherches', '/suivi', '/tableau-de-bord', '/bibliotheque', '/evenements'] as $ecran) {
+            $this->contenu($ecran);
+        }
         self::assertSame(EtapeAssistant::Fournisseur, $this->suivi()->courante(), 'rien n\'est marqué fait : l\'assistant reste à reprendre');
     }
 
@@ -158,7 +159,7 @@ final class ParcoursAssistantTest extends WebTestCase
         self::assertResponseRedirects('/assistant/pret');
         $pret = $this->contenu('/assistant/pret');
         self::assertStringContainsString('C\'est prêt', $pret);
-        self::assertSame(2, substr_count($pret, 'Bientôt disponible'), 'les étapes 5 et 6 restent « bientôt » et ne bloquent pas');
+        self::assertSame(2, substr_count($pret, '(facultatif)'), 'les étapes 5 et 6 ne bloquent pas');
         self::assertStringContainsString('Développeuse web', $this->contenu('/offres'));
     }
 
@@ -259,17 +260,17 @@ final class ParcoursAssistantTest extends WebTestCase
         self::assertStringContainsString('Passée', $reglages);
     }
 
-    public function testUneEtapeBientotNeSePassePasEtNeSeValidePas(): void
+    public function testPasserLEtapeNotificationsMeneAuBranchementDansClaudePuisALaFin(): void
     {
         $this->demarrer();
         $jeton = $this->jeton('/assistant/etape/5');
 
         $this->client->request('POST', '/assistant/etape/5/passer', ['_token' => $jeton]);
+        self::assertResponseRedirects('/assistant/etape/6');
+        self::assertSame(StatutEtape::Passee, $this->suivi()->statut(EtapeAssistant::Installation));
 
-        self::assertSame(StatutEtape::Bientot, $this->suivi()->statut(EtapeAssistant::Installation));
-        $page = $this->contenu('/assistant/etape/5');
-        self::assertStringContainsString('Bientôt disponible', $page);
-        self::assertStringNotContainsString('Passer pour l\'instant', $page);
+        $this->client->request('POST', '/assistant/etape/6/passer', ['_token' => $jeton]);
+        self::assertResponseRedirects('/assistant/pret');
     }
 
     public function testUneAdresseLinkedinEstRefuseeAvecLExplicationEtLeLienVersLExportPdf(): void

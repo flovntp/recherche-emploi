@@ -2,7 +2,7 @@
   "apiVersion": "2.0",
   "jobCount": 4,
   "jobs": [
-    {"id": 7001, "url": "https://jobicy.com/jobs/7001-developpeur-php", "jobTitle": "Développeur PHP Senior", "companyName": "Exemplia", "jobGeo": "France", "jobType": ["Full-Time"], "pubDate": "2026-12-23 10:00:00", "annualSalaryMin": 50000, "annualSalaryMax": 60000, "salaryCurrency": "EUR", "jobExcerpt": "<p>Rejoignez <b>Exemplia</b> en télétravail.</p>"},
+    {"id": 7001, "url": "https://jobicy.com/jobs/7001-developpeur-php", "jobTitle": "Développeur PHP Senior", "companyName": "Exemplia", "jobGeo": "France", "jobType": ["Full-Time"], "pubDate": "2026-12-23 10:00:00", "annualSalaryMin": 50000, "annualSalaryMax": 60000, "salaryCurrency": "EUR", "jobExcerpt": "<p>Rejoignez <b>Exemplia</b> en télétravail.</p>", "jobDescription": "<p>Concevoir des API</p><p>Relire le code &amp; le tester</p>"},
     {"id": 7002, "url": "https://jobicy.com/jobs/7002-consultant-symfony", "jobTitle": "Consultant Symfony", "companyName": "Fictiva", "jobGeo": "Europe", "jobType": "Freelance", "pubDate": "2026-12-22 08:00:00", "jobExcerpt": "Mission Symfony."},
     {"id": 7003, "url": "javascript:alert(1)", "jobTitle": "Designer produit", "companyName": "Inventis", "jobGeo": "France", "jobType": ["Part-Time"], "pubDate": "2026-12-21 08:00:00"},
     {"id": 7004, "url": "https://jobicy.com/jobs/7004", "companyName": "Sansnom"}

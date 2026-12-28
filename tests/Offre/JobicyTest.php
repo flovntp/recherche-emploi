@@ -44,9 +44,11 @@ final class JobicyTest extends TestCase
         self::assertTrue($o->remote);
         self::assertSame('Temps plein', $o->contrat, 'jobType en liste');
         self::assertSame("50\u{202F}000 – 60\u{202F}000 EUR/an", $o->salaireTexte);
+        self::assertSame('EUR', $o->salaireDevise);
         self::assertSame('2026-12-23', $o->publieeLe?->format('Y-m-d'));
         self::assertSame('https://jobicy.com/jobs/7001-developpeur-php', $o->url);
         self::assertStringNotContainsString('<b>', (string) $o->description);
+        self::assertSame("Concevoir des API\nRelire le code & le tester", $o->texteComplet);
     }
 
     public function testTypeEnTexteLienInvalideEtAnnonceSansTitre(): void

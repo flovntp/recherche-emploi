@@ -33,6 +33,12 @@ class TransportHttp
         return new StreamableHttpTransport($requete, $usine, $usine, null, $intergiciels);
     }
 
+    /** Vrai si /mcp accepte les requêtes adressées à cet hôte (nom sans port). */
+    public function accepte(string $hote): bool
+    {
+        return in_array(strtolower($hote), $this->hotes(), true);
+    }
+
     /** @return list<string> */
     public function hotes(): array
     {

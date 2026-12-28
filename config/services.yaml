@@ -32,6 +32,8 @@ parameters:
     env(APP_CLE_SECRETS): ''
     # Nouvelle clé, le temps d'une rotation (php bin/console app:secrets:rotation).
     env(APP_CLE_SECRETS_NOUVELLE): ''
+    # Notifications push : sujet VAPID (« mailto:vous@exemple.fr » ou adresse https) ; vide : DEFAULT_URI.
+    env(VAPID_SUJET): ''
     # Serveur MCP : hôtes supplémentaires acceptés par /mcp, séparés par des virgules (le hôte de DEFAULT_URI l'est déjà).
     env(MCP_HOTES_AUTORISES): ''
 
@@ -48,11 +50,13 @@ services:
             - '../src/Reglages/Reglages.php'
             - '../src/Profil/{Profil,Experience,QuestionProfil,ErreurProfil,ErreurLinkedin,Normalisation,SchemasProfil,PromptsProfil}.php'
             - '../src/Ia/{ResultatTest,ErreurFournisseur,ParametresFournisseur,SortieCommande}.php'
-            - '../src/Offre/{Offre,OffreSource,OffreBrute,ResultatSource,FiltreOffres,ErreurSource,Empreinte,DetecteurTeletravail}.php'
+            - '../src/Offre/{Offre,OffreSource,OffreBrute,ResultatSource,FiltreOffres,ErreurSource,Empreinte,DetecteurTeletravail,LotEnregistre}.php'
+            - '../src/Notification/{AbonnementPush,MessagePush,RapportPush,ResultatEnvoi,ErreurPush,EndpointPush}.php'
             - '../src/Offre/Source/{ReponseJson,TexteSalaire}.php'
             - '../src/Offre/Quota/AppelSource.php'
+            - '../src/Offre/Concordance/{AnalyseConcordance,ContexteAnalyse,PromptsConcordance}.php'
             - '../src/FranceTravail/DroitNonAccorde.php'
-            - '../src/Recherche/{Recherche,CritereRecherche,ResultatExecution,NouvellesOffresTrouvees,LancerVeille}.php'
+            - '../src/Recherche/{Recherche,RechercheOffre,CritereRecherche,ResultatExecution,NouvellesOffresTrouvees,LancerVeille}.php'
             - '../src/Evenement/{Evenement,EvenementBrut,TypeEvenement}.php'
             - '../src/Candidature/{Candidature,Echange,StatutCandidature,DonneesCandidature,PlanRelance,ChiffresSuivi,StatistiquesSuivi,SelectionSuivi,ExportCsvSuivi}.php'
             - '../src/Configuration/{SecretEnregistre,EtatSecret,ErreurSecret}.php'
@@ -87,12 +91,19 @@ services:
                 CLAUDE_CODE_OAUTH_TOKEN: '%env(default::CLAUDE_CODE_OAUTH_TOKEN)%'
                 MISTRAL_API_KEY: '%env(default::MISTRAL_API_KEY)%'
                 MCP_TOKEN: '%env(default::MCP_TOKEN)%'
+                VAPID_PRIVATE_KEY: '%env(default::VAPID_PRIVATE_KEY)%'
+                VAPID_PUBLIC_KEY: '%env(default::VAPID_PUBLIC_KEY)%'
 
     # Serveur MCP : la protection DNS rebinding accepte localhost, l'hôte de DEFAULT_URI (adresse Tailscale) et MCP_HOTES_AUTORISES.
     App\Mcp\Serveur\TransportHttp:
         arguments:
             $adresseBase: '%env(DEFAULT_URI)%'
             $hotesSupplementaires: '%env(MCP_HOTES_AUTORISES)%'
+
+    # La variable d'environnement, si elle est remplie, est prioritaire : l'étape 6 du guidage le signale.
+    App\Mcp\Serveur\JetonMcp:
+        arguments:
+            $jetonEnvironnement: '%env(default::MCP_TOKEN)%'
 
     App\Mcp\Serveur\GenererJetonCommande:
         arguments:

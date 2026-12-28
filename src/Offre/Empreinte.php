@@ -17,10 +17,29 @@ final class Empreinte
         $morceaux = [
             self::normaliser((string) $entreprise),
             self::normaliser(preg_replace(self::MENTION_GENRE, ' ', $intitule) ?? $intitule),
-            $remote ? self::CLE_REMOTE : self::normaliser(preg_replace(self::BRUIT_LIEU, ' ', (string) $lieu) ?? ''),
+            $remote ? self::CLE_REMOTE : self::normaliser(preg_replace(self::BRUIT_LIEU, ' ', self::commune((string) $lieu)) ?? ''),
         ];
 
         return sha1(implode('|', $morceaux));
+    }
+
+    /** « Lyon, Rhône » (Adzuna) et « Lyon (69) » (autres sources) désignent la même commune : on ne garde que ce qui précède la première virgule. */
+    private static function commune(string $lieu): string
+    {
+        return explode(',', $lieu)[0];
+    }
+
+    /** Tous les mots de l'intitulé cherché sont dans celui de l'offre, sans tenir compte des accents ni de la casse. */
+    public static function intituleCorrespond(string $cherche, string $intituleOffre): bool
+    {
+        $titre = self::normaliser($intituleOffre);
+        foreach (explode(' ', self::normaliser($cherche)) as $mot) {
+            if (!str_contains($titre, $mot)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** Minuscules, sans accents, mots séparés par une espace. */

@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% set titre_ecran = 'Supprimer la candidature' %}
+{% set retour_ecran = {chemin: path('suivi_detail', {id: candidature.id}), nom: 'Candidature'} %}
 
 {% block title %}Supprimer la candidature · VNTP Emploi{% endblock %}
 

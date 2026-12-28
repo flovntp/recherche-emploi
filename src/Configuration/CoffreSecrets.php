@@ -21,6 +21,9 @@ class CoffreSecrets
     public const MISTRAL_API_KEY = 'MISTRAL_API_KEY';
     /** Jeton exigé par le point /mcp du serveur MCP. */
     public const MCP_TOKEN = 'MCP_TOKEN';
+    /** Clés VAPID des notifications push (app:notifications:generer-cles) : la privée est un secret, la publique est lue par le navigateur. */
+    public const VAPID_PRIVATE_KEY = 'VAPID_PRIVATE_KEY';
+    public const VAPID_PUBLIC_KEY = 'VAPID_PUBLIC_KEY';
 
     public const NOMS = [
         self::ADZUNA_APP_ID,
@@ -30,6 +33,8 @@ class CoffreSecrets
         self::CLAUDE_CODE_OAUTH_TOKEN,
         self::MISTRAL_API_KEY,
         self::MCP_TOKEN,
+        self::VAPID_PRIVATE_KEY,
+        self::VAPID_PUBLIC_KEY,
     ];
 
     private const LONGUEUR_MIN_MASQUEE = 4;

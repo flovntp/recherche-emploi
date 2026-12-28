@@ -1,6 +1,6 @@
 # Discussion avec l'IA
 
-Le bouton « Discuter » (barre de chaque écran) ouvre un panneau : 400 px à droite dès 1000 px de large, plein écran en dessous. Échap ou « Discuter » le referme et rend le focus au bouton.
+L’icône de discussion (barre de chaque écran) ouvre un panneau : 400 px à droite dès 1000 px de large, plein écran en dessous. Échap ou l’icône le referme et rend le focus à l’icône.
 
 ## Ce que fait l'IA
 

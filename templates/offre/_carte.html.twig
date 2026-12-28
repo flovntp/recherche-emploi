@@ -1,0 +1,42 @@
+{# Une offre dans une liste (Offres, Favoris). Variables : offre, analyse, sous_seuil, recherche (nulle possible), actionsConcordance,
+   salaires (en euros, par offre), sources, nouvelle (badge) et ecartable (bouton Écarter ou Rétablir). #}
+<article class="carte offre" id="offre-{{ offre.id }}"{% if nouvelle %} data-nouvelle{% endif %}>
+    <div class="titre-offre">
+        <h2>{{ offre.intitule }}</h2>
+        <div class="etiquettes" id="concordance-etiquettes-{{ offre.id }}">{{ include('offre/_concordance_etiquettes.html.twig') }}</div>
+    </div>
+    <div class="tete-offre">
+        <div class="infos-offre">
+            <p>{{ offre.entreprise ?? 'Entreprise non indiquée' }}{% if offre.lieuAffiche %} · {{ offre.lieuAffiche }}{% endif %}</p>
+            <p class="doux petit">
+                {% if offre.contrat %}{{ offre.contrat }} · {% endif %}<strong>{{ salaires[offre.id] ?? 'Salaire non indiqué' }}</strong>{% if offre.publieeLe %} · publiée le {{ offre.publieeLe|date('d/m/Y') }}{% endif %}
+            </p>
+        </div>
+        <div class="badges-offre">
+            {% if nouvelle %}<twig:Badge couleur="bleu">Nouvelle</twig:Badge>{% endif %}
+            {% if offre.expiree %}<twig:Badge couleur="jaune">Expirée</twig:Badge>{% endif %}
+            {{ include('offre/_favori.html.twig') }}
+        </div>
+    </div>
+    {{ include('offre/_concordance.html.twig', {offre: offre, analyse: analyse, sous_seuil: sous_seuil, recherche: recherche, actionsConcordance: actionsConcordance}) }}
+    <div id="offre-resume-{{ offre.id }}">{{ include('offre/_resume.html.twig') }}</div>
+    <div class="rangee actions">
+        {% if offre.expiree %}
+            <span class="bouton" aria-disabled="true">Postuler</span>
+        {% else %}
+            <a class="bouton" href="/offres/{{ offre.id }}/postuler">Postuler</a>
+        {% endif %}
+        {# Adzuna, Remotive et Jobicy exigent d'être cités : leur nom est sur le bouton ; Himalayas demande seulement le lien. #}
+        {% for lien in offre.liens %}
+            {% if lien.url %}
+                <a class="bouton secondaire" href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Voir l'annonce{% if offre.liens|length > 1 or lien.source != 'himalayas' %} ({{ sources[lien.source] ?? lien.source }}){% endif %}</a>
+            {% endif %}
+        {% endfor %}
+        {% if ecartable %}
+            <form method="post" action="{{ path(offre.ecartee ? 'offre_retablir' : 'offre_ecarter', {id: offre.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('offre-' ~ offre.id) }}">
+                <button type="submit" class="bouton {{ offre.ecartee ? 'secondaire' : 'danger' }}">{{ offre.ecartee ? 'Rétablir' : 'Écarter' }}</button>
+            </form>
+        {% endif %}
+    </div>
+</article>

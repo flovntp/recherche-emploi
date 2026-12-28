@@ -101,6 +101,8 @@ final class Jobicy extends SourceTeletravail
             salaireMax: $max,
             url: ReponseJson::url($job['url'] ?? null),
             description: ReponseJson::texte($job['jobExcerpt'] ?? null),
+            texteComplet: ReponseJson::texteLong($job['jobDescription'] ?? null),
+            salaireDevise: TexteSalaire::devise($job['salaryCurrency'] ?? null),
         );
     }
 

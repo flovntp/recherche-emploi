@@ -9,11 +9,11 @@ use App\Offre\ErreurSource;
 use App\Recherche\RechercheRepository;
 use App\Recherche\ZoneParDefaut;
 
-/** Récupère les événements emploi pour la zone des recherches « ville + rayon » actives (ou la zone par défaut). */
+/** Récupère les événements emploi autour de la ville choisie dans Événements, sinon des recherches « ville + rayon » actives, sinon de la zone par défaut. */
 class ActualisationEvenements
 {
-    public const NON_CONFIGUREE = 'Événements : source non configurée (FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET manquent).';
-    public const AUCUNE_ZONE = 'Événements : aucune ville à explorer. Créez une recherche « ville + rayon » ou indiquez une ville par défaut.';
+    public const NON_CONFIGUREE = 'Événements : France Travail n\'est pas encore connecté. Ajoutez vos identifiants à l\'étape 3 de la configuration.';
+    public const AUCUNE_ZONE = 'Événements : aucune ville à explorer. Choisissez votre ville dans l\'écran Événements.';
 
     public function __construct(
         private readonly FranceTravailEvenements $source,
@@ -49,6 +49,11 @@ class ActualisationEvenements
     /** @return list<array{0: string, 1: ?int}> couples (ville, rayon) sans doublon */
     public function zones(): array
     {
+        $choisie = $this->zoneParDefaut->villeChoisie();
+        if (null !== $choisie) {
+            return [[$choisie, $this->zoneParDefaut->rayonKm()]];
+        }
+
         $zones = [];
         foreach ($this->recherches->actives() as $recherche) {
             $ville = $recherche->getVille() ?? $this->zoneParDefaut->ville();

@@ -39,25 +39,41 @@ Le serveur expose **14 outils**. Aucun ne supprime quoi que ce soit.
 
 Les outils `proposer_*` **ne modifient rien**. Ils déposent une proposition, avec un numéro et un résumé « ancien → nouveau ». Vous la confirmez dans l'appli : rien n'est enregistré avant votre accord.
 
-Chaque proposition est à confirmer dans l'appli.
+Voir [Confirmer les propositions](#confirmer-les-propositions).
 
-## Jeton
+## Brancher Claude (dans l'appli)
 
-Le jeton protège `/mcp`. Deux façons de le configurer.
+Ouvrez la configuration à l'**étape 6, « Branchement dans Claude (MCP) »** (`/assistant/etape/6`), de préférence à l'adresse que le client utilisera : c'est elle qui est recopiée dans les réglages.
 
-**1. Le générer dans l'appli (recommandé)**
+1. « Créer le jeton ».
+2. Le jeton s'affiche **une seule fois**, masqué (« Afficher » le montre 30 secondes).
+3. Copiez la commande **Claude Code** ou la configuration **Claude Desktop** : la copie contient le jeton, le texte à l'écran non.
+
+Le jeton est enregistré **chiffré**. Ensuite, l'étape propose « Remplacer le jeton » et « Débrancher » : dans les deux cas, les clients déjà configurés cessent de fonctionner.
+
+Si l'adresse consultée n'est pas acceptée par `/mcp`, l'étape le dit (voir [Adresse et hôtes acceptés](#adresse-et-hôtes-acceptés)).
+
+Le chiffrement demande la clé maîtresse `APP_CLE_SECRETS`. Générez-la et sauvegardez-la avant, voir la section [Chiffrement des secrets](../README.md#chiffrement-des-secrets) du README.
+
+## Confirmer les propositions
+
+Les propositions d'un client branché sur `/mcp` arrivent sur l'écran **« À confirmer »** (`/propositions`, menu « Plus », avec le nombre en attente). La réponse de chaque outil `proposer_*` donne cette adresse (`adresse_confirmation`), pour que Claude vous la transmette.
+
+Chaque carte montre l'ancienne et la nouvelle valeur. « Confirmer » (avec une case par écriture s'il y en a plusieurs) enregistre, « Annuler » ne change rien. Une proposition ne se traite qu'une fois.
+
+Les propositions de la discussion intégrée restent dans son fil.
+
+## Jeton : autres façons
+
+**En secours, par la commande**
 
 ```bash
 php bin/console app:mcp:generer-jeton
 ```
 
-La commande génère le jeton, l'enregistre **chiffré** en base et l'affiche **une seule fois**, avec la ligne `claude mcp add` à copier.
+La commande génère le jeton, l'enregistre chiffré et l'affiche une seule fois, avec la ligne `claude mcp add` à copier. La relancer remplace le jeton.
 
-Le chiffrement demande la clé maîtresse `APP_CLE_SECRETS`. Générez-la et sauvegardez-la avant, voir la section [Chiffrement des secrets](../README.md#chiffrement-des-secrets) du README.
-
-Relancer la commande remplace le jeton : les clients déjà configurés devront recevoir le nouveau.
-
-**2. Le mettre dans l'environnement**
+**Par l'environnement du serveur**
 
 ```dotenv
 # .env.local (valeur fictive)
@@ -91,7 +107,7 @@ Tout autre hôte est refusé.
 
 ## Branchement à Claude Code
 
-Commande produite par `app:mcp:generer-jeton` (adresse et jeton fictifs) :
+Commande produite par l'étape 6, ou par `app:mcp:generer-jeton` (adresse et jeton fictifs) :
 
 ```bash
 claude mcp add --transport http vntp-emploi https://serveur-exemple.tailnet-exemple.ts.net/mcp \
@@ -123,6 +139,8 @@ Solution : un relais local dans `claude_desktop_config.json`, qui transmet vers 
   }
 }
 ```
+
+Sur une adresse en `http://` autre que la machine elle-même, `mcp-remote` demande en plus l'argument `--allow-http` (l'étape 6 l'ajoute).
 
 Source : <https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp>
 

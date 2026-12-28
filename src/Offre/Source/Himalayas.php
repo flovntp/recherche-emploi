@@ -15,7 +15,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Offres en télétravail de Himalayas (API JSON publique, sans clé). Une recherche par mot-clé et par pays (France, qui
  * inclut les postes « worldwide »), gardée 6 h en cache. Conditions d'usage : lien visible vers l'annonce sur himalayas.app,
- * lien de candidature repris tel quel, pas de redistribution, offres expirées retirées. Mention : « via Himalayas ».
+ * lien de candidature repris tel quel, pas de redistribution, offres expirées retirées.
  *
  * ATTENTION : la documentation (https://himalayas.app/api.md) n'a pas pu être lue lors de l'écriture ; chemin, paramètres
  * et noms de champs ci-dessous viennent de la mémoire de l'auteur. Ils sont isolés dans des constantes pour être corrigés
@@ -100,8 +100,9 @@ final class Himalayas extends SourceTeletravail
         if (null === $titre || (null === $page && null === $candidature)) {
             return null;
         }
-        $min = TexteSalaire::entier($job['minSalary'] ?? null);
-        $max = TexteSalaire::entier($job['maxSalary'] ?? null);
+        $periode = mb_strtolower((string) ($job['salaryPeriod'] ?? 'annual'));
+        $min = TexteSalaire::versAnnuel($job['minSalary'] ?? null, $periode);
+        $max = TexteSalaire::versAnnuel($job['maxSalary'] ?? null, $periode);
 
         return new OffreBrute(
             source: self::IDENTIFIANT,
@@ -111,12 +112,14 @@ final class Himalayas extends SourceTeletravail
             remote: true,
             contrat: self::TYPES[mb_strtolower((string) ($job['employmentType'] ?? ''))] ?? null,
             publieeLe: ReponseJson::date($job['pubDate'] ?? null),
-            salaireTexte: TexteSalaire::annuel($min, $max, ReponseJson::texte($job['currency'] ?? null)),
+            salaireTexte: TexteSalaire::depuisPeriode($job['minSalary'] ?? null, $job['maxSalary'] ?? null, ReponseJson::texte($job['currency'] ?? null), $periode),
             salaireMin: $min,
             salaireMax: $max,
             url: $page ?? $candidature,
             description: $this->description($job, $page, $candidature),
             expireLe: ReponseJson::date($job['expiryDate'] ?? null),
+            texteComplet: ReponseJson::texteLong($job['description'] ?? null),
+            salaireDevise: TexteSalaire::devise($job['currency'] ?? null),
         );
     }
 

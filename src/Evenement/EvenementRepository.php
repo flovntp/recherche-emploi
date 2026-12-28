@@ -40,6 +40,12 @@ class EvenementRepository extends ServiceEntityRepository
         return array_values($qb->getQuery()->getResult());
     }
 
+    /** Oublie les événements non suivis (la zone a changé) ; ceux que l'on suit restent. */
+    public function retirerNonSuivis(): void
+    {
+        $this->createQueryBuilder('e')->delete()->where('e.suivi = false')->getQuery()->execute();
+    }
+
     public function compterSuivis(\DateTimeImmutable $maintenant): int
     {
         return (int) $this->createQueryBuilder('e')->select('COUNT(e.id)')

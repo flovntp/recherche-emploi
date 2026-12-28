@@ -8,7 +8,7 @@
   --vert-fond: #E2F2E6; --vert-texte: #14532D; --rouge-fond: #FBE4E1; --rouge-texte: #8C1D18;
   --jaune-fond: #FFF2C2; --jaune-texte: #5C4300; --bleu-fond: #E3EBFA; --bleu-texte: #1B3F8B; --gris-fond: #ECEBE7;
   --rayon: .75rem; --police: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --largeur-nav: 13rem; --hauteur-nav: 58px; --cible: 44px;
+  --largeur-nav: 13rem; --hauteur-nav: 58px; --cible: 44px; --bouton: 36px;
 }
 @media (prefers-color-scheme: dark) {
   :root { --fond: #121416; --surface: #1E2124; --texte: #E8EAED; --doux: #A0A6AD; --bord: #33373B;
@@ -30,7 +30,11 @@ a { color: var(--accent); }
 .principal { min-height: 100vh; min-width: 0; padding-bottom: calc(var(--hauteur-nav) + env(safe-area-inset-bottom)); }
 .barre { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: 0 1rem; background: var(--surface);
          border-bottom: 1px solid var(--bord); position: sticky; top: 0; z-index: 2; }
-.barre .titre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Chevron de retour : rapproché du bord, à la place habituelle sur téléphone. */
+.barre .bouton.retour { flex: none; width: var(--bouton); padding: 0; margin-left: -.375rem; border-color: transparent; }
+.barre .bouton.retour[hidden] { display: none; }
+/* Deux lignes au plus : « Offres - <titre de la recherche> » peut être long sur un téléphone. */
+.barre .titre { flex: 1; min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .contenu { max-width: 56rem; min-width: 0; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
 
 .nav { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; background: var(--surface); border-top: 1px solid var(--bord);
@@ -59,20 +63,44 @@ a { color: var(--accent); }
   .contenu { padding: 1.5rem; }
 }
 
-/* Composants. Cibles tactiles de 44 px au moins. */
-.bouton { appearance: none; border: 0; border-radius: 999px; min-height: var(--cible); padding: 0 1.125rem; font: inherit; font-weight: 600;
+/* Composants. Boutons de 36 px à l'œil, 44 px sous le doigt : ::after étend la zone de 4 px autour. */
+.bouton { position: relative; appearance: none; border: 0; border-radius: 999px; min-height: var(--bouton); padding: 0 .875rem; font: inherit; font-size: .875rem; font-weight: 600;
           background: var(--accent); color: var(--accent-texte); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
           gap: 8px; text-decoration: none; text-align: center; }
 .bouton.secondaire { background: transparent; color: var(--accent); border: 1px solid var(--bord); }
 .bouton.danger { background: transparent; color: var(--alerte); border: 1px solid var(--alerte); }
+.bouton::after { content: ""; position: absolute; inset: -4px; }
+.bouton svg { flex: none; width: 1.125rem; height: 1.125rem; }
+:is(.pile, .compact, .contenu, .experience) > .bouton { align-self: flex-start; } /* jamais étiré sur toute la largeur d'une colonne */
 .bouton.lien { background: transparent; color: var(--accent); padding: 0 8px; text-decoration: underline; }
 .bouton:disabled, .bouton[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
-.champ { display: flex; flex-direction: column; gap: 4px; font-size: .8125rem; font-weight: 600; }
+.champ { display: flex; flex-direction: column; gap: 4px; font-size: .9722rem; font-weight: 600; } /* 14 px */
 .champ input, .champ select, .champ textarea { min-height: var(--cible); padding: 9px .6875rem; border: 1px solid var(--bord); border-radius: 8px;
-          background: var(--surface); color: var(--texte); font: 16px var(--police); font-weight: 400; width: 100%; }
+          background: var(--surface); color: var(--texte); font: 1em var(--police); font-weight: 400; width: 100%; } /* même taille que le libellé */
 .champ textarea { min-height: 5.5rem; resize: vertical; }
-.champ small, .champ .aide { font-weight: 400; color: var(--doux); }
+.champ small, .champ .aide, .champ .help-text { font-weight: 400; color: var(--doux); }
 .champ ul { margin: 0; padding: 0; list-style: none; color: var(--alerte); font-weight: 400; }
+/* Liste déroulante à droite de son libellé, à la même taille ; erreurs et aide dessous, sur toute la largeur. */
+.champ:has(> select) { display: grid; grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr); align-items: center; gap: 4px .75rem; }
+.champ:has(> select) > select { min-height: 40px; padding-block: 7px; }
+.champ:has(> select) > :is(ul, small, .help-text) { grid-column: 1 / -1; }
+@supports (-webkit-touch-callout: none) { .champ :is(input, select, textarea):focus { font-size: 16px; } } /* iPhone : sous 16 px, la page zoomerait au focus */
+/* Une case à cocher ou un bouton radio n'est pas un champ de texte : petite case, libellé à côté. */
+.champ:has(> input[type="checkbox"], > input[type="radio"]) { flex-flow: row wrap; align-items: center; gap: 4px 8px; }
+.champ:has(> input[type="checkbox"], > input[type="radio"]) > :is(ul, small, .help-text) { flex-basis: 100%; }
+.champ input:is([type="checkbox"], [type="radio"]) { order: -1; flex: none; width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; accent-color: var(--accent); }
+
+/* Formulaires de recherche et de filtres : contrôles de 36 px à l'œil, mais 44 px sous le doigt (zone étendue de 4 px autour). */
+.compact { --cible: 36px; }
+.compact .champ label, .compact .case, .compact .choix { position: relative; }
+.compact .case::after, .compact .choix::after,
+.compact .champ:has(> input[type="checkbox"]) > label::after { content: ""; position: absolute; inset: -4px; }
+.compact .champ:has(> input[type="checkbox"]) > label { min-height: var(--cible); display: flex; align-items: center; }
+.compact .champ:has(> input[type="checkbox"]) > label::after { left: -28px; } /* couvre aussi la case */
+.compact .champ :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-height: 40px; padding: 7px .6875rem; }
+.compact .champ textarea { min-height: 5.5rem; }
+.compact .choix input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+
 .carte { border: 1px solid var(--bord); border-radius: var(--rayon); padding: .6875rem .8125rem; background: var(--surface); overflow-wrap: anywhere; }
 .liste { list-style: none; margin: 0; padding: 0; }
 .liste li { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; border-bottom: 1px solid var(--bord); }
@@ -114,10 +142,10 @@ a { color: var(--accent); }
 .bandeau > svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: 1px; }
 .bandeau > * { min-width: 0; }
 .bandeau .bandeau-texte { flex: 1; overflow-wrap: anywhere; align-self: center; }
-.bandeau .bandeau-fermer { flex: none; appearance: none; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: 8px;
+.bandeau .bandeau-fermer, .action-notif .bandeau-fermer { flex: none; appearance: none; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: 8px;
            width: var(--cible); height: var(--cible); margin: -.5rem -.6875rem -.5rem 0; display: inline-flex; align-items: center; justify-content: center; }
-.bandeau .bandeau-fermer:hover { background: rgb(0 0 0 / .08); }
-.bandeau .bandeau-fermer svg { width: 1.125rem; height: 1.125rem; margin: 0; }
+.bandeau .bandeau-fermer:hover, .action-notif .bandeau-fermer:hover { background: rgb(0 0 0 / .08); }
+.bandeau .bandeau-fermer svg, .action-notif .bandeau-fermer svg { width: 1.125rem; height: 1.125rem; margin: 0; }
 .bandeau[hidden] { display: none; }
 .bandeau.info { background: var(--bleu-fond); color: var(--bleu-texte); }
 .bandeau.ok { background: var(--vert-fond); color: var(--vert-texte); }
@@ -126,6 +154,7 @@ a { color: var(--accent); }
 /* États vide, chargement, erreur */
 .vide, .chargement { text-align: center; color: var(--doux); padding: 1.5rem; display: flex; flex-direction: column; align-items: center; gap: .75rem; }
 .vide svg { width: 2.25rem; height: 2.25rem; }
+.ville-evenements { width: 100%; max-width: 24rem; text-align: left; }
 .vide.erreur { color: var(--alerte); }
 .squelette { height: 4.75rem; width: 100%; border-radius: var(--rayon); background: linear-gradient(90deg, var(--gris-fond), var(--bord), var(--gris-fond)); background-size: 200% 100%;
              animation: brille 1.2s linear infinite; }
@@ -181,9 +210,12 @@ a { color: var(--accent); }
 .pastille[data-etat-etape="passee"], .pastille[data-etat-etape="bientot"] { background: var(--gris-fond); color: var(--doux); border-style: dashed; }
 .titre-etape { font-size: 1.0625rem; }
 .titre-etape:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
+/* Source visée par un lien (« Connecter France Travail ») : sa carte s'entoure, sous la barre d'écran collante. */
+.titre-source { scroll-margin-top: 5.5rem; }
+.titre-source:focus { outline: none; }
+.carte:has(.titre-source:focus) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .copie { display: flex; gap: 8px; align-items: center; background: var(--gris-fond); border-radius: 8px; padding: 4px 4px 4px .75rem; }
 .copie input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--texte); font: 16px var(--mono); }
-.copie .bouton { min-width: var(--cible); padding: 0 .8125rem; }
 .agent.choisi { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .ordre { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 6px; }
 .facultatif { font-weight: 600; font-size: .75rem; color: var(--doux); }
@@ -192,8 +224,8 @@ a { color: var(--accent); }
 .kv dt { color: var(--doux); } .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 640px) { .pastille .nom { display: inline; } .pastille { padding: 0 .75rem; } .etapes { justify-content: flex-start; flex-wrap: wrap; } .etapes li { flex: none; } }
 
-/* Discussion avec l'IA : bouton « Discuter » dans la barre, panneau de 400 px à droite dès 1000 px, plein écran en dessous (R36 à R46). */
-.barre .bouton.discuter { white-space: nowrap; min-height: var(--cible); padding: 0 .8125rem; }
+/* Discussion avec l'IA : icône dans la barre, panneau de 400 px à droite dès 1000 px, plein écran en dessous (R36 à R46). */
+.bouton.discuter { flex: none; width: var(--bouton); padding: 0; }
 .discussion { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
 .discussion[hidden] { display: none; }
 .discussion turbo-frame { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -201,9 +233,8 @@ a { color: var(--accent); }
 .disc-titres { flex: 1; min-width: 0; }
 .disc-titres h2 { margin: 0; font-size: 1.0625rem; line-height: 1.2; }
 .disc-titres p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.disc-tete .bouton.icone { min-width: var(--cible); padding: 0 .6875rem; border-color: transparent; }
+.disc-tete .bouton.icone { min-width: var(--bouton); padding: 0 .5625rem; border-color: transparent; }
 .disc-tete .bouton.icone:hover { border-color: var(--bord); }
-.disc-tete .bouton svg { width: 1.25rem; height: 1.25rem; }
 .disc-tete .plein { display: inline-flex; align-items: center; gap: 6px; }
 .disc-tete .lateral { display: none; }
 .disc-fil { flex: 1; min-height: 0; overflow: auto; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
@@ -241,8 +272,8 @@ a { color: var(--accent); }
 .disc-saisie { display: flex; gap: 8px; align-items: flex-end; }
 .disc-saisie textarea { flex: 1; min-width: 0; min-height: 4.25rem; max-height: 10rem; resize: none; padding: .6875rem; line-height: 1.5; border: 1px solid var(--bord); border-radius: 8px;
   background: var(--surface); color: var(--texte); font: 16px var(--police); }
-.disc-saisie .bouton { min-width: var(--cible); height: var(--cible); padding: 0 .9375rem; flex: none; }
-.joindre { cursor: pointer; padding: 0; position: relative; }
+.disc-saisie .bouton { min-width: var(--bouton); flex: none; }
+.joindre { cursor: pointer; padding: 0; }
 .joindre input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .joindre:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 #disc-cv { display: none; }
@@ -264,6 +295,11 @@ a { color: var(--accent); }
 .action-notif { pointer-events: auto; display: flex; align-items: center; gap: .6875rem; padding: .6875rem .8125rem; background: var(--surface); color: var(--texte);
   border: 1px solid var(--bord); border-left: 4px solid var(--accent); border-radius: var(--rayon); box-shadow: 0 8px 24px rgb(0 0 0 / .18); min-width: 0; }
 .action-notif[data-etat="echec"] { border-left-color: var(--alerte); }
+.action-notif[data-etat="fin"], .action-notif[data-etat="sortie"] { border-left-color: var(--ok); }
+.action-notif[data-etat="fin"] .action-icone, .action-notif[data-etat="sortie"] .action-icone { color: var(--ok); }
+/* Fermeture automatique : fondu léger (400 ms, voir DUREE_FONDU dans actions_en_cours_controller.js). */
+.action-notif { transition: opacity .4s ease, transform .4s ease; }
+.action-notif[data-etat="sortie"] { opacity: 0; transform: translateY(6px); pointer-events: none; }
 .action-icone { display: inline-flex; flex: none; color: var(--accent); }
 .action-notif[data-etat="echec"] .action-icone { color: var(--alerte); }
 .action-icone svg { width: 1.375rem; height: 1.375rem; }
@@ -272,13 +308,14 @@ a { color: var(--accent); }
 .action-texte { font-weight: 600; }
 .action-meta [data-role="minuteur"] { font-variant-numeric: tabular-nums; }
 .action-notif .roue { color: var(--accent); }
-.action-notif .action-fermer { min-width: var(--cible); }
+/* Croix en haut à droite, collée au coin de la notification (même bouton que les bandeaux). */
+.action-notif .action-fermer { align-self: flex-start; margin: -.5rem -.5625rem -.5rem 0; }
 .action-notif .action-fermer[hidden] { display: none; }
 @media (max-width: 640px) {
   .actions-en-cours { left: 8px; right: 8px; width: auto; bottom: calc(var(--hauteur-nav) + env(safe-area-inset-bottom) + 8px); }
 }
 @media (min-width: 1000px) { html[data-discussion="ouverte"] .actions-en-cours { right: 416px; } }
-@media (prefers-reduced-motion: reduce) { .roue svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .roue svg { animation: none; } .action-notif[data-etat="sortie"] { transform: none; } }
 /* Tirer pour actualiser (app installée) */
 .tirer-actualiser { position: fixed; top: env(safe-area-inset-top); left: 50%; z-index: 60; display: flex; align-items: center; gap: 8px;
   min-height: 40px; padding: 8px 1rem; border: 1px solid var(--bord); border-radius: 999px; background: var(--surface); color: var(--texte);
@@ -289,3 +326,124 @@ a { color: var(--accent); }
 @keyframes tirer-tour { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .tirer-actualiser[data-etat="actualisation"] .tirer-roue { animation: none; } }
 @media (display-mode: standalone) { html, body { overscroll-behavior-y: contain; } }
+
+/* Recherches enregistrées et concordance (R49 à R56). */
+.recherche { position: relative; }
+.recherche:hover { border-color: var(--accent); }
+.recherche h2 { overflow-wrap: anywhere; }
+.recherche h2 a { color: var(--texte); text-decoration: none; }
+.recherche h2 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--rayon); } /* lien étendu : toute la carte est cliquable */
+.recherche h2 a:focus-visible { outline: none; }
+.recherche h2 a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
+.recherche .rangee, .recherche .recherche-notifier { position: relative; z-index: 1; } /* les contrôles passent au-dessus du lien étendu */
+.recherche-notifier .interrupteur { justify-content: flex-start; }
+.recherche-notifier .interrupteur input { order: -1; }
+.puces-ou { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.puces-ou .ou { font-size: .8125rem; color: var(--doux); }
+.puces-ou .badge { white-space: normal; }
+.notif-tel { display: flex; flex-direction: column; gap: 8px; }
+.notif-tel [hidden] { display: none; }
+.notif-tel .bouton { margin-top: 8px; }
+.notif-tel .rangee .bouton { margin-top: 0; }
+
+/* Confirmation dans la page (R51, R55) : le groupe se fond dans la rangée, la boîte prend toute la largeur. */
+.confirmation-groupe { display: contents; }
+.confirmation { flex: 1 1 100%; border: 1px solid var(--alerte); border-radius: 8px; padding: .75rem; background: var(--rouge-fond); color: var(--rouge-texte);
+                display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.confirmation[hidden] { display: none; }
+.confirmation .bouton.secondaire { background: var(--surface); }
+.confirmation.neutre { border-color: var(--accent); background: var(--accent-doux); color: var(--texte); }
+
+/* Formulaire de recherche (R52) : cases de filtre de même taille, une ligne ou une colonne selon la largeur ; curseur de seuil. */
+.cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: 8px; }
+.case { display: flex; align-items: center; gap: 8px; min-height: var(--cible); padding: 4px .625rem; border: 1px solid var(--bord); border-radius: 8px;
+        background: var(--surface); font-size: .875rem; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
+.case input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.case:has(input:checked) { border-color: var(--accent); background: var(--accent-doux); }
+.case:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+fieldset.carte { min-width: 0; margin: 0; }
+fieldset.carte legend { font-weight: 700; padding: 0 6px; }
+.curseur { display: flex; flex-direction: column; gap: 4px; }
+.curseur label { font-weight: 600; }
+.curseur .ligne { display: flex; align-items: center; gap: .75rem; }
+.curseur input[type=range] { flex: 1; min-width: 0; min-height: 32px; padding: 0; margin: 0; accent-color: var(--accent); }
+.curseur output { flex: none; min-width: 3.5rem; text-align: right; font-weight: 700; font-size: 1.125rem; }
+
+/* Filtres de la liste des offres : icône à droite du nombre d'offres, pastille du nombre de filtres, formulaire au clic. */
+.filtres { display: flex; flex-direction: column; gap: .75rem; }
+.filtres-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.filtres-tete p .badge { margin-left: 4px; }
+.bouton.filtres-bouton { width: var(--bouton); padding: 0; }
+.filtres-bouton[aria-expanded="true"] { background: var(--accent-doux); border-color: var(--accent); }
+.filtres-nombre { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--accent-texte);
+                  font-size: .6875rem; font-weight: 700; line-height: 18px; text-align: center; }
+
+/* Offres : résumé de la recherche, concordance, panneau et compétences (R53 à R56). */
+.contexte { display: flex; flex-direction: column; gap: 4px; }
+/* Entête : intitulé et concordance à droite ; dessous, les infos à gauche, « Nouvelle » puis le cœur à droite. */
+.titre-offre { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.titre-offre h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.titre-offre .etiquettes { flex: 0 1 auto; max-width: 50%; }
+/* Focus posé par le script sur l'offre qui prend la place d'une offre écartée : pas de cadre. */
+.offre[tabindex="-1"]:focus { outline: none; }
+.tete-offre { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.infos-offre { flex: 1; min-width: 0; }
+.offre .actions { margin-top: .625rem; }
+.offre .actions > form { margin-left: auto; } /* Écarter tout à droite, loin de Postuler, même passé à la ligne */
+.badges-offre, .offre .etiquettes { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.badges-offre { flex: 0 1 auto; max-width: 50%; text-align: right; }
+.offre:has(.badge.sous-seuil) { border-style: dashed; }
+/* Cœur des favoris : vide ou plein, l'état est aussi donné par aria-pressed. */
+.favori .bouton { --bouton: 28px; width: var(--bouton); padding: 0; }
+.favori .bouton::after { inset: -9px; } /* 26 px sans les bordures + 2 × 9 : zone tactile de 44 px */
+.favori .bouton svg { width: .9375rem; height: .9375rem; }
+.favori .bouton[aria-pressed="true"] { color: var(--alerte); border-color: var(--alerte); }
+.favori .bouton[aria-pressed="true"] path { fill: currentColor; }
+/* Texte à 3 lignes ; « … voir plus » recouvre la fin de la troisième. Sans JavaScript, le texte reste entier. */
+@media (scripting: enabled) { .texte-replie:not(.entier) { position: relative; max-height: 3lh; overflow: hidden; cursor: pointer; } }
+.voir-plus { appearance: none; border: 0; padding: 0; background: var(--surface); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.texte-replie:not(.entier) .voir-plus { position: absolute; right: 0; bottom: 0; padding-left: 4px; box-shadow: -12px 0 10px var(--surface); }
+.voir-plus::after { content: ""; position: absolute; inset: -20px 0 0 -8px; } /* sous le doigt : plus haut que la ligne */
+/* « voir moins » reste à droite, comme « voir plus » : au bout de la dernière ligne, ou dessous si elle est pleine. */
+.texte-replie.entier { display: flow-root; }
+.texte-replie.entier .voir-plus { position: relative; float: right; padding-left: 4px; }
+.texte-replie.entier .voir-plus::after { inset: -12px -8px; }
+.cadre-concordance { display: block; margin-top: .5rem; }
+/* Pendant un recalcul, l'ajout d'une compétence de la même offre attend : un second envoi interromprait le premier. */
+.cadre-concordance[aria-busy="true"] .competence .bouton { opacity: .5; pointer-events: none; }
+.badge.concord { font-size: .8125rem; padding: 4px .625rem; white-space: normal; text-align: left; }
+.badge.concord.forte { background: var(--vert-fond); color: var(--vert-texte); }
+.badge.concord.moyenne { background: var(--jaune-fond); color: var(--jaune-texte); }
+.badge.concord.faible { background: var(--rouge-fond); color: var(--rouge-texte); }
+.badge.concord.inconnue { background: var(--gris-fond); color: var(--texte); border: 1px dashed var(--doux); }
+.badge.concord .court { display: none; }
+/* Téléphone : juste le pourcentage, à la taille de « Nouvelle » ; le reste n'est plus que lu (sous le seuil, la bordure en pointillés demeure). */
+@media (max-width: 640px) {
+    .badge.concord { position: relative; font-size: .6875rem; padding: 2px .625rem; white-space: nowrap; }
+    .badge.concord .court { display: inline; }
+    .badge.concord .complet, .badge.concord.inconnue, .badge.sous-seuil { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.detail-concordance { border-top: 1px solid var(--bord); }
+.detail-concordance > summary { min-height: var(--cible); display: flex; align-items: center; font-weight: 600; font-size: .875rem; color: var(--accent); cursor: pointer; }
+.detail-concordance .panneau { display: flex; flex-direction: column; gap: 1rem; padding-bottom: 8px; }
+.panneau h3 { margin: 0 0 6px; }
+.preuves, .competences { list-style: none; margin: 0; padding: 0; }
+.preuves { display: flex; flex-direction: column; gap: 8px; }
+.preuves li { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; overflow-wrap: anywhere; }
+.preuves .signe { font-weight: 700; }
+.preuves .signe.oui { color: var(--vert-texte); }
+.preuves .signe.non { color: var(--rouge-texte); }
+.preuves small { display: block; color: var(--doux); font-size: .8125rem; }
+.competence { padding: 10px 0; border-bottom: 1px solid var(--bord); display: flex; flex-direction: column; gap: 6px; }
+.competence .tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.competence .nom { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.competence .lien-profil { font-size: .8125rem; color: var(--doux); overflow-wrap: anywhere; }
+.competence .rangee { align-items: stretch; }
+.pied-panneau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Branchement MCP : nombre en attente dans le menu (« À confirmer »), repère sur « Plus », réglages à copier. */
+.nav-compte { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+              background: var(--accent); color: var(--accent-texte); font-size: .6875rem; font-weight: 700; line-height: 18px; }
+.nav label.nav-plus-label { position: relative; }
+.nav-plus-label .nav-compte { position: absolute; top: 4px; left: calc(50% + 6px); }
+.extrait { margin: 0; padding: .5625rem .6875rem; border-radius: 8px; background: var(--gris-fond); font-size: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }

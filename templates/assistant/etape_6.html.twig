@@ -1,8 +1,47 @@
-{# Étape 6 : bientôt disponible (R33). Aucun jeton n'est affiché ici : le contenu viendra avec le lot du serveur MCP. #}
-<p class="bandeau info"><strong>Bientôt disponible.</strong> Le branchement dans Claude (MCP) sera proposé dans une prochaine mise à jour. Il restera facultatif.</p>
-<details>
-    <summary class="bouton lien">Voir ce qui est prévu</summary>
-    <div class="pile" inert aria-disabled="true" style="opacity: .55; margin-top: 12px">
-        <p class="petit">Un jeton (masqué par défaut), puis la commande à copier pour <strong>Claude Code</strong> et la configuration de <strong>Claude Desktop</strong> (via mcp-remote, voir docs/mcp.md).</p>
+{# Étape 6 : brancher Claude (facultatif). Le jeton n'est rendu que juste après sa création, et jamais en clair dans le texte visible. #}
+<p>Branché à l'appli, Claude peut lire votre suivi et proposer des changements. Il n'écrit jamais rien sans votre confirmation : ses propositions arrivent sur l'écran <a href="{{ path('propositions') }}">À confirmer</a>.</p>
+
+{% if not mcp.hoteAccepte %}
+    <div class="bandeau alerte" role="alert">
+        {{ ux_icon('lucide:triangle-alert', {'aria-hidden': 'true'}) }}
+        <div class="bandeau-texte pile">
+            <span>Claude ne pourra pas joindre l'appli par l'adresse « {{ mcp.hote }} » : elle n'est pas autorisée.</span>
+            <span>Ajoutez « {{ mcp.hote }} » aux hôtes autorisés du serveur (ligne MCP_HOTES_AUTORISES du fichier .env.local), puis rechargez cette page.</span>
+        </div>
     </div>
-</details>
+{% endif %}
+
+{% if mcp.jeton %}
+    <twig:Carte titre="Votre jeton, affiché une seule fois" data-turbo-temporary>
+        <p>Copiez maintenant le réglage de votre client : il contient le jeton, qui ne sera plus montré ensuite.</p>
+        <twig:SecretMasque :valeur="mcp.jeton" libelle="Jeton" />
+        {% for reglage in mcp.reglages %}
+            <div class="pile" data-controller="copier" data-copier-contenu-value="{{ reglage.copie }}">
+                <p><strong>{{ reglage.libelle }}</strong></p>
+                <pre class="mono extrait">{{ reglage.visible }}</pre>
+                <button type="button" class="bouton secondaire" data-action="copier#copier">Copier<span class="sr-only"> : {{ reglage.libelle }}</span></button>
+                <span class="petit" role="status" data-copier-target="retour"></span>
+            </div>
+        {% endfor %}
+    </twig:Carte>
+{% endif %}
+
+{% if mcp.configure %}
+    <twig:Carte titre="Jeton configuré">
+        {% if mcp.impose %}
+            <p>Ce jeton est fixé par la configuration du serveur, qui est prioritaire : il ne se remplace pas depuis l'appli.</p>
+        {% else %}
+            {% if not mcp.jeton %}<p class="doux">Le jeton ne se réaffiche pas. S'il est perdu, remplacez-le.</p>{% endif %}
+            <div class="rangee">
+                <twig:Confirmation declencheur="Remplacer le jeton" titre="Remplacer le jeton ?" message="Les clients déjà branchés cesseront de fonctionner tant qu'ils n'auront pas le nouveau." confirmer="Remplacer" action="{{ path('mcp_jeton_remplacer') }}" jeton="branchement_mcp" />
+                <twig:Confirmation declencheur="Débrancher" titre="Débrancher Claude ?" message="Le jeton est effacé : les clients déjà branchés cesseront de fonctionner." confirmer="Débrancher" action="{{ path('mcp_debrancher') }}" jeton="branchement_mcp" />
+            </div>
+        {% endif %}
+    </twig:Carte>
+{% else %}
+    <form method="post" action="{{ path('mcp_jeton_creer') }}" class="pile">
+        <input type="hidden" name="_token" value="{{ csrf_token('branchement_mcp') }}">
+        <p class="doux">Le jeton est le mot de passe que Claude présentera à l'appli.</p>
+        <button type="submit" class="bouton">Créer le jeton</button>
+    </form>
+{% endif %}

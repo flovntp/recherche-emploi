@@ -6,29 +6,44 @@
 {% block title %}Événements · VNTP Emploi{% endblock %}
 
 {% block body %}
-    <twig:Onglets libelle="Événements" :actif="onglet" :elements="[
-        {cle: 'tous', libelle: 'À venir', url: path('evenements', type ? {type: type.value} : {})},
-        {cle: 'suivis', libelle: 'Suivis (' ~ nombreSuivis ~ ')', url: path('evenements', {onglet: 'suivis'}|merge(type ? {type: type.value} : {}))},
-    ]" />
+    {# Tant qu'il manque une étape, l'écran dit laquelle et y mène ; les filtres n'apparaissent que s'il y a quelque chose à filtrer. #}
+    {% set prete = sourceConfiguree and zones is not empty %}
+    {% set filtree = type or onglet == 'suivis' %}
+    {% if prete or filtree or evenements is not empty %}
+        <twig:Onglets libelle="Événements" :actif="onglet" :elements="[
+            {cle: 'tous', libelle: 'À venir', url: path('evenements', type ? {type: type.value} : {})},
+            {cle: 'suivis', libelle: 'Suivis (' ~ nombreSuivis ~ ')', url: path('evenements', {onglet: 'suivis'}|merge(type ? {type: type.value} : {}))},
+        ]" />
 
-    <div class="puces" role="group" aria-label="Type d'événement">
-        <a class="puce" href="{{ path('evenements', onglet == 'suivis' ? {onglet: 'suivis'} : {}) }}"{% if not type %} aria-current="true"{% endif %}>Tous</a>
-        {% for t in types %}
-            <a class="puce" href="{{ path('evenements', {type: t.value}|merge(onglet == 'suivis' ? {onglet: 'suivis'} : {})) }}"{% if type and type.value == t.value %} aria-current="true"{% endif %}>{{ t.libelle }}</a>
-        {% endfor %}
-    </div>
+        <div class="puces" role="group" aria-label="Type d'événement">
+            <a class="puce" href="{{ path('evenements', onglet == 'suivis' ? {onglet: 'suivis'} : {}) }}"{% if not type %} aria-current="true"{% endif %}>Tous</a>
+            {% for t in types %}
+                <a class="puce" href="{{ path('evenements', {type: t.value}|merge(onglet == 'suivis' ? {onglet: 'suivis'} : {})) }}"{% if type and type.value == t.value %} aria-current="true"{% endif %}>{{ t.libelle }}</a>
+            {% endfor %}
+        </div>
+    {% endif %}
 
-    {% if not sourceConfiguree %}
-        <p class="message message-erreur" role="alert">Source non configurée : renseignez FRANCE_TRAVAIL_CLIENT_ID et FRANCE_TRAVAIL_CLIENT_SECRET pour récupérer les événements de votre zone.</p>
-    {% else %}
+    {% if prete %}
+        <details class="carte depliant"{% if erreurVille %} open{% endif %}>
+            <summary>Autour de {{ zones|map(z => z[0] ~ ' (' ~ (z[1] ?? rayonParDefaut) ~ ' km)')|join(', ') }} · Changer</summary>
+            {{ include('evenement/_ville.html.twig', {bouton: 'Changer de ville'}) }}
+        </details>
         <form method="post" action="{{ path('evenements_actualiser') }}" {{ al.attributs('Recherche des événements emploi', 'quelques secondes', 'Actualisation…', 'calendar') }}>
             <input type="hidden" name="_token" value="{{ csrf_token('evenement') }}">
             <button type="submit" class="bouton secondaire">Actualiser les événements</button>
         </form>
+    {% else %}
+        {{ include('evenement/_guide.html.twig') }}
     {% endif %}
 
     {% if evenements is empty %}
-        <twig:Etat titre="Aucun événement à venir." message="Les événements de votre zone apparaissent après une actualisation." />
+        {% if filtree %}
+            <twig:Etat titre="{{ onglet == 'suivis' ? 'Aucun événement suivi' : 'Aucun événement' }}{{ type ? ' de ce type' }}.">
+                <a class="bouton secondaire" href="{{ path('evenements') }}">Voir tous les événements</a>
+            </twig:Etat>
+        {% elseif prete %}
+            <twig:Etat titre="Aucun événement à venir." message="Touchez « Actualiser les événements » pour chercher ceux de votre zone." />
+        {% endif %}
     {% else %}
         <div class="cartes">
             {% for evenement in evenements %}

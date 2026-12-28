@@ -19,7 +19,9 @@ use App\Offre\ErreurSource;
 use App\Offre\ResultatSource;
 use App\Offre\OffreBrute;
 use App\Offre\RegistreSources;
+use App\Offre\SourceCadencee;
 use App\Offre\SourceOffres;
+use App\Recherche\RechercheOffre;
 use App\Recherche\CritereRecherche;
 use App\Recherche\ExecutionRecherche;
 use App\Recherche\NouvellesOffresTrouvees;
@@ -48,6 +50,7 @@ final class ExecutionRechercheTest extends BaseDeDonneesTestCase
             new ZoneParDefaut(Montage::stockReglages(), $villeEnv, $rayonEnv),
             $this->em,
             $dispatcher,
+            $this->suiviNouveautes(),
         );
     }
 
@@ -100,6 +103,78 @@ final class ExecutionRechercheTest extends BaseDeDonneesTestCase
         self::assertSame(0, $resultat->nouvelles);
         self::assertSame([], $this->annonces);
         self::assertSame(0, $recherche->getDernieresNouvelles());
+    }
+
+    public function testUneOffreDejaVueParUneAutreRechercheEstNouvellePourLaSeconde(): void
+    {
+        $execution = $this->execution([$this->source('adzuna')]);
+        $premiere = $this->recherche(true);
+        $seconde = $this->recherche(true);
+
+        $r1 = $execution->executer($premiere, new \DateTimeImmutable('2026-12-24 08:00:00'));
+        $r2 = $execution->executer($seconde, new \DateTimeImmutable('2026-12-24 08:05:00'));
+        $r3 = $execution->executer($premiere, new \DateTimeImmutable('2026-12-24 14:00:00'));
+
+        self::assertCount(1, $this->offres()->findAll(), 'une seule offre, partagée');
+        self::assertSame(1, $r1->nouvelles);
+        self::assertSame(1, $r2->nouvelles, 'nouvelle pour la seconde recherche, même si la première la connaît');
+        self::assertSame($r1->offresNouvelles[0]->getId(), $r2->offresNouvelles[0]->getId());
+        self::assertSame(0, $r3->nouvelles, 'la première recherche ne la revoit pas comme nouvelle');
+        self::assertCount(2, $this->annonces);
+        self::assertSame([$r2->offresNouvelles[0]], $this->annonces[1]->offres);
+    }
+
+    public function testLeLienRechercheOffreSupprimeAvecLaRecherche(): void
+    {
+        $recherche = $this->recherche(true);
+        $this->execution([$this->source('adzuna')])->executer($recherche, new \DateTimeImmutable('2026-12-24 08:00:00'));
+        self::assertCount(1, $this->em->getRepository(RechercheOffre::class)->findAll());
+
+        $this->em->clear(); // comme une requête suivante : la recherche est relue en base
+        $this->em->remove($this->em->find(Recherche::class, $recherche->getId()));
+        $this->em->flush();
+
+        self::assertCount(0, $this->em->getRepository(RechercheOffre::class)->findAll());
+        self::assertCount(1, $this->offres()->findAll(), 'l\'offre reste');
+    }
+
+    public function testUnPassageDeVeilleNoteLeDernierPassageMaisPasLExecutionManuelle(): void
+    {
+        $execution = $this->execution([$this->source('adzuna')]);
+        $recherche = $this->recherche(true);
+
+        $execution->executer($recherche, new \DateTimeImmutable('2026-12-24 08:00:00'));
+        self::assertNull($recherche->getDernierPassage());
+
+        $execution->executer($recherche, new \DateTimeImmutable('2026-12-24 14:00:00'), true);
+        self::assertSame('2026-12-24 14:00', $recherche->getDernierPassage()?->format('Y-m-d H:i'));
+    }
+
+    public function testUneSourceCadenceeNonDueNeDonneQueSonCache(): void
+    {
+        $source = new SourceCadenceeFactice(false);
+        $execution = $this->execution([$source]);
+
+        $execution->executer($this->recherche(true), new \DateTimeImmutable('2026-12-24 08:00:00'), true);
+        self::assertSame(0, $source->appels, 'pas due : aucun appel, même dans la veille');
+        self::assertSame(1, $source->lecturesDuCache);
+
+        $source->due = true;
+        $execution->executer($this->recherche(true), new \DateTimeImmutable('2026-12-24 14:00:00'), true);
+        self::assertSame(1, $source->appels);
+    }
+
+    public function testLaRechercheIaRecoitTousLesIntitulesEnUnSeulAppel(): void
+    {
+        $fournisseur = new FournisseurWebFactice(['offres' => [[
+            'intitule' => 'Développeur PHP', 'date_publication' => '2026-12-23', 'url' => 'https://exemple.test/offres/1',
+        ]]]);
+        $source = new RechercheIa(Montage::registre($fournisseur), new ArrayAdapter(), new MockClock('2026-12-24 08:00:00'));
+        $recherche = $this->recherche(true, null, null, 'Développeur PHP', 'Consultant Symfony', 'Architecte logiciel');
+
+        $this->execution([$source])->executer($recherche, new \DateTimeImmutable('2026-12-24 08:00:00'), true);
+
+        self::assertSame(1, $fournisseur->appels, 'un appel par recherche, pas par intitulé');
     }
 
     public function testLaZoneParDefautCompleteVilleEtRayon(): void
@@ -275,5 +350,57 @@ final class SourceFactice implements SourceOffres
         }
 
         return new ResultatSource([new OffreBrute($this->id, md5($critere->intitule), $critere->intitule, 'Acme', $critere->ville, $critere->remote)], $this->complet);
+    }
+}
+
+/** Source à cadence propre : due ou non, compte ses appels réels et ses lectures du cache. */
+final class SourceCadenceeFactice implements SourceCadencee
+{
+    use ChercheLesOffres;
+
+    public int $appels = 0;
+    public int $lecturesDuCache = 0;
+
+    public function __construct(public bool $due)
+    {
+    }
+
+    public function identifiant(): string
+    {
+        return 'cadencee';
+    }
+
+    public function nom(): string
+    {
+        return 'Source cadencée';
+    }
+
+    public function estConfiguree(): bool
+    {
+        return true;
+    }
+
+    public function accepte(CritereRecherche $critere): bool
+    {
+        return true;
+    }
+
+    public function due(CritereRecherche $critere): bool
+    {
+        return $this->due;
+    }
+
+    public function enCache(CritereRecherche $critere): ResultatSource
+    {
+        ++$this->lecturesDuCache;
+
+        return new ResultatSource([], false);
+    }
+
+    public function rechercher(CritereRecherche $critere): ResultatSource
+    {
+        ++$this->appels;
+
+        return new ResultatSource([]);
     }
 }

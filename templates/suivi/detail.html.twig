@@ -1,16 +1,15 @@
 {% extends 'base.html.twig' %}
-{% import 'components/action_longue.html.twig' as al %}
 
 {% form_theme formulaire 'form/theme.html.twig' %}
 
 {% set titre_ecran = 'Candidature' %}
+{% set retour_ecran = {chemin: path('suivi'), nom: 'Suivi des candidatures'} %}
 
 {% block title %}{{ candidature.entreprise }} · Suivi · VNTP Emploi{% endblock %}
 
 {% block body %}
     {% set jeton = csrf_token('suivi' ~ candidature.id) %}
     <div class="rangee entre">
-        <a class="bouton lien" href="{{ path('suivi') }}">← Retour au suivi</a>
         <twig:BadgeStatut :statut="candidature.statut.value" :relanceDue="candidature.relanceDue(maintenant)" />
     </div>
     <h2>{{ candidature.entreprise }} · {{ candidature.intitule }}</h2>
@@ -43,6 +42,7 @@
             </twig:Carte>
 
             <twig:Carte titre="Brouillon de relance par l'IA" niveau="3">
+                {% import 'components/action_longue.html.twig' as al %}
                 <p class="doux petit">L'IA rédige un texte à relire : il n'est jamais envoyé ni enregistré.</p>
                 <form method="post" action="{{ path('suivi_brouillon', {id: candidature.id}) }}" {{ al.attributs('{fournisseur} rédige votre relance', 'quelques dizaines de secondes', 'Rédaction…', 'sparkles') }}>
                     <input type="hidden" name="_token" value="{{ jeton }}">

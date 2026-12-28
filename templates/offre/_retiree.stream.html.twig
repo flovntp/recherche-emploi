@@ -1,0 +1,6 @@
+{# Réponse Turbo Stream à Écarter et Rétablir : la carte quitte la liste affichée (animation : assets/retrait_offre.js), et une
+   offre écartée quitte aussi les favoris. Variables : idOffre, nombreFavoris. #}
+<turbo-stream action="remove" target="offre-{{ idOffre }}"></turbo-stream>
+<turbo-stream action="update" target="favoris-nombre">
+    <template>{{ include('offre/_favoris_nombre.html.twig') }}</template>
+</turbo-stream>

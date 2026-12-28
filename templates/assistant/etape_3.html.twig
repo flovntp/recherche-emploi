@@ -5,10 +5,13 @@
 {% for carte in cartes %}
     <section class="carte pile" aria-labelledby="source-{{ carte.identifiant }}">
         <div class="rangee entre">
-            <h3 id="source-{{ carte.identifiant }}">{{ carte.nom }}{% if carte.facultative %} <span class="facultatif">facultatif</span>{% endif %}</h3>
+            <h3 id="source-{{ carte.identifiant }}" class="titre-source" tabindex="-1">{{ carte.nom }}{% if carte.facultative %} <span class="facultatif">facultatif</span>{% endif %}</h3>
             <twig:Badge :couleur="carte.etat.couleur">{{ carte.etat.libelle }}</twig:Badge>
         </div>
         <p class="petit">{{ carte.description }} <a href="{{ carte.lien }}" target="_blank" rel="noopener">{{ carte.libelleLien }}</a></p>
+        {% if carte.demarche and carte.etat.value != 'configuree' %}
+            <ol class="ordre petit">{% for etape_cle in carte.demarche %}<li>{{ etape_cle }}</li>{% endfor %}</ol>
+        {% endif %}
         {% if carte.quota %}<p class="petit doux">{{ carte.quota }}</p>{% endif %}
         {% if carte.erreur %}<p class="bandeau alerte" role="alert">{{ carte.erreur }}</p>{% endif %}
         <form method="post" action="{{ path('assistant_source', {identifiant: carte.identifiant}) }}" class="pile" {{ al.attributs('', '', 'Test…') }}>
@@ -25,6 +28,9 @@
                 <button type="submit" class="bouton{{ carte.facultative ? ' secondaire' : '' }}">
                     {{ carte.erreur ? 'Réessayer' : 'Enregistrer et tester' }}
                 </button>
+                {% if carte.identifiant == 'france_travail' and carte.etat.value == 'configuree' %}
+                    <a class="bouton secondaire" href="{{ path('evenements') }}">Voir les événements</a>
+                {% endif %}
             </div>
         </form>
     </section>

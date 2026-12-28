@@ -15,7 +15,7 @@
 
     <twig:EtapesProgression :lignes="lignes" :courante="etape.value" />
 
-    <h2 class="titre-etape" id="titre-etape" tabindex="-1" data-controller="focus">{{ etape.libelle }}</h2>
+    <h2 class="titre-etape" id="titre-etape" tabindex="-1" data-controller="focus">{{ etape.libelle }}{% if etape.facultative %} <span class="petit doux">(facultatif)</span>{% endif %}</h2>
     {% if statut.value == 'erreur' and detail|default %}
         <div class="bandeau alerte" role="alert" data-controller="fermer">
             <span class="bandeau-texte">{{ detail }}</span>
@@ -31,12 +31,10 @@
         {% else %}
             <span></span>
         {% endif %}
-        {% if etape.disponible %}
-            <form method="post" action="{{ path('assistant_passer', {numero: etape.value}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
-                <button type="submit" class="bouton secondaire">Passer pour l'instant</button>
-            </form>
-        {% endif %}
+        <form method="post" action="{{ path('assistant_passer', {numero: etape.value}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
+            <button type="submit" class="bouton secondaire">Passer pour l'instant</button>
+        </form>
         {% if suivant %}
             <a class="bouton" href="{{ path('assistant_etape', {numero: suivant.value}) }}">Suivant</a>
         {% else %}

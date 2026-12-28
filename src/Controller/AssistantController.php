@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Assistant\ErreurAssistant;
 use App\Assistant\EtapeAssistant;
 use App\Assistant\Etape\RegistreEtapes;
 use App\Assistant\RedirectionVersAssistant;
@@ -46,7 +45,7 @@ final class AssistantController extends AbstractController
             'etape' => $etape,
             'statut' => $this->suivi->statut($etape),
             'lignes' => $this->suivi->lignes(),
-            'suivant' => $this->suivante($etape),
+            'suivant' => $etape->suivante(),
         ] + $this->etapes->donnees($etape));
     }
 
@@ -69,15 +68,9 @@ final class AssistantController extends AbstractController
     {
         $etape = EtapeAssistant::from($numero);
         if ($this->jetonValide($request)) {
-            try {
-                $this->suivi->marquer($etape, StatutEtape::Passee);
-            } catch (ErreurAssistant $e) {
-                $this->addFlash('erreur', $e->getMessage());
-
-                return $this->redirectToRoute('assistant_etape', ['numero' => $numero]);
-            }
+            $this->suivi->marquer($etape, StatutEtape::Passee);
         }
-        $suivante = $this->suivante($etape);
+        $suivante = $etape->suivante();
 
         return null === $suivante ? $this->redirectToRoute('assistant_pret') : $this->redirectToRoute('assistant_etape', ['numero' => $suivante->value]);
     }
@@ -91,14 +84,6 @@ final class AssistantController extends AbstractController
         }
 
         return $this->redirectToRoute('offres');
-    }
-
-    /** L'étape qui suit, sans passer par les étapes « bientôt » depuis la dernière étape disponible ; null : écran final. */
-    private function suivante(EtapeAssistant $etape): ?EtapeAssistant
-    {
-        $suivante = $etape->suivante();
-
-        return null !== $suivante && $suivante->disponible() ? $suivante : null;
     }
 
     private function jetonValide(Request $request): bool

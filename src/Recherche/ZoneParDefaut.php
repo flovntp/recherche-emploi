@@ -19,10 +19,15 @@ class ZoneParDefaut
 
     public function ville(): ?string
     {
-        $ville = trim((string) $this->reglages->charger()->getVilleParDefaut());
-        $ville = '' !== $ville ? $ville : trim($this->villeEnv);
+        $ville = $this->villeChoisie() ?? trim($this->villeEnv);
 
         return '' === $ville ? null : $ville;
+    }
+
+    /** La ville choisie dans l'outil (écran Événements), sans le repli sur l'environnement. */
+    public function villeChoisie(): ?string
+    {
+        return $this->reglages->charger()->getVilleParDefaut();
     }
 
     public function rayonKm(): ?int

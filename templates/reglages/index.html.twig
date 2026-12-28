@@ -1,46 +1,36 @@
 {% extends 'base.html.twig' %}
 
-{% form_theme formulaire 'form/theme.html.twig' %}
+{% form_theme formulaireIa 'form/theme.html.twig' %}
+{% form_theme formulaireRelance 'form/theme.html.twig' %}
 
 {% set titre_ecran = 'Réglages' %}
 
 {% block title %}Réglages · VNTP Emploi{% endblock %}
 
 {% block body %}
-    <twig:Carte titre="Configuration" data-ux="R34">
-        <twig:ListeConfiguration :lignes="configuration" />
-        <p class="doux petit">Les étapes passées ou en erreur se reprennent à tout moment. Les étapes « bientôt disponible » ne bloquent rien.</p>
-    </twig:Carte>
+    {# Le test se joue dans ce cadre : la page ne remonte pas, et l'état des étapes suit le résultat. #}
+    <turbo-frame id="reglages-ia" class="pile" target="_top" data-controller="cadre-stable" data-action="turbo:frame-missing->cadre-stable#garder">
+        <twig:Carte titre="Configuration" data-ux="R34">
+            <twig:ListeConfiguration :lignes="configuration" />
+            <p class="doux petit">Les étapes passées ou en erreur se reprennent à tout moment. Les étapes facultatives ne bloquent rien.</p>
+        </twig:Carte>
 
-    <twig:Carte titre="Fournisseur d'IA">
-        <p class="doux petit">
-            L'IA passe par la CLI officielle installée sur ce serveur. Les jetons et clés (<code>CLAUDE_CODE_OAUTH_TOKEN</code>,
-            <code>MISTRAL_API_KEY</code>) se saisissent dans l'assistant de configuration (étape 1) ou dans l'environnement du serveur,
-            qui reste prioritaire ; ils ne sont jamais réaffichés. Enregistrez avant de tester.
-        </p>
+        <twig:Carte titre="IA utilisée" data-ux="R21">
+            {{ include('reglages/_ia.html.twig', {formulaire: formulaireIa, fournisseurs: fournisseurs, resultat: resultatTest}, with_context = false) }}
+            <div data-cadre-stable-target="message"></div>
+        </twig:Carte>
+    </turbo-frame>
 
-        {{ form_start(formulaire, {attr: {class: 'pile'}}) }}
-            {{ form_errors(formulaire) }}
-            {{ form_row(formulaire.fournisseur) }}
-            {% for identifiant, fournisseur in fournisseurs %}
-                <details class="carte depliant"{% if formulaire.vars.submitted %} open{% endif %}>
-                    <summary>{{ fournisseur.nom }}</summary>
-                    <div class="pile">
-                        {{ form_row(formulaire.parametres[identifiant].binaire) }}
-                        {{ form_row(formulaire.parametres[identifiant].delai) }}
-                    </div>
-                </details>
-            {% endfor %}
-            {{ form_row(formulaire.relanceJours) }}
-            {{ form_rest(formulaire) }}
+    <twig:Carte titre="Relance des candidatures">
+        {{ form_start(formulaireRelance, {attr: {class: 'pile'}}) }}
+            {{ form_errors(formulaireRelance) }}
+            {{ form_row(formulaireRelance.relanceJours) }}
+            {{ form_row(formulaireRelance.rappelRelances) }}
+            {% if aucunAppareil %}
+                <p class="petit">Aucun appareil n'est abonné : <a href="{{ path('assistant_etape', {numero: 5}) }}">activer les notifications</a>.</p>
+            {% endif %}
+            {{ form_rest(formulaireRelance) }}
             <button type="submit" class="bouton">Enregistrer</button>
-        {{ form_end(formulaire) }}
-    </twig:Carte>
-
-    <twig:Carte titre="Tester la connexion">
-        {% for identifiant, fournisseur in fournisseurs %}
-            <twig:FournisseurIaLigne :identifiant="identifiant" :nom="fournisseur.nom" :disponible="fournisseur.disponible" />
-        {% endfor %}
-        <p class="doux petit">Le test envoie une demande minimale et peut prendre quelques secondes. Le résultat s'affiche en haut de la page.</p>
+        {{ form_end(formulaireRelance) }}
     </twig:Carte>
 {% endblock %}

@@ -71,6 +71,7 @@ x-app: &app
     - HIMALAYAS_ENABLED
     - JOBICY_ENABLED
     - ADZUNA_APPELS_PAR_MOIS
+    - VAPID_SUJET
     - OFFRE_ABSENCES_MAX
   # Même dossier de code pour php et worker.
   volumes:

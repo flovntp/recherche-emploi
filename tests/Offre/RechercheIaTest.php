@@ -29,9 +29,9 @@ final class RechercheIaTest extends TestCase
         ];
     }
 
-    private function source(FournisseurIa $fournisseur, ?ArrayAdapter $cache = null): RechercheIa
+    private function source(FournisseurIa $fournisseur, ?ArrayAdapter $cache = null, ?MockClock $horloge = null): RechercheIa
     {
-        return new RechercheIa(Montage::registre($fournisseur), $cache ?? new ArrayAdapter(), new MockClock('2026-12-24 10:00:00'));
+        return new RechercheIa(Montage::registre($fournisseur), $cache ?? new ArrayAdapter(), $horloge ?? new MockClock('2026-12-24 10:00:00'));
     }
 
     public function testConvertitUneReponseEtEcarteLesOffresInvalides(): void
@@ -56,7 +56,29 @@ final class RechercheIaTest extends TestCase
         self::assertSame(sha1('exemple.test/offres/1'), $offre->idExterne);
     }
 
-    public function testUnSeulAppelParCritereEtParJour(): void
+    public function testReinterrogeToutesLesSixHeuresSeulement(): void
+    {
+        $fournisseur = new FournisseurWebFactice(['offres' => [$this->offre('https://exemple.test/offres/1', '2026-12-20')]]);
+        $horloge = new MockClock('2026-12-24 10:00:00');
+        $source = $this->source($fournisseur, new ArrayAdapter(), $horloge);
+        $critere = new CritereRecherche('PHP ou Symfony', true);
+
+        self::assertTrue($source->due($critere));
+        $source->rechercher($critere);
+        self::assertFalse($source->due($critere));
+
+        $horloge->sleep(6 * 3600 - 1);
+        self::assertFalse($source->due($critere));
+        self::assertCount(1, $source->rechercher($critere)->offres, 'avant 6 h : le cache, sans appel');
+        self::assertSame(1, $fournisseur->appels);
+
+        $horloge->sleep(1);
+        self::assertTrue($source->due($critere));
+        $source->rechercher($critere);
+        self::assertSame(2, $fournisseur->appels, 'à 6 h : un nouvel appel');
+    }
+
+    public function testUnSeulAppelParCritereDansLesSixHeures(): void
     {
         $fournisseur = new FournisseurWebFactice(['offres' => [$this->offre('https://exemple.test/offres/1', '2026-12-20')]]);
         $cache = new ArrayAdapter();

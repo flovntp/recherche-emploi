@@ -19,7 +19,7 @@
     </head>
     <body data-controller="tirer-pour-actualiser">
         <div class="principal">
-            <twig:BarreEcran :titre="titre_ecran ?? 'VNTP Emploi'" />
+            <twig:BarreEcran :titre="titre_ecran ?? 'VNTP Emploi'" :retour="retour_ecran ?? null" />
             <main class="contenu">
                 <twig:MessagesFlash />
                 {% block body %}{% endblock %}
@@ -32,6 +32,7 @@
              data-action="action-longue:debut@window->actions-en-cours#ajouter action-longue:fin@window->actions-en-cours#terminer">
             <template data-role="icones">
                 <span data-nom="roue">{{ ux_icon('lucide:loader-circle', {'aria-hidden': 'true'}) }}</span>
+                <span data-nom="succes">{{ ux_icon('lucide:circle-check', {'aria-hidden': 'true'}) }}</span>
                 <span data-nom="echec">{{ ux_icon('lucide:circle-alert', {'aria-hidden': 'true'}) }}</span>
                 <span data-nom="sparkles">{{ ux_icon('lucide:sparkles', {'aria-hidden': 'true'}) }}</span>
                 <span data-nom="plug-zap">{{ ux_icon('lucide:plug-zap', {'aria-hidden': 'true'}) }}</span>
@@ -47,7 +48,7 @@
                         <p class="action-meta petit doux"><span data-role="duree"></span> <span data-role="minuteur" aria-hidden="true"></span></p>
                     </div>
                     <span class="roue" data-role="roue" aria-hidden="true"></span>
-                    <button type="button" class="bouton secondaire action-fermer" data-role="fermer" data-action="actions-en-cours#fermer" hidden>Fermer</button>
+                    <button type="button" class="bandeau-fermer action-fermer" data-role="fermer" data-action="actions-en-cours#fermer" aria-label="Fermer la notification" hidden>{{ ux_icon('lucide:x', {'aria-hidden': 'true'}) }}</button>
                 </div>
             </template>
         </div>

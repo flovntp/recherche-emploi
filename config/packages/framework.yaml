@@ -5,6 +5,11 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
+    # Derrière `tailscale serve` (réseau privé de Docker), l'appli reçoit du HTTP : l'en-tête du relais lui rend le
+    # HTTPS d'origine, pour que les adresses complètes (branchement de Claude, « À confirmer ») soient les bonnes.
+    trusted_proxies: 'private_ranges'
+    trusted_headers: ['x-forwarded-proto']
+
     http_client:
         scoped_clients:
             # Import d'un CV publié en ligne (page web ou PDF distant).
@@ -44,6 +49,14 @@ framework:
                     Accept: 'application/json'
                 timeout: 30
                 max_duration: 60
+            # Taux de change de la Banque centrale européenne (XML public, sans clé).
+            ecb.client:
+                base_uri: 'https://www.ecb.europa.eu'
+                headers:
+                    User-Agent: 'VNTP Emploi (open source)'
+                timeout: 5
+                max_duration: 10
+                max_redirects: 2
             geo.client:
                 base_uri: 'https://geo.api.gouv.fr'
                 timeout: 10

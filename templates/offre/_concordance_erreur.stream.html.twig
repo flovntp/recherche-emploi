@@ -1,0 +1,4 @@
+{# Erreur d'une action de concordance, affichée dans l'offre concernée. Variables : offreId, message. #}
+<turbo-stream action="update" target="concordance-message-{{ offreId }}">
+    <template><p class="bandeau alerte" role="alert">{{ message }}</p></template>
+</turbo-stream>

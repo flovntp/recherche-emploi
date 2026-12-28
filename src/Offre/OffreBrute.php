@@ -22,6 +22,10 @@ final readonly class OffreBrute
         public ?string $url = null,
         public ?string $description = null,
         public ?\DateTimeImmutable $expireLe = null,
+        /** Texte entier de l'annonce (voir HtmlEnTexte), seulement si la source le donne. */
+        public ?string $texteComplet = null,
+        /** Devise du salaire (code ISO 4217, « CAD ») : les montants restent dans celle-ci ; null : inconnue. */
+        public ?string $salaireDevise = null,
     ) {
     }
 }

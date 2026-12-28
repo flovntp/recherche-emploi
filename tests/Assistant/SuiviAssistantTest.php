@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Assistant;
 
 use App\Assistant\ConstatConfiguration;
-use App\Assistant\ErreurAssistant;
 use App\Assistant\EtapeAssistant;
 use App\Assistant\StatutEtape;
 use App\Assistant\SuiviAssistant;
 use App\Tests\Support\BaseDeDonneesTestCase;
 use Symfony\Component\Clock\MockClock;
 
-/** État de l'assistant côté serveur : reprise, étapes passées puis reprises, « configuration complète » avec 5 et 6 « bientôt ». */
+/** État de l'assistant côté serveur : reprise, étapes passées puis reprises, « configuration complète » sans les étapes facultatives 5 et 6. */
 final class SuiviAssistantTest extends BaseDeDonneesTestCase
 {
     /** @param list<EtapeAssistant> $dejaFaites ce que l'instance contient déjà, sans passer par l'assistant */
@@ -42,8 +41,8 @@ final class SuiviAssistantTest extends BaseDeDonneesTestCase
         foreach (EtapeAssistant::requises() as $etape) {
             self::assertSame(StatutEtape::AFaire, $suivi->statut($etape));
         }
-        self::assertSame(StatutEtape::Bientot, $suivi->statut(EtapeAssistant::Installation));
-        self::assertSame(StatutEtape::Bientot, $suivi->statut(EtapeAssistant::Mcp));
+        self::assertSame(StatutEtape::AFaire, $suivi->statut(EtapeAssistant::Installation));
+        self::assertSame(StatutEtape::AFaire, $suivi->statut(EtapeAssistant::Mcp));
     }
 
     public function testLeParcoursReprendALaBonneEtapeMemeAvecUnAutreObjet(): void
@@ -74,7 +73,7 @@ final class SuiviAssistantTest extends BaseDeDonneesTestCase
         self::assertTrue($suivi->complete());
     }
 
-    public function testLaConfigurationEstCompleteAvecLesEtapesCinqEtSixBientot(): void
+    public function testLaConfigurationEstCompleteSansLesEtapesFacultatives(): void
     {
         $suivi = $this->suivi();
         foreach (EtapeAssistant::requises() as $etape) {
@@ -85,27 +84,21 @@ final class SuiviAssistantTest extends BaseDeDonneesTestCase
         self::assertNull($suivi->courante());
         $lignes = $suivi->lignes();
         self::assertCount(6, $lignes);
-        self::assertSame(StatutEtape::Bientot, $lignes[4]->statut);
-        self::assertSame(StatutEtape::Bientot, $lignes[5]->statut);
-        self::assertNull($lignes[4]->statut->actionLibelle(), 'pas de « Reprendre » pour une étape bientôt disponible');
+        self::assertSame(StatutEtape::AFaire, $lignes[4]->statut);
+        self::assertSame(StatutEtape::AFaire, $lignes[5]->statut);
+        self::assertSame([], $suivi->aReprendre(), 'une étape facultative à faire n\'est pas « à reprendre »');
     }
 
-    public function testUneEtapeBientotNeSeValidePasEtNeSePassePas(): void
+    public function testUneEtapeFacultativeSeValideEtSePasse(): void
     {
         $suivi = $this->suivi();
 
-        foreach ([EtapeAssistant::Installation, EtapeAssistant::Mcp] as $etape) {
-            foreach ([StatutEtape::Faite, StatutEtape::Passee] as $statut) {
-                try {
-                    $suivi->marquer($etape, $statut);
-                    self::fail('Une étape « bientôt » ne doit pas se valider.');
-                } catch (ErreurAssistant) {
-                    $this->addToAssertionCount(1);
-                }
-            }
-        }
-        $this->expectException(ErreurAssistant::class);
-        $suivi->marquer(EtapeAssistant::Fournisseur, StatutEtape::Bientot);
+        $suivi->marquer(EtapeAssistant::Installation, StatutEtape::Faite);
+        $suivi->marquer(EtapeAssistant::Mcp, StatutEtape::Passee);
+
+        self::assertSame(StatutEtape::Faite, $suivi->statut(EtapeAssistant::Installation));
+        self::assertSame(StatutEtape::Passee, $suivi->statut(EtapeAssistant::Mcp));
+        self::assertSame(EtapeAssistant::Fournisseur, $suivi->courante(), 'elles ne remplacent pas les étapes requises');
     }
 
     public function testUneEtapeEnErreurSeReprendEtGardeSonMessage(): void

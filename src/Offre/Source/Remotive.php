@@ -13,7 +13,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Offres en télétravail de Remotive (API publique sans clé). Source tierce : un seul appel pour toute
  * l'exécution et au plus un toutes les 6 h (liste complète gardée en cache, filtrée localement par intitulé).
- * Mention obligatoire : afficher « via Remotive » et renvoyer vers l'annonce sur Remotive.
+ * Mention obligatoire : citer Remotive (bouton « Voir l'annonce (Remotive) ») et renvoyer vers l'annonce sur Remotive.
  */
 final class Remotive extends SourceTeletravail
 {
@@ -91,6 +91,7 @@ final class Remotive extends SourceTeletravail
             salaireTexte: ReponseJson::texte($job['salary'] ?? null),
             url: ReponseJson::url($job['url'] ?? null),
             description: ReponseJson::texte($job['description'] ?? null),
+            texteComplet: ReponseJson::texteLong($job['description'] ?? null),
         );
     }
 }

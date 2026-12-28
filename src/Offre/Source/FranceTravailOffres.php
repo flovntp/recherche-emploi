@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Offre\Source;
 
+use App\Devise\ConvertisseurEuros;
 use App\FranceTravail\DroitNonAccorde;
 use App\FranceTravail\GeocodeurCommune;
 use App\FranceTravail\JetonFranceTravail;
@@ -166,6 +167,8 @@ final class FranceTravailOffres implements SourceOffres
             salaireTexte: ReponseJson::texte($r['salaire']['libelle'] ?? null),
             url: ReponseJson::url($r['origineOffre']['urlOrigine'] ?? null),
             description: $description,
+            texteComplet: ReponseJson::texteLong($r['description'] ?? null),
+            salaireDevise: ConvertisseurEuros::EURO,
         );
     }
 }

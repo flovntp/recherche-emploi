@@ -4,24 +4,33 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Assistant\EtapeAssistant;
+use App\Assistant\StatutEtape;
 use App\Assistant\SuiviAssistant;
-use App\Ia\FournisseurIa;
+use App\Configuration\CoffreSecrets;
 use App\Ia\RegistreFournisseurs;
+use App\Notification\AbonnementPushRepository;
+use App\Reglages\DelaiRelanceType;
 use App\Reglages\Reglages;
-use App\Reglages\ReglagesType;
+use App\Reglages\ReglagesIaType;
 use App\Reglages\StockReglages;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class ReglagesController extends AbstractController
 {
+    /** Résultat du test, gardé en session le temps de la redirection : il s'affiche dans le bloc « IA utilisée », pas en haut de page. */
+    private const CLE_RESULTAT_TEST = 'reglages_test_ia';
+
     public function __construct(
         private readonly RegistreFournisseurs $registre,
         private readonly StockReglages $stock,
         private readonly SuiviAssistant $assistant,
+        private readonly CoffreSecrets $coffre,
+        private readonly AbonnementPushRepository $abonnements,
     ) {
     }
 
@@ -29,56 +38,86 @@ final class ReglagesController extends AbstractController
     public function index(Request $request): Response
     {
         $reglages = $this->stock->charger();
-        $formulaire = $this->createForm(ReglagesType::class, $this->donnees($reglages), ['fournisseurs' => $this->registre->tous()]);
-        $formulaire->handleRequest($request);
+        $ia = $this->createForm(ReglagesIaType::class, $this->donneesIa($reglages), ['fournisseurs' => $this->registre->tous()]);
+        $relance = $this->createForm(DelaiRelanceType::class, [
+            'relanceJours' => $reglages->getRelanceJours(),
+            'rappelRelances' => $reglages->isRappelRelances(),
+        ]);
 
-        if ($formulaire->isSubmitted() && $formulaire->isValid()) {
-            $this->enregistrer($reglages, $formulaire->getData());
-            $this->addFlash('succes', 'Réglages enregistrés.');
+        if ($this->estValide($ia, $request)) {
+            $this->enregistrerIa($reglages, $ia->getData());
+            $request->getSession()->set(self::CLE_RESULTAT_TEST, $this->testerIa($reglages->getFournisseurActif()));
+
+            return $this->redirectToRoute('reglages');
+        }
+        if ($this->estValide($relance, $request)) {
+            $this->enregistrerRelance($reglages, $relance->getData());
+            $this->addFlash('succes', 'Réglages de relance enregistrés.');
 
             return $this->redirectToRoute('reglages');
         }
 
         return $this->render('reglages/index.html.twig', [
-            'formulaire' => $formulaire,
+            'formulaireIa' => $ia,
+            'formulaireRelance' => $relance,
             'fournisseurs' => $this->registre->tous(),
+            'resultatTest' => $request->getSession()->remove(self::CLE_RESULTAT_TEST),
             'configuration' => $this->assistant->lignes(),
-        ], new Response(status: $formulaire->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+            'aucunAppareil' => [] === $this->abonnements->tous(),
+        ], new Response(status: $ia->isSubmitted() || $relance->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
-    #[Route('/reglages/tester/{identifiant}', name: 'reglages_tester', methods: ['POST'])]
-    public function tester(string $identifiant, Request $request): RedirectResponse
+    /** @param array{relanceJours: int, rappelRelances: bool} $donnees */
+    private function enregistrerRelance(Reglages $reglages, array $donnees): void
     {
-        $fournisseur = $this->registre->trouver($identifiant) ?? throw $this->createNotFoundException();
-        if ($this->isCsrfTokenValid('tester-'.$identifiant, (string) $request->request->get('_token'))) {
-            $this->signaler($fournisseur);
-        } else {
-            $this->addFlash('erreur', 'Jeton de sécurité invalide, réessayez.');
+        $reglages->setRelanceJours((int) $donnees['relanceJours']);
+        $reglages->setRappelRelances((bool) $donnees['rappelRelances']);
+        $this->stock->enregistrer();
+    }
+
+    private function estValide(FormInterface $formulaire, Request $request): bool
+    {
+        $formulaire->handleRequest($request);
+
+        return $formulaire->isSubmitted() && $formulaire->isValid();
+    }
+
+    /**
+     * Un échec ne touche pas à l'étape 1 du guidage : la passer « en erreur » renverrait toute l'appli vers l'assistant.
+     *
+     * @return array{type: string, message: string}
+     */
+    private function testerIa(?string $identifiant): array
+    {
+        $fournisseur = null === $identifiant ? null : $this->registre->trouver($identifiant);
+        if (null === $fournisseur) {
+            return ['type' => 'avertissement', 'message' => 'Aucune IA choisie : les fonctions qui s\'en servent sont arrêtées.'];
         }
-
-        return $this->redirectToRoute('reglages');
-    }
-
-    private function signaler(FournisseurIa $fournisseur): void
-    {
         set_time_limit(0);
         $resultat = $fournisseur->testerConnexion();
-        $this->addFlash($resultat->reussi ? 'succes' : 'erreur', sprintf('%s : %s', $fournisseur->nom(), $resultat->message));
+        if ($resultat->reussi) {
+            $this->assistant->marquer(EtapeAssistant::Fournisseur, StatutEtape::Faite);
+        }
+
+        return [
+            'type' => $resultat->reussi ? 'succes' : 'erreur',
+            'message' => $this->coffre->masquer($resultat->message),
+        ];
     }
 
-    /** @return array{fournisseur: ?string, relanceJours: int, parametres: array<string, array<string, mixed>>} */
-    private function donnees(Reglages $reglages): array
+    /** @return array{fournisseur: ?string, parametres: array<string, array<string, mixed>>} */
+    private function donneesIa(Reglages $reglages): array
     {
         $parametres = [];
         foreach (array_keys($this->registre->tous()) as $identifiant) {
             $parametres[$identifiant] = $reglages->getParametresIa()[$identifiant] ?? ['binaire' => '', 'delai' => null];
         }
 
-        return ['fournisseur' => $reglages->getFournisseurActif(), 'relanceJours' => $reglages->getRelanceJours(), 'parametres' => $parametres];
+        return ['fournisseur' => $reglages->getFournisseurActif(), 'parametres' => $parametres];
     }
 
-    /** @param array{fournisseur: ?string, relanceJours: int, parametres: array<string, array<string, mixed>>} $donnees */
-    private function enregistrer(Reglages $reglages, array $donnees): void
+    /** @param array{fournisseur: ?string, parametres: array<string, array<string, mixed>>} $donnees */
+    private function enregistrerIa(Reglages $reglages, array $donnees): void
     {
         $parametres = [];
         foreach ($donnees['parametres'] as $identifiant => $saisi) {
@@ -88,7 +127,6 @@ final class ReglagesController extends AbstractController
             ], static fn (mixed $v): bool => null !== $v && '' !== $v);
         }
         $reglages->setFournisseurActif($donnees['fournisseur']);
-        $reglages->setRelanceJours((int) $donnees['relanceJours']);
         $reglages->setParametresIa($parametres);
         $this->stock->enregistrer();
     }

@@ -1,0 +1,4 @@
+{# Texte replié à 3 lignes avec « … voir plus / voir moins » ; un texte de 4 lignes au plus reste entier (contrôleur « texte-replie ») ;
+   un clic sur le texte coupé le déplie aussi.
+   Variables : texte, classe (facultative). #}
+<p class="texte-replie {{ classe|default('') }}" data-controller="texte-replie" data-action="click->texte-replie#deplier">{{ texte }} <button type="button" class="voir-plus" aria-expanded="false" hidden data-texte-replie-target="bouton" data-action="texte-replie#basculer:stop">… voir plus</button></p>

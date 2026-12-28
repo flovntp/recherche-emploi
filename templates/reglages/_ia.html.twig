@@ -1,0 +1,31 @@
+{% import 'components/action_longue.html.twig' as al %}
+{# Bloc « IA utilisée » (R21) : le choix, le test juste en dessous avec son résultat, puis les réglages avancés repliés. #}
+{% macro envoyer() %}
+    <button type="submit" class="bouton">{{ ux_icon('lucide:plug-zap', {'aria-hidden': 'true'}) }}Enregistrer et tester</button>
+{% endmacro %}
+<p class="doux petit">
+    Elle analyse votre CV, calcule la concordance des offres, rédige vos CV, lettres et relances, et répond dans la discussion.
+    Seul Claude Code peut aussi chercher des offres sur le web et noter dans l'appli depuis la discussion.
+</p>
+<form name="{{ formulaire.vars.full_name }}" method="post" action="{{ path('reglages') }}" class="pile" data-turbo-frame="reglages-ia" {{ al.attributs('Test de votre IA', 'quelques secondes', 'Test…', 'plug-zap') }}>
+    {{ form_errors(formulaire) }}
+    {{ form_row(formulaire.fournisseur) }}
+    {{ _self.envoyer() }}
+    {% if resultat %}<twig:Bandeau :type="resultat.type" :message="resultat.message" />{% endif %}
+    <p class="doux petit">Une IA à installer, ou un jeton à changer ? <a href="{{ path('assistant_etape', {numero: 1}) }}">Voir les étapes de connexion</a></p>
+    <details class="depliant"{% if not formulaire.parametres.vars.valid %} open{% endif %}>
+        <summary>Réglages avancés</summary>
+        <div class="pile">
+            <p class="doux petit">À changer seulement si le programme d'une IA est introuvable, ou si elle manque de temps pour répondre.</p>
+            {% for identifiant, fournisseur in fournisseurs %}
+                <div class="experience">
+                    <h3>{{ fournisseur.nom }}</h3>
+                    {{ form_row(formulaire.parametres[identifiant].binaire) }}
+                    {{ form_row(formulaire.parametres[identifiant].delai) }}
+                </div>
+            {% endfor %}
+            {{ _self.envoyer() }}
+        </div>
+    </details>
+    {{ form_rest(formulaire) }}
+</form>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Offre;
 
+use App\Recherche\RechercheOffre;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -51,14 +52,20 @@ class OffreRepository extends ServiceEntityRepository
         return array_values($qb->getQuery()->getResult());
     }
 
-    public function compterNouvelles(?\DateTimeImmutable $reference): int
+    /** @return list<Offre> les favoris, le plus récemment ajouté d'abord ; les offres expirées restent */
+    public function favoris(): array
     {
-        $qb = $this->createQueryBuilder('o')->select('COUNT(o.id)')->where('o.ecartee = false AND o.expiree = false');
-        if (null !== $reference) {
-            $qb->andWhere('o.premiereVue > :reference')->setParameter('reference', $reference);
-        }
+        return array_values($this->createQueryBuilder('o')
+            ->where('o.favoriLe IS NOT NULL')
+            ->orderBy('o.favoriLe', 'DESC')
+            ->addOrderBy('o.id', 'DESC')
+            ->getQuery()->getResult());
+    }
 
-        return (int) $qb->getQuery()->getSingleScalarResult();
+    public function nombreFavoris(): int
+    {
+        return (int) $this->createQueryBuilder('o')->select('COUNT(o.id)')
+            ->where('o.favoriLe IS NOT NULL')->getQuery()->getSingleScalarResult();
     }
 
     /** @return list<string> les types de contrat présents en base, pour le filtre */
@@ -77,6 +84,10 @@ class OffreRepository extends ServiceEntityRepository
             $motif = '%'.str_replace(['%', '_', '\\'], '', mb_strtolower($texte)).'%';
             $qb->andWhere('LOWER(o.intitule) LIKE :texte OR LOWER(o.entreprise) LIKE :texte')
                 ->setParameter('texte', $motif);
+        }
+        if (null !== $filtre->recherche) {
+            $qb->andWhere('EXISTS (SELECT 1 FROM '.RechercheOffre::class.' ro WHERE ro.offre = o AND ro.recherche = :recherche)')
+                ->setParameter('recherche', $filtre->recherche);
         }
         if (null !== $filtre->source && '' !== $filtre->source) {
             $qb->andWhere('EXISTS (SELECT 1 FROM '.OffreSource::class.' ls WHERE ls.offre = o AND ls.source = :source)')

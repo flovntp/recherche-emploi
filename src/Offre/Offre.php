@@ -17,6 +17,7 @@ class Offre
 {
     public const REMOTE = 'Full remote';
     public const DESCRIPTION_MAX = 600;
+    public const TEXTE_COMPLET_MAX = 8000;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -54,8 +55,20 @@ class Offre
     #[ORM\Column(type: Types::INTEGER, nullable: true)]
     private ?int $salaireMax = null;
 
+    /** Devise de salaireMin et salaireMax (code ISO 4217) ; null : inconnue, comptée comme des euros. */
+    #[ORM\Column(name: 'salaire_devise', type: Types::STRING, length: 3, nullable: true)]
+    private ?string $salaireDevise = null;
+
+    /** « source:idExterne » du lien qui a donné le salaire, seul autorisé à le mettre à jour. */
+    #[ORM\Column(name: 'salaire_origine', type: Types::STRING, length: 231, nullable: true)]
+    private ?string $salaireOrigine = null;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
+
+    /** Texte entier de l'annonce, pour l'analyse par l'IA : jamais affiché ni renvoyé par MCP. */
+    #[ORM\Column(name: 'texte_complet', type: Types::TEXT, nullable: true)]
+    private ?string $texteComplet = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $premiereVue;
@@ -66,6 +79,10 @@ class Offre
     #[ORM\Column(type: Types::BOOLEAN)]
     private bool $ecartee = false;
 
+    /** Mise en favori à cette date (l'ordre de la page Favoris) ; null : pas en favori. */
+    #[ORM\Column(name: 'favori_le', type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $favoriLe = null;
+
     #[ORM\Column(type: Types::BOOLEAN)]
     private bool $expiree = false;
 
@@ -75,6 +92,7 @@ class Offre
 
     /** @var Collection<int, OffreSource> */
     #[ORM\OneToMany(targetEntity: OffreSource::class, mappedBy: 'offre', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $liens;
 
     public function __construct(string $empreinte, string $intitule, \DateTimeImmutable $vueLe)
@@ -147,9 +165,19 @@ class Offre
         return $this->salaireMax;
     }
 
+    public function getSalaireDevise(): ?string
+    {
+        return $this->salaireDevise;
+    }
+
     public function getDescription(): ?string
     {
         return $this->description;
+    }
+
+    public function getTexteComplet(): ?string
+    {
+        return $this->texteComplet;
     }
 
     public function getPremiereVue(): \DateTimeImmutable
@@ -167,14 +195,41 @@ class Offre
         return $this->ecartee;
     }
 
+    /** Écarter une offre la retire des favoris : elle ne peut pas être les deux. */
     public function setEcartee(bool $ecartee): void
     {
         $this->ecartee = $ecartee;
+        if ($ecartee) {
+            $this->favoriLe = null;
+        }
+    }
+
+    public function isFavori(): bool
+    {
+        return null !== $this->favoriLe;
+    }
+
+    /** Une offre écartée mise en favori revient dans la liste. Déjà en favori : sa date, donc sa place, ne change pas. */
+    public function mettreEnFavori(\DateTimeImmutable $le): void
+    {
+        $this->favoriLe ??= $le;
+        $this->ecartee = false;
+    }
+
+    public function retirerDesFavoris(): void
+    {
+        $this->favoriLe = null;
     }
 
     public function isExpiree(): bool
     {
         return $this->expiree;
+    }
+
+    /** @param \DateTimeImmutable|null $reference fin de la visite précédente (SuiviVisites) ; null : première visite, tout est nouveau */
+    public function estNouvelle(?\DateTimeImmutable $reference): bool
+    {
+        return !$this->expiree && (null === $reference || $this->premiereVue > $reference);
     }
 
     public function setExpiree(bool $expiree): void
@@ -209,7 +264,7 @@ class Offre
         return null;
     }
 
-    /** Complète les champs vides avec ce que dit une autre source ; ne remplace jamais une valeur connue. */
+    /** Complète les champs vides avec ce que dit une source ; seul le salaire peut être mis à jour (voir recevoirSalaire). */
     public function completerAvec(OffreBrute $brute): void
     {
         $this->entreprise ??= $brute->entreprise;
@@ -218,12 +273,47 @@ class Offre
         $this->contrat ??= $brute->contrat;
         $this->publieeLe ??= $brute->publieeLe;
         $this->expireLe ??= $brute->expireLe;
-        $this->description ??= self::raccourcir($brute->description);
-        if (null === $this->salaireTexte && null === $this->salaireMin && null === $this->salaireMax) {
-            $this->salaireTexte = $brute->salaireTexte;
-            $this->salaireMin = $brute->salaireMin;
-            $this->salaireMax = $brute->salaireMax;
+        $this->description ??= self::raccourcir($brute->description, self::DESCRIPTION_MAX);
+        // « ?? null » : une offre gardée en cache avant l'ajout du champ n'a pas la propriété.
+        $this->texteComplet ??= self::raccourcir($brute->texteComplet ?? null, self::TEXTE_COMPLET_MAX);
+        $this->recevoirSalaire($brute);
+    }
+
+    /**
+     * Texte, montants et devise vont toujours ensemble. Règle stable : le salaire appartient au lien (source + identifiant)
+     * qui l'a donné ; lui seul le remplace. Une autre source ne remplit qu'un salaire vide, ce qui évite qu'il change à
+     * chaque passage quand deux sources donnent des montants différents. Sans salaire reçu, l'ancien reste.
+     */
+    private function recevoirSalaire(OffreBrute $brute): void
+    {
+        if (null === $brute->salaireTexte && null === $brute->salaireMin && null === $brute->salaireMax) {
+            return;
         }
+        $origine = $brute->source.':'.$brute->idExterne;
+        $vide = null === $this->salaireTexte && null === $this->salaireMin && null === $this->salaireMax;
+        if (!$vide && !$this->aDonneLeSalaire($brute, $origine)) {
+            return;
+        }
+        $this->salaireTexte = $brute->salaireTexte;
+        $this->salaireMin = $brute->salaireMin;
+        $this->salaireMax = $brute->salaireMax;
+        $this->salaireDevise = $brute->salaireDevise ?? null;
+        $this->salaireOrigine = $origine;
+    }
+
+    /**
+     * Pour une offre enregistrée avant que l'origine soit notée, on la reconnaît à son premier lien (le plus ancien),
+     * ou à un texte de salaire identique.
+     */
+    private function aDonneLeSalaire(OffreBrute $brute, string $origine): bool
+    {
+        if (null !== $this->salaireOrigine) {
+            return $origine === $this->salaireOrigine;
+        }
+        $premier = $this->liens->first();
+
+        return (false !== $premier && $premier === $this->trouverLien($brute->source, $brute->idExterne))
+            || (null !== $brute->salaireTexte && $brute->salaireTexte === $this->salaireTexte);
     }
 
     /** Date d'expiration dépassée, ou plus aucune source ne la renvoie depuis au moins $absencesMax exécutions. */
@@ -241,13 +331,13 @@ class Offre
         return !$this->liens->isEmpty();
     }
 
-    private static function raccourcir(?string $texte): ?string
+    private static function raccourcir(?string $texte, int $maximum): ?string
     {
-        if (null === $texte || mb_strlen($texte) <= self::DESCRIPTION_MAX) {
+        if (null === $texte || mb_strlen($texte) <= $maximum) {
             return $texte;
         }
 
-        return rtrim(mb_substr($texte, 0, self::DESCRIPTION_MAX - 1)).'…';
+        return rtrim(mb_substr($texte, 0, $maximum - 1)).'…';
     }
 
     /** Renvoyée par une source : elle n'est plus « expirée », sauf si sa date d'expiration est dépassée. */

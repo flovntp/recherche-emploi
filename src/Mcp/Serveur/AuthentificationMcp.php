@@ -21,7 +21,7 @@ class AuthentificationMcp
     {
         $attendu = $this->coffre->lire(CoffreSecrets::MCP_TOKEN);
         if (null === $attendu) {
-            return new JsonResponse(['erreur' => 'Le serveur MCP est désactivé : aucun jeton n\'est configuré. Lancez « php bin/console app:mcp:generer-jeton », ou renseignez MCP_TOKEN dans .env.local.'], Response::HTTP_SERVICE_UNAVAILABLE);
+            return new JsonResponse(['erreur' => 'Le serveur MCP est désactivé : aucun jeton n\'est configuré. Dans l\'appli, ouvrez la configuration à l\'étape 6 « Branchement dans Claude », puis « Créer le jeton » (en secours : « php bin/console app:mcp:generer-jeton »).'], Response::HTTP_SERVICE_UNAVAILABLE);
         }
         $fourni = self::jetonFourni($requete);
         if (null === $fourni || !hash_equals($attendu, $fourni)) {

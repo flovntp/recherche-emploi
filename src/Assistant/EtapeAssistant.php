@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Assistant;
 
-/** Les six étapes de la configuration. Les étapes 5 et 6 sont « bientôt disponibles » : elles ne bloquent rien. */
+/** Les six étapes de la configuration. Les étapes 5 et 6 sont facultatives : elles ne bloquent rien. */
 enum EtapeAssistant: int
 {
     case Fournisseur = 1;
@@ -15,7 +15,7 @@ enum EtapeAssistant: int
     case Mcp = 6;
 
     /** Dernière étape qui compte pour « configuration complète ». */
-    private const DERNIERE_DISPONIBLE = 4;
+    private const DERNIERE_REQUISE = 4;
 
     public function libelle(): string
     {
@@ -29,9 +29,9 @@ enum EtapeAssistant: int
         };
     }
 
-    public function disponible(): bool
+    public function facultative(): bool
     {
-        return $this->value <= self::DERNIERE_DISPONIBLE;
+        return $this->value > self::DERNIERE_REQUISE;
     }
 
     public function precedente(): ?self
@@ -47,6 +47,6 @@ enum EtapeAssistant: int
     /** @return list<self> les étapes qui comptent pour « configuration complète » */
     public static function requises(): array
     {
-        return array_values(array_filter(self::cases(), static fn (self $e): bool => $e->disponible()));
+        return array_values(array_filter(self::cases(), static fn (self $e): bool => !$e->facultative()));
     }
 }

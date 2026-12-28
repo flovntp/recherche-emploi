@@ -1,5 +1,4 @@
 {% extends 'base.html.twig' %}
-{% import 'components/action_longue.html.twig' as al %}
 
 {% set titre_ecran = 'CV' %}
 
@@ -8,6 +7,7 @@
 {% block body %}
     {# États (R3) : vide (une phrase + créer un métier), rempli (arbre), chargement (bouton occupé), erreur (par métier, avec « Réessayer »). #}
     <twig:Carte titre="Nouveau métier">
+        {% import 'components/action_longue.html.twig' as al %}
         <form method="post" action="{{ path('bibliotheque_creer') }}" class="pile" {{ al.attributs('{fournisseur} rédige votre CV de base', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
             <input type="hidden" name="_token" value="{{ csrf_token('bibliotheque') }}">
             <label class="champ">Métier visé

@@ -1,0 +1,9 @@
+{# Cœur d'une offre : plein si elle est en favori. Variables : offre, rendreLeFocus (réponse Turbo : le bouton touché a été
+   remplacé, « autofocus » lui rend le focus du clavier, ce qui demande aussi un identifiant). #}
+<form method="post" action="{{ path('offre_favori', {id: offre.id}) }}" id="favori-{{ offre.id }}" class="favori">
+    <input type="hidden" name="_token" value="{{ csrf_token('offre-' ~ offre.id) }}">
+    <input type="hidden" name="favori" value="{{ offre.favori ? 0 : 1 }}">
+    <button type="submit" id="favori-bouton-{{ offre.id }}" class="bouton secondaire"{% if rendreLeFocus|default(false) %} autofocus{% endif %} aria-pressed="{{ offre.favori ? 'true' : 'false' }}" title="{{ offre.favori ? 'Retirer des favoris' : 'Ajouter aux favoris' }}">
+        {{ ux_icon('lucide:heart', {'aria-hidden': 'true'}) }}<span class="sr-only">Favori : {{ offre.intitule }}</span>
+    </button>
+</form>

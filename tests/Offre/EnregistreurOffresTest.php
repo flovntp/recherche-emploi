@@ -27,6 +27,29 @@ final class EnregistreurOffresTest extends BaseDeDonneesTestCase
         self::assertSame(Empreinte::calculer('Acme', 'PHP', 'Paris', true), Empreinte::calculer('Acme', 'PHP', 'Lyon', true), 'en remote la ville ne compte pas');
     }
 
+    public function testLaMemeAnnonceDeCinqSourcesDonneUneSeuleOffre(): void
+    {
+        $brutes = array_map(
+            static fn (string $source): OffreBrute => new OffreBrute(source: $source, idExterne: 'id-'.$source, intitule: 'Développeur PHP (H/F)', entreprise: 'Acme', remote: true, url: 'https://exemple.test/'.$source),
+            ['adzuna', 'himalayas', 'jobicy', 'remotive', 'ia'],
+        );
+
+        $lot = $this->enregistreur()->enregistrerLot($brutes, $this->maintenant());
+
+        self::assertSame(1, $lot->creees);
+        self::assertCount(1, $lot->offres);
+        self::assertCount(5, $this->offres()->findAll()[0]->getLiens(), 'un lien par source');
+    }
+
+    public function testLaMemeCommuneEcriteDifferemmentDonneLaMemeEmpreinte(): void
+    {
+        self::assertSame(
+            Empreinte::calculer('Acme', 'Développeur PHP', 'Lyon, Rhône', false),
+            Empreinte::calculer('Acme', 'Développeur PHP', 'Lyon (69)', false),
+            'Adzuna écrit « commune, département », les autres sources « commune (département) »',
+        );
+    }
+
     public function testCreeLesOffresEtCompteLesNouvelles(): void
     {
         $nouvelles = $this->enregistreur()->enregistrer([
@@ -86,6 +109,64 @@ final class EnregistreurOffresTest extends BaseDeDonneesTestCase
         $offre = $this->offres()->findAll()[0];
         self::assertInstanceOf(Offre::class, $offre);
         self::assertSame(Offre::DESCRIPTION_MAX, mb_strlen((string) $offre->getDescription()));
+    }
+
+    public function testUneOffreConnueRecoitSonTexteCompletAuPassageSuivant(): void
+    {
+        $this->enregistreur()->enregistrer([self::brute('jobicy')], $this->maintenant());
+        $this->em->clear();
+        $brute = new OffreBrute('jobicy', '1', 'Développeur PHP', 'Acme', remote: true, texteComplet: str_repeat('é', 9000));
+
+        $this->enregistreur()->enregistrer([$brute], $this->maintenant('2026-12-24 12:00:00'));
+
+        $this->em->clear();
+        self::assertSame(Offre::TEXTE_COMPLET_MAX, mb_strlen((string) $this->offres()->findAll()[0]->getTexteComplet()));
+    }
+
+    private static function payee(string $source, ?int $montant, ?string $devise = 'USD'): OffreBrute
+    {
+        $texte = null === $montant ? null : $montant.' '.$devise;
+
+        return new OffreBrute($source, 'id-'.$source, 'Développeur PHP', 'Acme', remote: true, salaireTexte: $texte, salaireMin: $montant, salaireMax: $montant, salaireDevise: null === $montant ? null : $devise);
+    }
+
+    /**
+     * @param list<OffreBrute> $brutes
+     *
+     * @return array{?string, ?int, ?int, ?string} le salaire enregistré après ce passage
+     */
+    private function salaireApres(array $brutes): array
+    {
+        $this->enregistreur()->enregistrer($brutes, $this->maintenant());
+        $this->em->clear();
+        $offre = $this->offres()->findAll()[0];
+
+        return [$offre->getSalaireTexte(), $offre->getSalaireMin(), $offre->getSalaireMax(), $offre->getSalaireDevise()];
+    }
+
+    public function testLaMemeSourceMetAJourToutLeSalaire(): void
+    {
+        $this->salaireApres([self::payee('jobicy', 35, null)]);
+
+        self::assertSame(['63700 USD', 63700, 63700, 'USD'], $this->salaireApres([self::payee('jobicy', 63700)]));
+        self::assertSame(['63700 USD', 63700, 63700, 'USD'], $this->salaireApres([self::payee('jobicy', null)]), 'un salaire absent n\'efface rien');
+    }
+
+    public function testUneAutreSourceNeRemplaceJamaisUnSalaireConnu(): void
+    {
+        $this->salaireApres([self::payee('jobicy', 50000)]);
+        $attendu = ['50000 USD', 50000, 50000, 'USD'];
+
+        self::assertSame($attendu, $this->salaireApres([self::payee('himalayas', 70000, 'CAD')]));
+        self::assertSame($attendu, $this->salaireApres([self::payee('himalayas', 70000, 'CAD'), self::payee('jobicy', 50000)]));
+    }
+
+    public function testLeSalaireResteALaSourceQuiLADonne(): void
+    {
+        $this->salaireApres([self::payee('jobicy', null), self::payee('himalayas', 70000, 'CAD')]);
+
+        self::assertSame(['70000 CAD', 70000, 70000, 'CAD'], $this->salaireApres([self::payee('jobicy', 50000)]));
+        self::assertSame(['80000 CAD', 80000, 80000, 'CAD'], $this->salaireApres([self::payee('himalayas', 80000, 'CAD')]));
     }
 
     public function testDeuxIntitulesRenvoientLaMemeOffreDansUnLot(): void
