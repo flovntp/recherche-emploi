@@ -178,6 +178,52 @@ final class SuiviCandidaturesTest extends BaseDeDonneesTestCase
         self::assertSame(1, $this->em->getRepository(Candidature::class)->count([]));
     }
 
+    public function testLeMessageDitQueLeCvNAPasEteJointAUneCandidatureDejaEnvoyee(): void
+    {
+        [$offre, $variante] = $this->offreEtVariante();
+        [$favorite] = $this->ajouteur()->ajouter($offre);
+        $this->miseAJour()->changerStatut($favorite, StatutCandidature::Envoyee);
+
+        [$candidature, $creee] = $this->ajouteur()->ajouter($offre, $variante);
+
+        self::assertSame(
+            'Cette candidature est déjà envoyée : ce CV et cette lettre n\'y ont pas été joints.',
+            $this->ajouteur()->message($candidature, $variante, $creee),
+        );
+    }
+
+    public function testLeMessageConfirmeLeCvEtLaLettreQuandLaMemeVarianteEstAjouteeDeuxFois(): void
+    {
+        [$offre, $variante] = $this->offreEtVariante();
+        $this->ajouteur()->ajouter($offre, $variante);
+
+        [$candidature, $creee] = $this->ajouteur()->ajouter($offre, $variante);
+
+        self::assertSame(
+            'Cette offre est déjà dans votre suivi, avec ce CV et cette lettre.',
+            $this->ajouteur()->message($candidature, $variante, $creee),
+        );
+    }
+
+    public function testLeMessageDitQueLePremierCvEstGardeQuandUnAutreEstAjoute(): void
+    {
+        [$offre, $premiere] = $this->offreEtVariante();
+        $this->ajouteur()->ajouter($offre, $premiere);
+        $metier = new Metier('Développeur PHP', 'developpeur-php', new \DateTimeImmutable('2026-12-20'));
+        $autre = new VarianteCv($metier, $offre, new \DateTimeImmutable('2026-12-22'));
+        $this->em->persist($metier);
+        $this->em->persist($autre);
+        $this->em->flush();
+
+        [$candidature, $creee] = $this->ajouteur()->ajouter($offre, $autre);
+
+        self::assertSame(
+            'Cette offre est déjà dans votre suivi avec un autre CV et une autre lettre : ils ont été gardés.',
+            $this->ajouteur()->message($candidature, $autre, $creee),
+        );
+        self::assertSame($premiere, $candidature->getVariante());
+    }
+
     public function testUnLienQuiNEstPasHttpEstIgnore(): void
     {
         [$offre, $variante] = $this->offreEtVariante('javascript:alert(1)');

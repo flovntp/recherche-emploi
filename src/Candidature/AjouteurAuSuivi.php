@@ -48,6 +48,17 @@ class AjouteurAuSuivi
         return [$this->miseAJour->creer($donnees, $offre, $variante), true];
     }
 
+    /** Ce que l'ajout a réellement fait du CV et de la lettre, à lire après ajouter(). */
+    public function message(Candidature $candidature, VarianteCv $variante, bool $creee): string
+    {
+        return match (true) {
+            $creee => 'Candidature ajoutée au suivi (À envoyer).',
+            $variante === $candidature->getVariante() => 'Cette offre est déjà dans votre suivi, avec ce CV et cette lettre.',
+            $candidature->getStatut()->estEnvoyee() => 'Cette candidature est déjà envoyée : ce CV et cette lettre n\'y ont pas été joints.',
+            default => 'Cette offre est déjà dans votre suivi avec un autre CV et une autre lettre : ils ont été gardés.',
+        };
+    }
+
     private static function lienWeb(?string $url): ?string
     {
         return null !== $url && 1 === preg_match('~^https?://~i', $url) ? mb_substr($url, 0, 500) : null;
