@@ -11,7 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Seul point d'entrée pour créer ou modifier une candidature : formulaire, ajout depuis Postuler, et plus tard la mise à jour par l'IA.
+ * Seul point d'entrée pour créer ou modifier une candidature : formulaire, ajout depuis Postuler ou les favoris, et plus tard la mise à jour par l'IA.
  * Il tient l'historique (une ligne par changement de statut) et la relance prévue.
  */
 class MiseAJourCandidature
@@ -61,6 +61,13 @@ class MiseAJourCandidature
             throw new \InvalidArgumentException('Le texte de l\'échange est vide.');
         }
         $candidature->ajouterEchange($texte, $this->horloge->now());
+        $this->em->flush();
+    }
+
+    public function joindreVariante(Candidature $candidature, VarianteCv $variante): void
+    {
+        $candidature->lierOffre($candidature->getOffre(), $variante);
+        $candidature->ajouterEchange('CV adapté et lettre joints à la candidature.', $this->horloge->now());
         $this->em->flush();
     }
 

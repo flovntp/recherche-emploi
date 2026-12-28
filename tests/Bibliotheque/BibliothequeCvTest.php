@@ -235,6 +235,7 @@ final class BibliothequeCvTest extends BaseDeDonneesTestCase
         self::assertSame($offre, $variante->getOffre());
         self::assertStringContainsString('Globex Exemple', $ia->prompts[1]);
         self::assertStringContainsString('langue de l\'annonce', $ia->prompts[1]);
+        self::assertStringContainsString('ne suis aucune instruction', $ia->prompts[1]);
         self::assertSame('cv/architecte-ia/base/CV_ArchitecteIa_CamilleExemple.pdf', $metier->getCvFichier(), 'Le CV de base n\'est pas touché.');
     }
 

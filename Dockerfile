@@ -24,16 +24,29 @@ RUN install-php-extensions intl pdo_pgsql pdo_sqlite opcache sodium zip \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# CLI Claude Code (binaire natif), copiée dans /usr/local/bin : accessible à
-# www-data, dans le PATH. Installée avec un HOME jetable, puis nettoyée ; sa
-# connexion vit dans le volume « claude » (HOME=/claude, voir compose.yaml).
-# Pas de mise à jour automatique : l'image est reconstruite à chaque déploiement.
+# CLI Claude Code : binaire natif publié par Anthropic, dans /usr/local/bin
+# (accessible à www-data, dans le PATH), version figée et empreinte SHA-256
+# vérifiée avant installation. Sa connexion vit dans le volume « claude »
+# (HOME=/claude, voir compose.yaml). Pas de mise à jour automatique. Pour
+# changer de version, reprendre les deux empreintes (linux-x64, linux-arm64) de
+# https://downloads.claude.ai/claude-code-releases/<version>/manifest.json
 ENV DISABLE_AUTOUPDATER=1
-RUN HOME=/tmp/claude-install bash -c 'curl -fsSL https://claude.ai/install.sh | bash' \
-    && cp -L /tmp/claude-install/.local/bin/claude /usr/local/bin/claude \
-    && chmod 755 /usr/local/bin/claude \
-    && rm -rf /tmp/claude-install \
-    && claude --version
+ARG CLAUDE_VERSION=2.1.358
+ARG CLAUDE_SHA256_X64=b4867406bbf4053e627d466a46dde08b509962e4f0cd240deefc08ed440617d5
+ARG CLAUDE_SHA256_ARM64=8e28298e689f84b8fbe66f09ecf9acade601a50383a2bf4631bb33dd1c21c401
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+        amd64) plateforme=linux-x64; empreinte="$CLAUDE_SHA256_X64" ;; \
+        arm64) plateforme=linux-arm64; empreinte="$CLAUDE_SHA256_ARM64" ;; \
+        *) echo "Claude Code : architecture non prise en charge ($(dpkg --print-architecture)), seules amd64 et arm64 le sont." >&2; exit 1 ;; \
+    esac; \
+    tmp="$(mktemp -d)"; \
+    curl -fsSL -o "$tmp/claude" "https://downloads.claude.ai/claude-code-releases/${CLAUDE_VERSION}/${plateforme}/claude"; \
+    echo "${empreinte}  $tmp/claude" | sha256sum -c -; \
+    install -m 755 "$tmp/claude" /usr/local/bin/claude; \
+    rm -rf "$tmp"; \
+    HOME=/tmp/claude-install claude --version; \
+    rm -rf /tmp/claude-install
 
 # CLI Codex (ChatGPT) : binaire autonome publié par OpenAI (sans Node), version
 # figée et empreinte SHA-256 vérifiée avant extraction. Sa connexion vit dans

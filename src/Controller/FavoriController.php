@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Candidature\AjouteurAuSuivi;
 use App\Devise\SalaireAffiche;
 use App\Offre\Concordance\AnalyseConcordanceRepository;
 use App\Offre\Offre;
@@ -20,6 +21,7 @@ use Symfony\UX\Turbo\TurboBundle;
 /**
  * Favoris : le cœur d'une offre et l'écran /favoris. Depuis la page (Turbo), seuls le cœur et le compteur changent ; sur
  * /favoris, une offre dont on retire le cœur reste donc affichée jusqu'au prochain chargement, pour pouvoir se raviser.
+ * Mettre en favori ajoute aussi l'offre au suivi (« À envoyer ») ; retirer le cœur ne touche pas au suivi.
  */
 final class FavoriController extends AbstractController
 {
@@ -45,14 +47,19 @@ final class FavoriController extends AbstractController
 
     /** « favori » dit l'état voulu (1 ou 0), et non « l'inverse » : un double envoi ne change rien. */
     #[Route('/offres/{id}/favori', name: 'offre_favori', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function changer(Request $request, Offre $offre): Response
+    public function changer(Request $request, Offre $offre, AjouteurAuSuivi $suivi): Response
     {
         if (!$this->isCsrfTokenValid('offre-'.$offre->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('erreur', 'Jeton de sécurité invalide, réessayez.');
 
             return $this->redirectToRoute('offres');
         }
-        $request->request->getBoolean('favori') ? $offre->mettreEnFavori($this->horloge->now()) : $offre->retirerDesFavoris();
+        if ($request->request->getBoolean('favori')) {
+            $offre->mettreEnFavori($this->horloge->now());
+            $suivi->ajouter($offre);
+        } else {
+            $offre->retirerDesFavoris();
+        }
         $this->em->flush();
         if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);

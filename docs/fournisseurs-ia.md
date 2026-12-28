@@ -6,7 +6,7 @@ VNTP Emploi génère CV et lettres en appelant la **CLI officielle** d'un fourni
 
 ## Dans Docker : Claude Code et Codex
 
-L'image Docker contient les CLI **Claude Code** et **Codex** (ChatGPT, version 0.180.0). Gemini et Mistral Vibe ne sont pas dans l'image : ils apparaissent « Introuvable » dans l'assistant et ne sont pas utilisables sans modifier l'image.
+L'image Docker contient les CLI **Claude Code** (version 2.1.358) et **Codex** (ChatGPT, version 0.180.0), en versions figées dont l'empreinte est vérifiée. Gemini et Mistral Vibe ne sont pas dans l'image : ils apparaissent « Introuvable » dans l'assistant et ne sont pas utilisables sans modifier l'image.
 
 - Avec Claude Code comme avec Codex, l'appli analyse le CV, calcule la concordance, rédige et répond par texte dans la discussion.
 - Seul Claude Code peut aussi chercher des offres sur le web et préparer des notes dans l'appli depuis la discussion (la personne confirme avant chaque écriture).
@@ -23,6 +23,24 @@ L'image Docker contient les CLI **Claude Code** et **Codex** (ChatGPT, version 0
 Ne jamais commiter un identifiant. Traitez-le comme un mot de passe.
 
 Les jetons saisis dans l'outil sont chiffrés en base : générez et sauvegardez d'abord la clé maîtresse, voir [Chiffrement des secrets](../README.md#chiffrement-des-secrets).
+
+## Ce que l'appli retire à l'IA
+
+Les annonces viennent d'Internet et peuvent contenir des instructions piégées. L'appli n'attend que du texte : elle lance donc chaque CLI sans outil.
+
+| CLI | Options ajoutées à chaque appel |
+|-----|--------------------------------|
+| Claude Code | `--tools ""`, `--setting-sources ""`, et une configuration MCP vide (`--strict-mcp-config`) |
+| Codex | voir plus bas |
+| Gemini CLI | `--policy config/ia/gemini-sans-outil.toml` (tout refuser), `--extensions none`, `--skip-trust` |
+| Mistral Vibe | `--enabled-tools aucun-outil --disabled-tools 're:.*'` : Vibe annonce encore ses outils à l'IA, mais refuse de les exécuter |
+
+- Deux exceptions, avec Claude Code seulement : la recherche d'offres garde les outils web, et la discussion garde les outils internes de l'appli (chaque écriture se confirme).
+- Options de Gemini et de Mistral essayées sur Gemini CLI 0.74.1 et Vibe 3.2.9, face à un faux serveur, sans compte réel. Une version plus ancienne peut refuser ces options.
+
+## Où trouver le programme
+
+Le programme lancé ne se choisit pas dans l'appli, pour qu'aucune page web ne puisse le changer. S'il n'est pas dans le `PATH` du serveur, indiquez son chemin complet dans `.env` : `CLAUDE_BIN`, `CODEX_BIN`, `GEMINI_BIN` ou `VIBE_BIN`.
 
 ## Où saisir le jeton ou la clé
 

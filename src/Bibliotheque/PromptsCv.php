@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Bibliotheque;
 
+use App\Ia\ConsigneSecurite;
+
 /** Consignes envoyées à l'IA pour les CV et les lettres (le schéma attendu est ajouté par le fournisseur). */
 final class PromptsCv
 {
@@ -31,7 +33,7 @@ final class PromptsCv
         return "Tu adaptes le CV de base d'un candidat (métier « $metier ») à une offre précise, puis tu rédiges sa lettre de motivation. "
             .'Détecte la langue de l\'annonce : le CV adapté ET la lettre sont écrits dans cette langue (traduis le contenu du CV si besoin) ; '
             .'« langue » en donne le code ISO 639-1 en minuscules (ex. « fr », « en »). Reprends en priorité les mots-clés et exigences de l\'annonce que le profil couvre réellement. '
-            .self::REGLE.self::FORMAT_CONTENU
+            .self::REGLE.ConsigneSecurite::DONNEES_EXTERNES.self::FORMAT_CONTENU
             .'« lettre » : 3 à 4 paragraphes en texte brut séparés par une ligne vide, avec formule d\'appel et de politesse, sans nom de destinataire inventé, '
             ."sans coordonnées (elles sont ajoutées à part).\n\nOffre :\n".self::json($offre)
             ."\n\nCV de base :\n".self::json($base)."\n\nProfil complet du candidat :\n".self::json($profil);

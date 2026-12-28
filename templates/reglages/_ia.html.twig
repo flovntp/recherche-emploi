@@ -16,11 +16,10 @@
     <details class="depliant"{% if not formulaire.parametres.vars.valid %} open{% endif %}>
         <summary>Réglages avancés</summary>
         <div class="pile">
-            <p class="doux petit">À changer seulement si le programme d'une IA est introuvable, ou si elle manque de temps pour répondre.</p>
+            <p class="doux petit">À changer seulement si une IA manque de temps pour répondre.</p>
             {% for identifiant, fournisseur in fournisseurs %}
                 <div class="experience">
                     <h3>{{ fournisseur.nom }}</h3>
-                    {{ form_row(formulaire.parametres[identifiant].binaire) }}
                     {{ form_row(formulaire.parametres[identifiant].delai) }}
                 </div>
             {% endfor %}

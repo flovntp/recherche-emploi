@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Profil;
 
+use App\Ia\ConsigneSecurite;
+
 /** Consignes envoyées à l'IA pour le profil (le schéma attendu est ajouté par le fournisseur). */
 final class PromptsProfil
 {
@@ -13,7 +15,7 @@ final class PromptsProfil
     {
         return "Tu extrais le profil professionnel structuré d'un CV. Dates au format AAAA-MM quand c'est possible, "
             ."« fin » vide pour un poste en cours. Une expérience par poste, du plus récent au plus ancien. "
-            .self::REGLE."\n\nTexte du CV :\n---\n".$texteCv."\n---";
+            .ConsigneSecurite::DONNEES_EXTERNES.self::REGLE."\n\nTexte du CV :\n---\n".$texteCv."\n---";
     }
 
     /** @param array<string, mixed> $profil profil exporté (expériences numérotées à partir de 0) */

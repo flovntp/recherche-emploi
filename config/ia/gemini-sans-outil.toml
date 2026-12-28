@@ -1,0 +1,6 @@
+# Règle donnée à Gemini CLI (--policy) à chaque appel de l'appli : aucun outil, intégré ou MCP.
+# Les annonces viennent d'Internet et peuvent être piégées : l'appli n'attend que du texte.
+[[rule]]
+toolName = "*"
+decision = "deny"
+priority = 999

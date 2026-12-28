@@ -25,7 +25,7 @@ class Reglages
     #[ORM\Column(type: Types::STRING, length: 50, nullable: true)]
     private ?string $fournisseurActif = null;
 
-    /** @var array<string, array{binaire?: string, delai?: int}> réglages par identifiant de fournisseur */
+    /** @var array<string, array{delai?: int}> réglages par identifiant de fournisseur */
     #[ORM\Column(type: Types::JSON)]
     private array $parametresIa = [];
 
@@ -159,13 +159,13 @@ class Reglages
         $this->fournisseurActif = '' === $identifiant ? null : $identifiant;
     }
 
-    /** @return array<string, array{binaire?: string, delai?: int}> */
+    /** @return array<string, array{delai?: int}> */
     public function getParametresIa(): array
     {
         return $this->parametresIa;
     }
 
-    /** @param array<string, array{binaire?: string, delai?: int}> $parametres */
+    /** @param array<string, array{delai?: int}> $parametres */
     public function setParametresIa(array $parametres): void
     {
         $this->parametresIa = $parametres;

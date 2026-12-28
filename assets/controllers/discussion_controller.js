@@ -20,6 +20,8 @@ export default class extends Controller {
         this.surTouche = (ev) => ev.key === 'Escape' && this.ouvert && this.echap(ev);
         this.surRendu = () => { this.marquerBoutons(); this.majInertie(); };
         this.surChargement = () => this.apresChargement();
+        this.surAvantRendu = (ev) => ev.target === this.cadreTarget && this.garderBrouillon();
+        this.surCadreRendu = (ev) => ev.target === this.cadreTarget && this.rendreBrouillon();
         this.surGlisser = (ev) => this.glisser(ev);
         this.surDepot = (ev) => this.deposer(ev);
         document.addEventListener('click', this.surClic);
@@ -27,6 +29,8 @@ export default class extends Controller {
         document.addEventListener('turbo:render', this.surRendu);
         window.addEventListener('resize', this.surRendu);
         this.element.addEventListener('turbo:frame-load', this.surChargement);
+        this.element.addEventListener('turbo:before-frame-render', this.surAvantRendu);
+        this.element.addEventListener('turbo:frame-render', this.surCadreRendu);
         this.element.addEventListener('dragover', this.surGlisser);
         this.element.addEventListener('dragleave', this.surGlisser);
         this.element.addEventListener('drop', this.surDepot);
@@ -38,6 +42,8 @@ export default class extends Controller {
         document.removeEventListener('turbo:render', this.surRendu);
         window.removeEventListener('resize', this.surRendu);
         this.element.removeEventListener('turbo:frame-load', this.surChargement);
+        this.element.removeEventListener('turbo:before-frame-render', this.surAvantRendu);
+        this.element.removeEventListener('turbo:frame-render', this.surCadreRendu);
         this.element.removeEventListener('dragover', this.surGlisser);
         this.element.removeEventListener('dragleave', this.surGlisser);
         this.element.removeEventListener('drop', this.surDepot);
@@ -96,6 +102,24 @@ export default class extends Controller {
     apresChargement() {
         if (this.hasFilTarget) this.filTarget.scrollTop = this.filTarget.scrollHeight;
         if (this.ouvert && this.hasSaisieTarget && !this.element.contains(document.activeElement)) this.saisieTarget.focus();
+    }
+
+    // Une réponse ou une carte qui arrive remplace tout le panneau : le message en cours de frappe et le curseur sont gardés.
+    garderBrouillon() {
+        this.brouillon = null;
+        if (!this.hasSaisieTarget || '' === this.saisieTarget.value) return;
+        const { value, selectionStart, selectionEnd } = this.saisieTarget;
+        this.brouillon = { value, selectionStart, selectionEnd, actif: document.activeElement === this.saisieTarget };
+    }
+
+    rendreBrouillon() {
+        if (!this.brouillon || !this.hasSaisieTarget) return;
+        const { value, selectionStart, selectionEnd, actif } = this.brouillon;
+        this.brouillon = null;
+        this.saisieTarget.value = value;
+        this.saisieTarget.setSelectionRange(selectionStart, selectionEnd);
+        this.ajuster();
+        if (actif) this.saisieTarget.focus();
     }
 
     // Saisie : Entrée envoie, Maj+Entrée ajoute une ligne (R38).

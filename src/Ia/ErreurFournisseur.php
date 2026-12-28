@@ -11,7 +11,7 @@ final class ErreurFournisseur extends \RuntimeException
 
     public static function binaireIntrouvable(string $binaire): self
     {
-        return new self(sprintf('Programme « %s » introuvable : installez-le ou indiquez son chemin complet dans les réglages.', $binaire));
+        return new self(sprintf('Programme « %s » introuvable : installez-le sur la machine qui fait tourner l\'appli (voir les étapes de connexion dans Réglages).', $binaire));
     }
 
     private bool $delai = false;

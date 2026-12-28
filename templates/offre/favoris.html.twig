@@ -6,7 +6,7 @@
 
 {% block body %}
     {% if offres is empty %}
-        <twig:Etat titre="Aucun favori pour l'instant." message="Touchez le cœur d'une offre pour la retrouver ici.">
+        <twig:Etat titre="Aucun favori pour l'instant." message="Touchez le cœur d'une offre pour la retrouver ici et dans votre suivi, à envoyer.">
             <a class="bouton" href="{{ path('offres') }}">Voir les offres</a>
         </twig:Etat>
     {% else %}

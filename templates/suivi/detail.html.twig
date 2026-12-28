@@ -26,6 +26,8 @@
                     CV et lettre liés : <a href="{{ path('telecharger_cv_variante', {id: candidature.variante.id}) }}">{{ candidature.nomCv }}</a>
                     {% if candidature.offre %} · <a href="{{ path('postuler', {id: candidature.offre.id, metier: candidature.variante.metier.id}) }}">Revoir la candidature</a>{% endif %}
                 </p>
+            {% elseif candidature.offre and candidature.statut.value == 'À envoyer' %}
+                <p class="petit"><a href="{{ path('postuler', {id: candidature.offre.id}) }}">Préparer le CV et la lettre</a></p>
             {% endif %}
         </twig:Carte>
 

@@ -47,7 +47,7 @@ Créé une fois par `--files`, en mode 600. Il contient les secrets du serveur :
 | `EMPLOI_APP_ENV` | `prod`. |
 | `EMPLOI_APP_SECRET` | Secret Symfony (64 caractères hexadécimaux), généré par le script. |
 | `EMPLOI_APP_CLE_SECRETS` | Clé de chiffrement des secrets saisis dans l'appli (32 octets en base64). À sauvegarder : sans elle, ces secrets sont perdus. |
-| `EMPLOI_DEFAULT_URI` | Adresse de l'appli, `https://emploi.<tailnet>.ts.net`. À remplir avant le premier `--force`. |
+| `EMPLOI_DEFAULT_URI` | Adresse de l'appli, `https://emploi.<tailnet>.ts.net`. À remplir avant le premier `--force`. L'appli refuse toute autre adresse (sauf `localhost`) : une erreur ici la rend injoignable. |
 | `EMPLOI_APP_TIMEZONE` | `Europe/Paris` par défaut. |
 | `EMPLOI_DB_PASSWORD` | Mot de passe de PostgreSQL, généré par le script. |
 | `TS_AUTHKEY` | Clé Tailscale, utilisée au premier démarrage du nœud seulement. La vider ensuite. |

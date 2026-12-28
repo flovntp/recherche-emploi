@@ -95,7 +95,11 @@ final class PostulerController extends AbstractController
             return $this->redirectToRoute('postuler', ['id' => $offre->getId()]);
         }
         [$candidature, $creee] = $this->suivi->ajouter($offre, $variante);
-        $this->addFlash($creee ? 'succes' : 'info', $creee ? 'Candidature ajoutée au suivi (À envoyer).' : 'Cette offre est déjà dans votre suivi.');
+        $this->addFlash($creee ? 'succes' : 'info', match (true) {
+            $creee => 'Candidature ajoutée au suivi (À envoyer).',
+            $variante === $candidature->getVariante() => 'Cette offre est déjà dans votre suivi, avec ce CV et cette lettre.',
+            default => 'Cette offre est déjà dans votre suivi.',
+        });
 
         return $this->redirectToRoute('suivi_detail', ['id' => $candidature->getId()]);
     }

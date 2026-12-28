@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Candidature;
 
+use App\Ia\ConsigneSecurite;
 use App\Ia\ErreurFournisseur;
 use App\Ia\RegistreFournisseurs;
 use App\Profil\Normalisation;
@@ -51,6 +52,7 @@ class RedacteurRelance
         return 'Tu rédiges un court message de relance (e-mail, 4 à 6 phrases) pour une candidature, selon son statut : '
             .'relance polie après l\'envoi, remerciement après un entretien, confirmation de disponibilité, etc. '
             .'Texte brut, avec formule d\'appel et de politesse, sans objet ni coordonnées ; n\'invente aucun fait absent des données. '
+            .ConsigneSecurite::DONNEES_EXTERNES
             .$consigne.' Signe avec le nom : « '.($this->stockProfil->charger()->getNomComplet() ?? 'le candidat').' ». '
             ."Réponds par : brouillon (le texte du message).\n\nCandidature :\n"
             .json_encode($contexte, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);

@@ -2,8 +2,8 @@
 # où vps/compose.override.yaml prend sa place.
 services:
   php:
-    # Boucle locale par défaut, sur un port qu'aucune autre appli du poste
-    # n'utilise. EMPLOI_BIND=0.0.0.0 l'ouvre au réseau local (un téléphone sur
-    # le même Wi-Fi), pour un essai local seulement.
+    # Boucle locale seulement, sur un port qu'aucune autre appli du poste
+    # n'utilise. L'appli n'a pas de page de connexion : ne jamais l'ouvrir au
+    # réseau local. Pour un téléphone : Tailscale (voir le README).
     ports:
-      - "${EMPLOI_BIND:-127.0.0.1}:${EMPLOI_PORT:-8088}:8080"
+      - "127.0.0.1:${EMPLOI_PORT:-8088}:8080"

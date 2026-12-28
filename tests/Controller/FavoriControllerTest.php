@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Candidature\Candidature;
+use App\Candidature\StatutCandidature;
 use App\Offre\EnregistreurOffres;
 use App\Offre\Offre;
 use App\Offre\OffreBrute;
@@ -88,6 +90,19 @@ final class FavoriControllerTest extends WebTestCase
 
         self::assertCount(0, $this->client->request('GET', '/favoris')->filter('.offre'));
         self::assertSelectorTextContains('body', 'Aucun favori');
+    }
+
+    public function testLeCoeurAjouteLOffreAuSuiviUneSeuleFoisEtLeRetirerLYLaisse(): void
+    {
+        $this->toucherLeCoeur($this->premiere);
+        $this->toucherLeCoeur($this->premiere, '/favoris');
+        $this->toucherLeCoeur($this->premiere);
+
+        $candidatures = $this->em()->getRepository(Candidature::class)->findAll();
+        self::assertCount(1, $candidatures);
+        self::assertSame('Développeur PHP', $candidatures[0]->getIntitule());
+        self::assertSame(StatutCandidature::AEnvoyer, $candidatures[0]->getStatut());
+        self::assertSame($this->premiere->getId(), $candidatures[0]->getOffre()?->getId());
     }
 
     public function testSansTurboLeCoeurRameneALOffre(): void

@@ -8,7 +8,10 @@ use App\Bibliotheque\VarianteCv;
 use App\Offre\Offre;
 use App\Offre\RegistreSources;
 
-/** « Ajouter au suivi » depuis Postuler : une candidature « À envoyer » par offre, jamais deux. */
+/**
+ * Ajout au suivi depuis une offre (cœur des favoris, ou Postuler) : une candidature « À envoyer » par offre, jamais deux.
+ * Le cœur la crée sans CV ; Postuler y joint ensuite le CV et la lettre, tant qu'elle n'est pas envoyée.
+ */
 class AjouteurAuSuivi
 {
     public const ENTREPRISE_INCONNUE = 'Entreprise non indiquée';
@@ -21,10 +24,14 @@ class AjouteurAuSuivi
     }
 
     /** @return array{0: Candidature, 1: bool} la candidature et « créée à l'instant » (faux : elle existait déjà) */
-    public function ajouter(Offre $offre, VarianteCv $variante): array
+    public function ajouter(Offre $offre, ?VarianteCv $variante = null): array
     {
         $existante = $this->candidatures->trouverPourOffre($offre);
         if (null !== $existante) {
+            if (null !== $variante && null === $existante->getVariante() && StatutCandidature::AEnvoyer === $existante->getStatut()) {
+                $this->miseAJour->joindreVariante($existante, $variante);
+            }
+
             return [$existante, false];
         }
         $donnees = new DonneesCandidature();

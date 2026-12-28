@@ -26,9 +26,11 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
     /** Délai (secondes) d'une recherche web : bien plus long qu'une génération de texte. */
     public const DELAI_WEB = 600;
 
+    /** Aucun serveur MCP, pas même ceux de l'utilisateur ou de son compte. */
+    private const SANS_MCP = ['--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}'];
+
     private const OUTILS_WEB = 'WebSearch,WebFetch';
-    public const ARGUMENTS_WEB = ['-p', '--output-format', 'json', '--tools', self::OUTILS_WEB, '--allowedTools', self::OUTILS_WEB,
-        '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}'];
+    public const ARGUMENTS_WEB = ['-p', '--output-format', 'json', '--tools', self::OUTILS_WEB, '--allowedTools', self::OUTILS_WEB, ...self::SANS_MCP];
 
     public function __construct(
         LanceurProcessus $lanceur,
@@ -51,9 +53,13 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
         return 'Claude Code';
     }
 
+    /**
+     * L'appli n'attend que du texte, et le prompt contient des annonces qui peuvent être piégées : aucun outil intégré
+     * (--tools ""), aucun MCP, aucun réglage local (--setting-sources "" : ni autorisations, ni crochets).
+     */
     protected function arguments(string $prompt): array
     {
-        return ['-p', '--output-format', 'json'];
+        return ['-p', '--output-format', 'json', '--tools', '', '--setting-sources', '', ...self::SANS_MCP];
     }
 
     protected function environnement(): array

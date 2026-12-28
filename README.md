@@ -327,7 +327,7 @@ Pas besoin de `sudo`. Tapez de nouveau `tailscale serve status` : il affiche vot
 
 ##### 8. Dire à l'appli son adresse
 
-Le fichier `.env`, à la racine du dossier du projet, est créé au premier démarrage. Docker Compose le lit tout seul. Vous y ajoutez **une seule ligne**, sans effacer le reste. Remplacez `https://nom.reseau.ts.net` par l'adresse exacte affichée à l'étape 7, sans barre finale.
+Le fichier `.env`, à la racine du dossier du projet, est créé au premier démarrage. Docker Compose le lit tout seul. Vous y ajoutez **une seule ligne**, sans effacer le reste. Sans cette ligne, l'appli refuse de s'ouvrir par Tailscale : elle n'a pas de page de connexion, et ne répond donc qu'à `localhost` et à l'adresse que vous lui donnez. Remplacez `https://nom.reseau.ts.net` par l'adresse exacte affichée à l'étape 7, sans barre finale.
 
 - **Mac**, dans le terminal :
 

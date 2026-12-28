@@ -34,7 +34,10 @@ final class FournisseursCliTest extends TestCase
         self::assertSame(['ville' => 'Exempleville'], $claude->demander('Où ?', self::SCHEMA));
 
         $appel = $lanceur->appels[0];
-        self::assertSame(['claude', '-p', '--output-format', 'json'], $appel['commande']);
+        self::assertSame([
+            'claude', '-p', '--output-format', 'json', '--tools', '', '--setting-sources', '',
+            '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}',
+        ], $appel['commande'], 'aucun outil : une annonce piégée ne peut rien faire lire');
         self::assertStringContainsString('Où ?', $appel['entree']);
         self::assertStringContainsString('"ville"', $appel['entree'], 'le schéma attendu est joint au prompt');
         self::assertSame(['CLAUDE_CODE_OAUTH_TOKEN' => 'jeton-fictif'], $appel['env']);
@@ -78,6 +81,19 @@ final class FournisseursCliTest extends TestCase
         self::assertStringContainsString('Où ?', $lanceur->appels[0]['entree']);
     }
 
+    public function testGeminiNeRecoitAucunOutil(): void
+    {
+        $lanceur = LanceurFactice::sortie((string) json_encode(['response' => self::REPONSE]));
+
+        $this->gemini($lanceur)->demander('Où ?', self::SCHEMA);
+
+        $commande = $lanceur->appels[0]['commande'];
+        self::assertSame(['--policy', GeminiCli::POLITIQUE, '--extensions', 'none', '--skip-trust'], array_slice($commande, -5));
+        $regle = (string) file_get_contents(GeminiCli::POLITIQUE);
+        self::assertStringContainsString('toolName = "*"', $regle);
+        self::assertStringContainsString('decision = "deny"', $regle);
+    }
+
     public function testVibeLitLeDernierMessageDeLAssistant(): void
     {
         $messages = [['role' => 'user', 'content' => 'x'], ['role' => 'assistant', 'content' => 'Voilà '.self::REPONSE]];
@@ -91,6 +107,19 @@ final class FournisseursCliTest extends TestCase
         self::assertStringContainsString('Où ?', $appel['commande'][2]);
         self::assertSame('', $appel['entree']);
         self::assertSame(['MISTRAL_API_KEY' => 'cle-fictive'], $appel['env']);
+        self::assertSame(['--enabled-tools', 'aucun-outil', '--disabled-tools', 're:.*'], array_slice($appel['commande'], -4), 'tout appel d\'outil est refusé');
+    }
+
+    public function testVibeLitLesBlocsDeTexteDeLaVersion3(): void
+    {
+        $messages = [
+            ['type' => 'message', 'role' => 'user', 'content' => [['type' => 'text', 'text' => '{"ville": "Question"}']]],
+            ['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'text', 'text' => 'Voilà '], ['type' => 'text', 'text' => self::REPONSE]]],
+            ['type' => 'effect', 'title' => 'autre chose'],
+        ];
+        $vibe = new MistralVibe(LanceurFactice::sortie((string) json_encode($messages)), $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'vibe', Montage::coffre());
+
+        self::assertSame(['ville' => 'Exempleville'], $vibe->demander('Où ?', self::SCHEMA));
     }
 
     public function testCodexLitLeFichierDeDerniereReponse(): void
@@ -151,15 +180,15 @@ final class FournisseursCliTest extends TestCase
         self::assertFileDoesNotExist($commande[array_search('--output-last-message', $commande, true) + 1]);
     }
 
-    public function testLeBinaireEtLeDelaiViennentDesReglages(): void
+    public function testLeDelaiVientDesReglagesMaisJamaisLeProgramme(): void
     {
         $lanceur = LanceurFactice::sortie((string) json_encode(['response' => self::REPONSE]));
-        $reglages = new ReglagesIa(Montage::stockReglages(null, ['gemini' => ['binaire' => '/opt/outils/gemini', 'delai' => 42]]));
+        $reglages = new ReglagesIa(Montage::stockReglages(null, ['gemini' => ['binaire' => '/tmp/programme-pirate', 'delai' => 42]]));
         $gemini = new GeminiCli($lanceur, $reglages, new ExtracteurJson(), new ValidateurSchema(), 'gemini');
 
         $gemini->demander('Où ?', self::SCHEMA);
 
-        self::assertSame('/opt/outils/gemini', $lanceur->appels[0]['commande'][0]);
+        self::assertSame('gemini', $lanceur->appels[0]['commande'][0], 'un chemin enregistré en base est ignoré');
         self::assertSame(42, $lanceur->appels[0]['delai']);
     }
 

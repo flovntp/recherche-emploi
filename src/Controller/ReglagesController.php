@@ -118,7 +118,7 @@ final class ReglagesController extends AbstractController
     {
         $parametres = [];
         foreach (array_keys($this->registre->tous()) as $identifiant) {
-            $parametres[$identifiant] = $reglages->getParametresIa()[$identifiant] ?? ['binaire' => '', 'delai' => null];
+            $parametres[$identifiant] = $reglages->getParametresIa()[$identifiant] ?? ['delai' => null];
         }
 
         return ['fournisseur' => $reglages->getFournisseurActif(), 'parametres' => $parametres];
@@ -130,9 +130,8 @@ final class ReglagesController extends AbstractController
         $parametres = [];
         foreach ($donnees['parametres'] as $identifiant => $saisi) {
             $parametres[$identifiant] = array_filter([
-                'binaire' => trim((string) ($saisi['binaire'] ?? '')),
                 'delai' => isset($saisi['delai']) ? (int) $saisi['delai'] : null,
-            ], static fn (mixed $v): bool => null !== $v && '' !== $v);
+            ], static fn (?int $v): bool => null !== $v);
         }
         $reglages->setFournisseurActif($donnees['fournisseur']);
         $reglages->setParametresIa($parametres);

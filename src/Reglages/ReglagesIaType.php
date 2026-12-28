@@ -10,12 +10,11 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Range;
 
-/** Bloc « IA utilisée » des réglages : l'IA choisie, puis (réglages avancés) le programme et le délai de chacune. */
+/** Bloc « IA utilisée » des réglages : l'IA choisie, puis (réglages avancés) le délai de chacune. */
 final class ReglagesIaType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -34,7 +33,6 @@ final class ReglagesIaType extends AbstractType
         foreach ($fournisseurs as $identifiant => $fournisseur) {
             $parametres->add($identifiant, FormType::class, ['label' => $fournisseur->nom()])
                 ->get($identifiant)
-                ->add('binaire', TextType::class, ['label' => 'Chemin du programme (vide : valeur par défaut)', 'required' => false])
                 ->add('delai', IntegerType::class, [
                     'label' => 'Délai maximal (secondes)',
                     'required' => false,
