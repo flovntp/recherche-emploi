@@ -17,6 +17,8 @@ final readonly class MessagePush
     public const ICONE = '/icones/icone-192.png';
     private const APERCU = 3;
     private const LONGUEUR_LIGNE = 90;
+    /** 24 octets donnent exactement 32 caractères en base64, sans bourrage. */
+    private const OCTETS_TOPIC = 24;
 
     public function __construct(
         public string $titre,
@@ -68,6 +70,15 @@ final readonly class MessagePush
             'badge' => self::ICONE,
             'tag' => $this->tag,
         ], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * L'en-tête Topic de l'envoi, dérivé du tag : toujours 32 caractères base64url (RFC 8030 §5.4). Un tag envoyé tel quel
+     * peut être refusé (Apple : 400 BadWebPushTopic sur une longueur impossible en base64).
+     */
+    public function topic(): string
+    {
+        return strtr(base64_encode(substr(hash('sha256', $this->tag, true), 0, self::OCTETS_TOPIC)), '+/', '-_');
     }
 
     /** @param list<string> $lignes */

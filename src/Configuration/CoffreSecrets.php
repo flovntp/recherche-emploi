@@ -19,8 +19,6 @@ class CoffreSecrets
     public const FRANCE_TRAVAIL_CLIENT_SECRET = 'FRANCE_TRAVAIL_CLIENT_SECRET';
     public const CLAUDE_CODE_OAUTH_TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
     public const MISTRAL_API_KEY = 'MISTRAL_API_KEY';
-    /** Jeton exigé par le point /mcp du serveur MCP. */
-    public const MCP_TOKEN = 'MCP_TOKEN';
     /** Clés VAPID des notifications push (app:notifications:generer-cles) : la privée est un secret, la publique est lue par le navigateur. */
     public const VAPID_PRIVATE_KEY = 'VAPID_PRIVATE_KEY';
     public const VAPID_PUBLIC_KEY = 'VAPID_PUBLIC_KEY';
@@ -32,7 +30,6 @@ class CoffreSecrets
         self::FRANCE_TRAVAIL_CLIENT_SECRET,
         self::CLAUDE_CODE_OAUTH_TOKEN,
         self::MISTRAL_API_KEY,
-        self::MCP_TOKEN,
         self::VAPID_PRIVATE_KEY,
         self::VAPID_PUBLIC_KEY,
     ];

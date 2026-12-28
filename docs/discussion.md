@@ -2,6 +2,8 @@
 
 L’icône de discussion (barre de chaque écran) ouvre un panneau : 400 px à droite dès 1000 px de large, plein écran en dessous. Échap ou l’icône le referme et rend le focus à l’icône.
 
+La discussion utilise un serveur MCP interne à l'appli, lancé par elle : il n'y a rien à régler.
+
 ## Ce que fait l'IA
 
 - **Claude Code** converse par `claude -p --output-format json --mcp-config <fichier> --strict-mcp-config --tools "" --allowedTools "mcp__vntp-emploi__*"`. Aucun outil intégré (ni shell, ni fichiers) : Claude n'agit que par les outils du serveur MCP de l'appli (`php bin/console app:mcp:serveur`, en stdio, sans jeton). Le fichier de configuration est temporaire, sans secret, et supprimé à la fin du tour.

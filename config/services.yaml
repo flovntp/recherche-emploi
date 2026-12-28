@@ -34,8 +34,6 @@ parameters:
     env(APP_CLE_SECRETS_NOUVELLE): ''
     # Notifications push : sujet VAPID (« mailto:vous@exemple.fr » ou adresse https) ; vide : DEFAULT_URI.
     env(VAPID_SUJET): ''
-    # Serveur MCP : hôtes supplémentaires acceptés par /mcp, séparés par des virgules (le hôte de DEFAULT_URI l'est déjà).
-    env(MCP_HOTES_AUTORISES): ''
 
 services:
     _defaults:
@@ -70,6 +68,11 @@ services:
             - '../src/Mcp/Preparation/{ChampsValides,ChampsCandidature,ChampsExperience,ChampsProfil,ChampsRecherche}.php'
             - '../src/Mcp/Outil/VuesCandidature.php'
 
+    # Sans cela, l'autowiring donnerait à la passerelle push le client PSR-18 de Symfony.
+    App\Notification\PasserelleMinishlink:
+        arguments:
+            $client: null
+
     # Secrets (clés d'API, jetons des CLI d'IA) : un seul lecteur. La variable d'environnement, si elle est
     # remplie, est prioritaire ; sinon la valeur saisie dans l'interface (en base, dans DATA_DIR).
     App\Configuration\ChiffreurSecrets:
@@ -90,24 +93,8 @@ services:
                 FRANCE_TRAVAIL_CLIENT_SECRET: '%env(default::FRANCE_TRAVAIL_CLIENT_SECRET)%'
                 CLAUDE_CODE_OAUTH_TOKEN: '%env(default::CLAUDE_CODE_OAUTH_TOKEN)%'
                 MISTRAL_API_KEY: '%env(default::MISTRAL_API_KEY)%'
-                MCP_TOKEN: '%env(default::MCP_TOKEN)%'
                 VAPID_PRIVATE_KEY: '%env(default::VAPID_PRIVATE_KEY)%'
                 VAPID_PUBLIC_KEY: '%env(default::VAPID_PUBLIC_KEY)%'
-
-    # Serveur MCP : la protection DNS rebinding accepte localhost, l'hôte de DEFAULT_URI (adresse Tailscale) et MCP_HOTES_AUTORISES.
-    App\Mcp\Serveur\TransportHttp:
-        arguments:
-            $adresseBase: '%env(DEFAULT_URI)%'
-            $hotesSupplementaires: '%env(MCP_HOTES_AUTORISES)%'
-
-    # La variable d'environnement, si elle est remplie, est prioritaire : l'étape 6 du guidage le signale.
-    App\Mcp\Serveur\JetonMcp:
-        arguments:
-            $jetonEnvironnement: '%env(default::MCP_TOKEN)%'
-
-    App\Mcp\Serveur\GenererJetonCommande:
-        arguments:
-            $adresseBase: '%env(DEFAULT_URI)%'
 
     # Discussion avec l'IA : le serveur MCP est relancé en stdio (php bin/console app:mcp:serveur) par `claude --mcp-config`.
     App\Discussion\ConfigMcpTemporaire:

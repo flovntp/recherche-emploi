@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
-use App\Mcp\ContexteMcp;
-use App\Mcp\Proposition\PropositionRepository;
-use Doctrine\DBAL\Exception as DbalException;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
@@ -17,11 +14,8 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent]
 final class Navigation
 {
-    private const CHEMIN_A_CONFIRMER = '/propositions';
-
     /** Entrées visibles dans la barre (zone « principal ») ou derrière « Plus » (zone « plus »). */
     private const ENTREES = [
-        ['libelle' => 'À confirmer', 'court' => 'À confirmer', 'chemin' => self::CHEMIN_A_CONFIRMER, 'icone' => 'lucide:inbox', 'plus' => true],
         ['libelle' => 'Offres', 'court' => 'Offres', 'chemin' => '/offres', 'icone' => 'lucide:briefcase', 'plus' => false],
         ['libelle' => 'Recherches', 'court' => 'Recherches', 'chemin' => '/recherches', 'icone' => 'lucide:search', 'plus' => false],
         ['libelle' => 'Suivi', 'court' => 'Suivi', 'chemin' => '/suivi', 'icone' => 'lucide:list-checks', 'plus' => false],
@@ -33,36 +27,21 @@ final class Navigation
         ['libelle' => 'Réglages', 'court' => 'Réglages', 'chemin' => '/reglages', 'icone' => 'lucide:settings', 'plus' => true],
     ];
 
-    private ?int $aConfirmer = null;
-
-    public function __construct(
-        private readonly RequestStack $requestStack,
-        private readonly PropositionRepository $propositions,
-    ) {
+    public function __construct(private readonly RequestStack $requestStack)
+    {
     }
 
-    /** @return list<array{libelle: string, court: string, chemin: string, icone: string, plus: bool, actif: bool, compte: int}> */
+    /** @return list<array{libelle: string, court: string, chemin: string, icone: string, plus: bool, actif: bool}> */
     public function entrees(): array
     {
         $courant = $this->requestStack->getCurrentRequest()?->getPathInfo() ?? '/';
 
         return array_map(
-            fn (array $entree): array => $entree + [
+            static fn (array $entree): array => $entree + [
                 'actif' => $courant === $entree['chemin'] || str_starts_with($courant, $entree['chemin'].'/'),
-                'compte' => self::CHEMIN_A_CONFIRMER === $entree['chemin'] ? $this->aConfirmer() : 0,
             ],
             self::ENTREES,
         );
-    }
-
-    /** Propositions de Claude en attente : une seule requête par page, et la navigation reste affichée si la base ne répond pas. */
-    public function aConfirmer(): int
-    {
-        try {
-            return $this->aConfirmer ??= $this->propositions->nombreEnAttenteDe(ContexteMcp::ORIGINE_HTTP);
-        } catch (DbalException) {
-            return $this->aConfirmer = 0;
-        }
     }
 
     public function plusActif(): bool

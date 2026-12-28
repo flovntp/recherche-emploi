@@ -1,6 +1,7 @@
 {# Notifications sur cet appareil (R50), sur la page Recherches et à l'étape 5 du guidage : contrôleur Stimulus « notifications-push ».
-   Un seul panneau visible à la fois (data-etat) ; le contrôleur choisit l'état au chargement. Sans JavaScript, « non activées » reste affiché. #}
-<section class="carte notif-tel compact" aria-label="Notifications sur cet appareil"
+   Un seul panneau visible à la fois (data-etat) ; le contrôleur choisit l'état au chargement. Sans JavaScript, « non activées » reste affiché.
+   sans_carte : dans Réglages, le bloc est déjà dans une carte. #}
+<section class="{{ sans_carte|default(false) ? '' : 'carte ' }}notif-tel compact" aria-label="Notifications sur cet appareil"
          data-controller="notifications-push"
          data-notifications-push-cle-url-value="{{ path('notifications_cle') }}"
          data-notifications-push-creer-cles-url-value="{{ path('notifications_creer_cles') }}"

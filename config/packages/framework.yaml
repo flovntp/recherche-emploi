@@ -6,7 +6,7 @@ framework:
     session: true
 
     # Derrière `tailscale serve` (réseau privé de Docker), l'appli reçoit du HTTP : l'en-tête du relais lui rend le
-    # HTTPS d'origine, pour que les adresses complètes (branchement de Claude, « À confirmer ») soient les bonnes.
+    # HTTPS d'origine, pour que les adresses complètes soient les bonnes.
     trusted_proxies: 'private_ranges'
     trusted_headers: ['x-forwarded-proto']
 

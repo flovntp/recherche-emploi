@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class AssistantController extends AbstractController
 {
     public const JETON = 'assistant';
-    private const NUMEROS = '[1-6]';
+    private const NUMEROS = '[1-5]';
 
     public function __construct(
         private readonly SuiviAssistant $suivi,

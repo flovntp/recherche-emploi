@@ -7,6 +7,9 @@
 
 {% block title %}Réglages · VNTP Emploi{% endblock %}
 
+{# Après une action, Turbo réaffiche la page sans remonter en haut. #}
+{% block metas %}<meta name="turbo-refresh-scroll" content="preserve">{% endblock %}
+
 {% block body %}
     {# Le test se joue dans ce cadre : la page ne remonte pas, et l'état des étapes suit le résultat. #}
     <turbo-frame id="reglages-ia" class="pile" target="_top" data-controller="cadre-stable" data-action="turbo:frame-missing->cadre-stable#garder">
@@ -21,16 +24,22 @@
         </twig:Carte>
     </turbo-frame>
 
+    <twig:Carte titre="Notifications" id="notifications">
+        {{ include('recherche/_notifications.html.twig', {sans_carte: true}, with_context = false) }}
+    </twig:Carte>
+
     <twig:Carte titre="Relance des candidatures">
-        {{ form_start(formulaireRelance, {attr: {class: 'pile'}}) }}
+        {# « replace » : la redirection vers cette page reste un rafraîchissement, même arrivé par une ancre. #}
+        {{ form_start(formulaireRelance, {attr: {class: 'pile', 'data-turbo-action': 'replace'}}) }}
             {{ form_errors(formulaireRelance) }}
             {{ form_row(formulaireRelance.relanceJours) }}
             {{ form_row(formulaireRelance.rappelRelances) }}
             {% if aucunAppareil %}
-                <p class="petit">Aucun appareil n'est abonné : <a href="{{ path('assistant_etape', {numero: 5}) }}">activer les notifications</a>.</p>
+                <p class="petit">Aucun appareil n'est abonné : <a href="#notifications" data-turbo="false">activer les notifications</a>.</p>
             {% endif %}
             {{ form_rest(formulaireRelance) }}
             <button type="submit" class="bouton">Enregistrer</button>
         {{ form_end(formulaireRelance) }}
+        {% if messageRelance %}<twig:Bandeau :type="messageRelance.type" :message="messageRelance.message" />{% endif %}
     </twig:Carte>
 {% endblock %}

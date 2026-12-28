@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Mcp;
 
 use App\Candidature\StatutCandidature;
+use App\Mcp\ContexteMcp;
 use App\Mcp\Outil\OutilsBibliotheque;
 use App\Mcp\Outil\OutilsProfil;
 use App\Mcp\Outil\OutilsRecherche;
@@ -30,7 +31,7 @@ final class OutilsEcritureTest extends BaseMcpTestCase
         self::assertSame(EtatProposition::EnAttente, $proposition->getEtat());
         self::assertCount($elements, $proposition->getElements());
         self::assertNull($proposition->getTraiteLe());
-        self::assertSame('mcp-http', $proposition->getOrigine());
+        self::assertSame(ContexteMcp::ORIGINE_STDIO, $proposition->getOrigine());
 
         return $proposition;
     }

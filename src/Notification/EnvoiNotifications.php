@@ -52,7 +52,8 @@ class EnvoiNotifications
             $this->em->remove($abonnement);
             ++$bilan[1];
         } else {
-            $this->logger->warning('Notification push non remise ({raison}).', ['raison' => $rapport->raison]);
+            // En « error » : sans Monolog, le journal de Symfony n'écrit rien en dessous en production.
+            $this->logger->error('Notification push non remise ({raison}).', ['raison' => $rapport->raison]);
             ++$bilan[2];
         }
     }

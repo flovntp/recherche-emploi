@@ -74,10 +74,6 @@
 	request_body {
 		max_size 12MB
 	}
-	# Le point MCP ne reçoit que de petits messages JSON.
-	request_body /mcp {
-		max_size 1MB
-	}
 
 	# Seul le contrôleur frontal exécute du PHP.
 	@otherPhp {

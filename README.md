@@ -1,6 +1,6 @@
 # VNTP Emploi
 
-> **English summary.** VNTP Emploi is a self-hosted, single-user job-search tool (MIT licence). It polls the France Travail "Offres d'emploi" API and Adzuna, shows employment events, generates CVs and cover letters as PDF with an AI CLI you already pay for, tracks applications (dashboard, reminders, CSV export for your career adviser), and exposes an MCP server (HTTP streamable, token-protected). Designed to run on any Linux server reachable only through Tailscale.
+> **English summary.** VNTP Emploi is a self-hosted, single-user job-search tool (MIT licence). It polls the France Travail "Offres d'emploi" API and Adzuna, shows employment events, generates CVs and cover letters as PDF with an AI CLI you already pay for, and tracks applications (dashboard, reminders, CSV export for your career adviser). Designed to run on any Linux server reachable only through Tailscale.
 
 ## Présentation
 
@@ -12,7 +12,7 @@ Il permet de :
 - afficher les événements emploi (API France Travail) ;
 - générer un CV et une lettre de motivation en PDF, avec l'IA de votre choix, via la CLI officielle de votre abonnement ([guide](docs/fournisseurs-ia.md)) ;
 - suivre vos candidatures : tableau de bord, relances, export CSV pour votre conseiller France Travail ;
-- piloter tout cela depuis Claude ou un autre client, grâce à un serveur MCP ([guide](docs/mcp.md)).
+- discuter avec l'IA, qui propose de noter dans l'appli ; rien n'est écrit sans votre accord ([guide](docs/discussion.md)).
 
 Stack : Symfony 7.4, PHP 8.3+, PostgreSQL (SQLite hors Docker), Symfony UX, PWA.
 
@@ -371,7 +371,7 @@ Pour le détail technique (ce que fait le script, les réglages, les conteneurs)
 | [API France Travail et Adzuna](docs/api-france-travail.md) | Accès, inscription, identifiants, limites |
 | [Fournisseurs IA](docs/fournisseurs-ia.md) | Connexion des CLI d'IA sur un serveur sans interface |
 | [Déploiement](docs/deploiement.md) | Serveur Linux avec Docker et Tailscale : script, réglages, journaux, sauvegarde |
-| [MCP](docs/mcp.md) | Outils MCP et branchement aux clients |
+| [Discussion avec l'IA](docs/discussion.md) | Ce que fait l'IA dans l'appli, confirmation des écritures, secrets |
 
 ## Installation pour les développeurs
 
@@ -458,7 +458,7 @@ La migration chiffre les valeurs en clair. Si la clé manque, elle échoue et in
 
 ## Données personnelles
 
-- **Où.** Tout ce qui est personnel (candidatures, CV, lettres, identifiants d'API, jeton MCP) est stocké dans le dossier `DATA_DIR`, hors du dépôt, et dans le fichier `.env` local.
+- **Où.** Tout ce qui est personnel (candidatures, CV, lettres, identifiants d'API) est stocké dans le dossier `DATA_DIR`, hors du dépôt, et dans le fichier `.env` local.
 - **Rien dans git.** `.env`, `DATA_DIR` et les PDF générés ne doivent jamais être commités. Le dépôt ne contient que du code et des exemples fictifs.
 - **Sauvegarde.** Sauvegardez `DATA_DIR` (voir [déploiement](docs/deploiement.md#8-sauvegarde)).
 - **Tiers.** Les requêtes partent vers France Travail et Adzuna (recherches), et vers la CLI d'IA choisie (contenu envoyé pour générer CV et lettres). Chaque fournisseur applique ses propres conditions.

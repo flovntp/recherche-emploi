@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
 const EN_TETE_JETON = 'X-CSRF-Token';
+const ECHEC_ESSAI = 'L’envoi de l’essai a échoué. Réessayez dans un instant.';
 
 // Notifications push de l'appareil (R50) : quatre états (non activées, activées, refusées, iPhone hors appli installée)
 // plus « indisponible » pour un navigateur sans push. La permission n'est demandée qu'au clic sur « Activer ».
@@ -103,9 +104,24 @@ export default class extends Controller {
     }
 
     async essai() {
-        const reponse = await this.appeler('POST', this.essaiUrlValue);
-        const donnees = await reponse.json().catch(() => ({}));
-        this.dire(reponse.ok ? 'Notification d\'essai envoyée.' : (donnees.erreur ?? 'L\'envoi de l\'essai a échoué.'));
+        this.dire('Envoi en cours…');
+        try {
+            const abonnement = await this.inscription.pushManager.getSubscription();
+            const corps = { endpoint: abonnement?.endpoint ?? null };
+            const reponse = await this.appeler('POST', this.essaiUrlValue, corps);
+            const donnees = await reponse.json().catch(() => ({}));
+            // Le serveur ne connaît plus cet appareil (409 : aucun abonné).
+            if (reponse.status === 409 || donnees.appareilAbonne === false) await this.oublier(abonnement);
+            this.dire((reponse.ok ? donnees.message : donnees.erreur) ?? ECHEC_ESSAI);
+        } catch (erreur) {
+            this.dire(ECHEC_ESSAI);
+        }
+    }
+
+    /** Abandonne l'abonnement local mort : la réactivation créera un nouvel endpoint. */
+    async oublier(abonnement) {
+        this.afficher('non');
+        await abonnement?.unsubscribe().catch(() => {});
     }
 
     async desactiver() {

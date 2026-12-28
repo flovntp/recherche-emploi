@@ -37,7 +37,7 @@ class PropositionEcriture
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $traiteLe = null;
 
-    /** D'où vient la proposition (mcp-http, mcp-stdio). */
+    /** D'où vient la proposition (mcp-stdio ; mcp-http sur d'anciennes lignes). */
     #[ORM\Column(type: Types::STRING, length: 20)]
     private string $origine;
 

@@ -11,10 +11,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
- * Le serveur MCP de l'appli : une seule configuration, réutilisée par le transport stdio (discussion dans l'appli)
- * et par le transport HTTP (/mcp). Les outils sont les méthodes #[McpTool] des services OutilMcp, et rien d'autre.
- *
- * Aucune session n'est ouverte : chaque requête HTTP est complète en elle-même (voir McpController).
+ * Le serveur MCP de l'appli, lancé en stdio par la discussion. Les outils sont les méthodes #[McpTool]
+ * des services OutilMcp, et rien d'autre.
  */
 #[Autoconfigure(public: true)]
 class ConstructeurServeur

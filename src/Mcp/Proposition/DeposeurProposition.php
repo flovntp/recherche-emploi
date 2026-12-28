@@ -9,7 +9,6 @@ use App\Mcp\ErreurMcp;
 use App\Mcp\ProtectionSecrets;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /** Seule écriture des outils MCP : une proposition en attente. Les données du métier ne sont jamais touchées ici. */
 class DeposeurProposition
@@ -22,7 +21,6 @@ class DeposeurProposition
         private readonly ClockInterface $horloge,
         private readonly ContexteMcp $contexte,
         private readonly ProtectionSecrets $protection,
-        private readonly UrlGeneratorInterface $urls,
     ) {
     }
 
@@ -58,21 +56,6 @@ class DeposeurProposition
      */
     public function proposer(TypeProposition $type, array $elements): array
     {
-        $proposition = $this->deposer($type, $elements);
-
-        return ResumeProposition::reponse($proposition, $this->adresseConfirmation($proposition));
-    }
-
-    /**
-     * Une proposition venue de /mcp se confirme sur l'écran « À confirmer » (à l'adresse même que le client a appelée) ;
-     * celle de la discussion s'affiche déjà dans son fil.
-     */
-    private function adresseConfirmation(PropositionEcriture $proposition): ?string
-    {
-        if (ContexteMcp::ORIGINE_HTTP !== $proposition->getOrigine()) {
-            return null;
-        }
-
-        return $this->urls->generate('propositions', [], UrlGeneratorInterface::ABSOLUTE_URL);
+        return ResumeProposition::reponse($this->deposer($type, $elements));
     }
 }

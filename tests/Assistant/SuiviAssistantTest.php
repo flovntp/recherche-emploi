@@ -41,9 +41,7 @@ final class SuiviAssistantTest extends BaseDeDonneesTestCase
         foreach (EtapeAssistant::requises() as $etape) {
             self::assertSame(StatutEtape::AFaire, $suivi->statut($etape));
         }
-        self::assertSame(StatutEtape::AFaire, $suivi->statut(EtapeAssistant::Installation));
-        self::assertSame(StatutEtape::AFaire, $suivi->statut(EtapeAssistant::Mcp));
-    }
+        self::assertSame(StatutEtape::AFaire, $suivi->statut(EtapeAssistant::Installation));    }
 
     public function testLeParcoursReprendALaBonneEtapeMemeAvecUnAutreObjet(): void
     {
@@ -83,9 +81,8 @@ final class SuiviAssistantTest extends BaseDeDonneesTestCase
         self::assertTrue($suivi->complete());
         self::assertNull($suivi->courante());
         $lignes = $suivi->lignes();
-        self::assertCount(6, $lignes);
+        self::assertCount(5, $lignes);
         self::assertSame(StatutEtape::AFaire, $lignes[4]->statut);
-        self::assertSame(StatutEtape::AFaire, $lignes[5]->statut);
         self::assertSame([], $suivi->aReprendre(), 'une étape facultative à faire n\'est pas « à reprendre »');
     }
 
@@ -94,11 +91,11 @@ final class SuiviAssistantTest extends BaseDeDonneesTestCase
         $suivi = $this->suivi();
 
         $suivi->marquer(EtapeAssistant::Installation, StatutEtape::Faite);
-        $suivi->marquer(EtapeAssistant::Mcp, StatutEtape::Passee);
-
         self::assertSame(StatutEtape::Faite, $suivi->statut(EtapeAssistant::Installation));
-        self::assertSame(StatutEtape::Passee, $suivi->statut(EtapeAssistant::Mcp));
-        self::assertSame(EtapeAssistant::Fournisseur, $suivi->courante(), 'elles ne remplacent pas les étapes requises');
+
+        $suivi->marquer(EtapeAssistant::Installation, StatutEtape::Passee);
+        self::assertSame(StatutEtape::Passee, $suivi->statut(EtapeAssistant::Installation));
+        self::assertSame(EtapeAssistant::Fournisseur, $suivi->courante(), 'elle ne remplace pas les étapes requises');
     }
 
     public function testUneEtapeEnErreurSeReprendEtGardeSonMessage(): void

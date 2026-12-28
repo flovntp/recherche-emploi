@@ -54,15 +54,12 @@ EMPLOI_APP_ENV=prod
 EMPLOI_APP_SECRET=$(openssl rand -hex 32)
 # Clé maîtresse du chiffrement des secrets saisis dans l'appli. À RECOPIER dans
 # un gestionnaire de mots de passe : sans elle, les secrets enregistrés en base
-# (clés Adzuna, jeton Claude, jeton MCP…) sont perdus. Ne la changer que par
+# (clés Adzuna, jeton Claude…) sont perdus. Ne la changer que par
 # php bin/console app:secrets:rotation.
 EMPLOI_APP_CLE_SECRETS=$(openssl rand -base64 32)
 # Adresse de l'instance sur le tailnet, à REMPLIR : https://emploi.<tailnet>.ts.net
 EMPLOI_DEFAULT_URI=
 EMPLOI_APP_TIMEZONE=Europe/Paris
-# Hôtes supplémentaires acceptés par /mcp, séparés par des virgules (adresse
-# Tailscale 100.x.y.z, nom court). Vide : seul l'hôte de EMPLOI_DEFAULT_URI.
-MCP_HOTES_AUTORISES=
 # Base PostgreSQL du projet (jamais publiée) ; nom et utilisateur : emploi par défaut.
 EMPLOI_DB_PASSWORD=$(openssl rand -hex 24)
 # Clé d'authentification Tailscale (étiquetée), pour le premier démarrage du nœud « emploi » seulement (la vider ensuite).

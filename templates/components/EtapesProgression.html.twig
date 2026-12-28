@@ -1,4 +1,4 @@
-{# Progression « Étape N sur 6 » (R26) : six pastilles de 48 px, liens cliquables. L'état est écrit dans le nom accessible, jamais porté par la seule couleur. #}
+{# Progression « Étape N sur le total » (R26) : une pastille par étape, de 48 px, liens cliquables. L'état est écrit dans le nom accessible, jamais porté par la seule couleur. #}
 {% props lignes, courante %}
 {% set symboles = {faite: '✓', passee: '⏭', erreur: '!'} %}
 <ol {{ attributes.defaults({class: 'etapes', 'aria-label': 'Progression de la configuration'}) }}>
@@ -7,7 +7,7 @@
             <a class="pastille" href="{{ path('assistant_etape', {numero: ligne.etape.value}) }}"
                data-etat-etape="{{ ligne.statut.value }}"
                {% if ligne.etape.value == courante %}aria-current="step"{% endif %}
-               aria-label="Étape {{ ligne.etape.value }} sur 6 : {{ ligne.etape.libelle }}, {{ ligne.statut.libelle }}">
+               aria-label="Étape {{ ligne.etape.value }} sur {{ lignes|length }} : {{ ligne.etape.libelle }}, {{ ligne.statut.libelle }}">
                 <span aria-hidden="true">{{ symboles[ligne.statut.value] ?? ligne.etape.value }}</span>
                 <span class="nom" aria-hidden="true">{{ ligne.etape.libelle }}</span>
             </a>

@@ -77,7 +77,7 @@ final class ReglagesControllerTest extends WebTestCase
         self::assertSame('claude', $this->iaActive());
         self::assertStringContainsString('connexion réussie', $page->filter(self::CADRE_IA.' form .bandeau.ok')->text());
         self::assertSame(StatutEtape::Faite, static::getContainer()->get(SuiviAssistant::class)->statut(EtapeAssistant::Fournisseur));
-        self::assertCount(0, $this->client->request('GET', '/reglages')->filter('.bandeau'), 'le résultat ne s\'affiche qu\'une fois');
+        self::assertCount(0, $this->client->request('GET', '/reglages')->filter('.bandeau[data-controller="fermer"]'), 'le résultat ne s\'affiche qu\'une fois');
     }
 
     public function testUnTestEnEchecNeRenvoiePasLApplicationVersLeGuidage(): void
@@ -122,7 +122,10 @@ final class ReglagesControllerTest extends WebTestCase
         $this->client->submit($page->selectButton('Enregistrer')->reduce(static fn (Crawler $b): bool => 'Enregistrer' === trim($b->text()))->form(), ['delai_relance[relanceJours]' => '12']);
 
         self::assertResponseRedirects('/reglages');
-        self::assertSame(12, static::getContainer()->get(StockReglages::class)->charger()->getRelanceJours());
+        $suite = $this->client->followRedirect();
+        self::assertStringContainsString('Réglages de relance enregistrés', $suite->filter('form[name="delai_relance"] + [role="status"]')->text());
+        self::assertCount(1, $suite->filter('[data-controller="fermer"]'), 'pas de second message en haut de page');
+        self::assertSame(12,static::getContainer()->get(StockReglages::class)->charger()->getRelanceJours());
         self::assertSame('claude', $this->iaActive());
     }
 
@@ -130,7 +133,7 @@ final class ReglagesControllerTest extends WebTestCase
     {
         $page = $this->client->request('GET', '/reglages');
         self::assertNotNull($page->filter('#delai_relance_rappelRelances')->attr('checked'));
-        self::assertCount(1, $page->filter('a[href="/assistant/etape/5"]:contains("activer les notifications")'), 'aucun appareil abonné');
+        self::assertCount(1, $page->filter('a[href="#notifications"]:contains("activer les notifications")'), 'aucun appareil abonné');
 
         $formulaire = $page->selectButton('Enregistrer')->reduce(static fn (Crawler $b): bool => 'Enregistrer' === trim($b->text()))->form();
         $formulaire['delai_relance[rappelRelances]']->untick();
@@ -139,5 +142,18 @@ final class ReglagesControllerTest extends WebTestCase
         self::assertResponseRedirects('/reglages');
         self::assertFalse(static::getContainer()->get(StockReglages::class)->charger()->isRappelRelances());
         self::assertNull($this->client->followRedirect()->filter('#delai_relance_rappelRelances')->attr('checked'));
+    }
+
+    public function testLesNotificationsSeReglentSurPlace(): void
+    {
+        $page = $this->client->request('GET', '/reglages');
+
+        $bloc = $page->filter('#notifications [data-controller="notifications-push"]');
+        self::assertCount(1, $bloc);
+        self::assertStringNotContainsString('carte', (string) $bloc->attr('class'), 'pas de carte dans une carte');
+        foreach (['cle', 'creer-cles', 'abonner', 'essai'] as $adresse) {
+            self::assertStringStartsWith('/', (string) $bloc->attr('data-notifications-push-'.$adresse.'-url-value'));
+        }
+        self::assertCount(1, $page->filter('head meta[name="turbo-refresh-scroll"][content="preserve"]'));
     }
 }

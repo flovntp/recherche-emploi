@@ -19,6 +19,7 @@ use App\Notification\EnvoiNotifications;
 use App\Tests\Support\BaseDeDonneesTestCase;
 use App\Tests\Support\Montage;
 use App\Tests\Support\PasserelleFactice;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\Container;
@@ -52,7 +53,8 @@ final class NotificationControllerTest extends BaseDeDonneesTestCase
         return $coffre;
     }
 
-    private function controleur(bool $avecCles = true, string $cle = Montage::CLE_FICTIVE): NotificationController
+    /** @param array<string, 'expire'|'echec'> $sorts */
+    private function controleur(bool $avecCles = true, string $cle = Montage::CLE_FICTIVE, array $sorts = [], ?LoggerInterface $logger = null): NotificationController
     {
         $this->coffre = $this->coffreEnBase($avecCles, $cle);
         $abonnements = new AbonnementPushRepository(self::getContainer()->get('doctrine'));
@@ -83,13 +85,14 @@ final class NotificationControllerTest extends BaseDeDonneesTestCase
             $this->em,
             $horloge,
             new ClesVapid($this->coffre, 'mailto:test@exemple.invalid', 'http://localhost'),
-            new EnvoiNotifications($abonnements, new PasserelleFactice(), $this->em, $horloge, new NullLogger()),
+            new EnvoiNotifications($abonnements, new PasserelleFactice($sorts), $this->em, $horloge, $logger ?? new NullLogger()),
             $jetons,
             new CreationCles($this->coffre, new TableSecrets($this->em), $abonnements, $this->em),
             $this->suivi(),
         );
         $conteneur = new Container();
         $conteneur->set('security.csrf.token_manager', $jetons);
+        $conteneur->set('router', self::getContainer()->get('router'));
         $controleur->setContainer($conteneur);
 
         return $controleur;
@@ -272,5 +275,59 @@ final class NotificationControllerTest extends BaseDeDonneesTestCase
         $reponse = $this->controleur()->essai($this->requete('POST', []));
 
         self::assertSame(409, $reponse->getStatusCode());
+    }
+
+    /**
+     * @param list<string> $endpoints
+     *
+     * @return array<string, mixed>
+     */
+    private function essayer(NotificationController $controleur, array $endpoints): array
+    {
+        foreach ($endpoints as $endpoint) {
+            $controleur->abonner($this->requete('POST', $this->abonnement($endpoint)));
+        }
+
+        return $this->json($controleur->essai($this->requete('POST', ['endpoint' => self::ENDPOINT])));
+    }
+
+    public function testLEssaiReussiDonneLeBilanEtLaPhrase(): void
+    {
+        self::assertSame([
+            'envoyees' => 1,
+            'supprimees' => 0,
+            'echecs' => 0,
+            'message' => 'Notification d\'essai envoyée à 1 appareil.',
+            'appareilAbonne' => true,
+        ], $this->essayer($this->controleur(), [self::ENDPOINT]));
+    }
+
+    public function testSansEndpointLAbonnementDeLAppareilEstInconnu(): void
+    {
+        $controleur = $this->controleur();
+        $controleur->abonner($this->requete('POST', $this->abonnement()));
+
+        self::assertNull($this->json($controleur->essai($this->requete('POST', [])))['appareilAbonne']);
+    }
+
+    public function testUnAbonnementExpireEstSupprimeEtSignale(): void
+    {
+        $bilan = $this->essayer($this->controleur(sorts: [self::ENDPOINT => 'expire']), [self::ENDPOINT, self::ENDPOINT.'-bis']);
+
+        self::assertSame([1, 1, false], [$bilan['envoyees'], $bilan['supprimees'], $bilan['appareilAbonne']]);
+        self::assertStringContainsString('réactivez les notifications', $bilan['message']);
+        self::assertSame(1, $this->nombreAbonnements());
+    }
+
+    public function testUnEchecNEstJamaisAnnonceEnvoyeEtSeJournaliseEnErreur(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')->with(self::stringContains('Notification push non remise'));
+
+        $bilan = $this->essayer($this->controleur(sorts: [self::ENDPOINT => 'echec'], logger: $logger), [self::ENDPOINT]);
+
+        self::assertSame([0, 1, true], [$bilan['envoyees'], $bilan['echecs'], $bilan['appareilAbonne']]);
+        self::assertStringContainsString('n\'a pas pu être remis', $bilan['message']);
+        self::assertStringNotContainsString('envoyée', $bilan['message']);
     }
 }

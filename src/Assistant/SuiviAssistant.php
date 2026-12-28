@@ -68,13 +68,13 @@ class SuiviAssistant
         return null;
     }
 
-    /** Étapes 1 à 4 faites ou passées ; les étapes facultatives (5 et 6) ne comptent pas. */
+    /** Étapes 1 à 4 faites ou passées ; l'étape facultative (5) ne compte pas. */
     public function complete(): bool
     {
         return null === $this->courante();
     }
 
-    /** @return list<LigneConfiguration> les six étapes, dans l'ordre */
+    /** @return list<LigneConfiguration> toutes les étapes, dans l'ordre */
     public function lignes(): array
     {
         return array_map(

@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 /**
  * Tant que la configuration est incomplète, les écrans principaux (en GET) renvoient vers l'assistant, sauf si
  * l'utilisateur a choisi « Plus tard » pendant cette session (R25). Jamais pour les routes techniques :
- * assets, profileur, téléchargements, /mcp, ni pour une requête POST.
+ * assets, profileur, téléchargements, ni pour une requête POST.
  */
 final class RedirectionVersAssistant
 {

@@ -15,6 +15,7 @@ use App\Notification\CreationCles;
 use App\Notification\EndpointPush;
 use App\Notification\EnvoiNotifications;
 use App\Notification\ErreurPush;
+use App\Notification\MessageEssai;
 use App\Notification\MessagePush;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -133,7 +134,21 @@ final class NotificationController extends AbstractController
             return $this->erreur($e->getMessage(), Response::HTTP_SERVICE_UNAVAILABLE);
         }
 
-        return new JsonResponse(['envoyees' => $bilan->reussis, 'supprimees' => $bilan->supprimes, 'echecs' => $bilan->echecs]);
+        $appareilAbonne = $this->estAbonne($this->texte($this->donnees($request)['endpoint'] ?? null));
+
+        return new JsonResponse([
+            'envoyees' => $bilan->reussis,
+            'supprimees' => $bilan->supprimes,
+            'echecs' => $bilan->echecs,
+            'message' => MessageEssai::composer($bilan, $appareilAbonne),
+            'appareilAbonne' => $appareilAbonne,
+        ]);
+    }
+
+    /** L'endpoint est-il encore abonné ? null s'il n'a pas été donné. */
+    private function estAbonne(?string $endpoint): ?bool
+    {
+        return null === $endpoint ? null : null !== $this->abonnements->trouverParEndpoint($endpoint);
     }
 
     /** La clé publique, seulement si la paire est complète et lisible. */

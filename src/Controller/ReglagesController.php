@@ -11,6 +11,7 @@ use App\Configuration\CoffreSecrets;
 use App\Ia\RegistreFournisseurs;
 use App\Notification\AbonnementPushRepository;
 use App\Reglages\DelaiRelanceType;
+use App\Reglages\MessageBloc;
 use App\Reglages\Reglages;
 use App\Reglages\ReglagesIaType;
 use App\Reglages\StockReglages;
@@ -31,6 +32,7 @@ final class ReglagesController extends AbstractController
         private readonly SuiviAssistant $assistant,
         private readonly CoffreSecrets $coffre,
         private readonly AbonnementPushRepository $abonnements,
+        private readonly MessageBloc $messages,
     ) {
     }
 
@@ -52,11 +54,16 @@ final class ReglagesController extends AbstractController
         }
         if ($this->estValide($relance, $request)) {
             $this->enregistrerRelance($reglages, $relance->getData());
-            $this->addFlash('succes', 'Réglages de relance enregistrés.');
+            $this->messages->annoncer($request, MessageBloc::RELANCE, 'succes', 'Réglages de relance enregistrés.');
 
             return $this->redirectToRoute('reglages');
         }
 
+        return $this->afficher($request, $ia, $relance);
+    }
+
+    private function afficher(Request $request, FormInterface $ia, FormInterface $relance): Response
+    {
         return $this->render('reglages/index.html.twig', [
             'formulaireIa' => $ia,
             'formulaireRelance' => $relance,
@@ -64,6 +71,7 @@ final class ReglagesController extends AbstractController
             'resultatTest' => $request->getSession()->remove(self::CLE_RESULTAT_TEST),
             'configuration' => $this->assistant->lignes(),
             'aucunAppareil' => [] === $this->abonnements->tous(),
+            'messageRelance' => $this->messages->prendre($request, MessageBloc::RELANCE),
         ], new Response(status: $ia->isSubmitted() || $relance->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 

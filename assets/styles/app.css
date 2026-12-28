@@ -211,7 +211,7 @@ a { color: var(--accent); }
 .titre-etape { font-size: 1.0625rem; }
 .titre-etape:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
 /* Source visée par un lien (« Connecter France Travail ») : sa carte s'entoure, sous la barre d'écran collante. */
-.titre-source { scroll-margin-top: 5.5rem; }
+.titre-source, #notifications { scroll-margin-top: 5.5rem; }
 .titre-source:focus { outline: none; }
 .carte:has(.titre-source:focus) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .copie { display: flex; gap: 8px; align-items: center; background: var(--gris-fond); border-radius: 8px; padding: 4px 4px 4px .75rem; }
@@ -440,10 +440,3 @@ fieldset.carte legend { font-weight: 700; padding: 0 6px; }
 .competence .lien-profil { font-size: .8125rem; color: var(--doux); overflow-wrap: anywhere; }
 .competence .rangee { align-items: stretch; }
 .pied-panneau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-
-/* Branchement MCP : nombre en attente dans le menu (« À confirmer »), repère sur « Plus », réglages à copier. */
-.nav-compte { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
-              background: var(--accent); color: var(--accent-texte); font-size: .6875rem; font-weight: 700; line-height: 18px; }
-.nav label.nav-plus-label { position: relative; }
-.nav-plus-label .nav-compte { position: absolute; top: 4px; left: calc(50% + 6px); }
-.extrait { margin: 0; padding: .5625rem .6875rem; border-radius: 8px; background: var(--gris-fond); font-size: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }

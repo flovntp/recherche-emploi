@@ -66,11 +66,17 @@ d'origine ne reste que s'il ne peut pas être converti.
 | `POST /notifications/cles` | `{"clePublique": "…"}` ; 201 (créées), 200 (existaient, rien ne change), 403 (jeton), 503 `{"erreur": "…"}` (clé de chiffrement absente, ou clés incomplètes) |
 | `POST /notifications/abonnements` | corps `PushSubscription.toJSON()` (`endpoint`, `keys.p256dh`, `keys.auth`) ; 201 (créé), 200 (clés mises à jour), 422 (service push inconnu ou clés manquantes), 403 (jeton) |
 | `DELETE /notifications/abonnements` | corps `{"endpoint": "…"}` ; 200, idempotent |
-| `POST /notifications/essai` | `{"envoyees": n, "supprimees": n, "echecs": n}` ; 409 sans abonné, 503 sans clés |
+| `POST /notifications/essai` | corps `{"endpoint": "…"}` (facultatif : celui de cet appareil) ; envoie à **tous** les appareils abonnés ; `{"envoyees": n, "supprimees": n, "echecs": n, "message": "…", "appareilAbonne": true, false ou null}` (`message` : le bilan en français, affiché tel quel ; `appareilAbonne` : l'endpoint est-il encore enregistré après l'envoi, null s'il n'est pas donné) ; 403 (jeton), 409 sans abonné, 503 sans clés (`{"erreur": "…"}`) |
 
 Les quatre appels d'écriture exigent l'en-tête `X-CSRF-Token` avec le `jeton` reçu de `GET /notifications/cle`.
 Seuls les services push connus sont acceptés comme `endpoint` (https ; `fcm.googleapis.com`, `updates.push.services.mozilla.com`,
 `web.push.apple.com`, `*.push.apple.com`, `*.notify.windows.com`).
+
+L'en-tête `Topic` envoyé au service push est un hachage du `tag` (32 caractères base64url) : un tag envoyé tel quel peut être
+refusé (Apple répond 400 `BadWebPushTopic` à certaines longueurs, dont celle de « essai »).
+
+Un envoi qui échoue apparaît dans le journal du conteneur sous « Notification push non remise », avec l'hôte du service push, le
+statut HTTP et le code `reason` (jamais l'endpoint complet, qui est un secret).
 
 ### Message reçu par `public/sw.js`
 

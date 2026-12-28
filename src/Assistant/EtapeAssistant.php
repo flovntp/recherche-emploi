@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Assistant;
 
-/** Les six étapes de la configuration. Les étapes 5 et 6 sont facultatives : elles ne bloquent rien. */
+/** Les cinq étapes de la configuration. La 5 est facultative : elle ne bloque rien. */
 enum EtapeAssistant: int
 {
     case Fournisseur = 1;
@@ -12,7 +12,6 @@ enum EtapeAssistant: int
     case Sources = 3;
     case Recherche = 4;
     case Installation = 5;
-    case Mcp = 6;
 
     /** Dernière étape qui compte pour « configuration complète ». */
     private const DERNIERE_REQUISE = 4;
@@ -25,7 +24,6 @@ enum EtapeAssistant: int
             self::Sources => 'Sources d\'offres',
             self::Recherche => 'Première recherche',
             self::Installation => 'Application et notifications',
-            self::Mcp => 'Branchement dans Claude (MCP)',
         };
     }
 

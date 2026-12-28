@@ -49,11 +49,10 @@ Créé une fois par `--files`, en mode 600. Il contient les secrets du serveur :
 | `EMPLOI_APP_CLE_SECRETS` | Clé de chiffrement des secrets saisis dans l'appli (32 octets en base64). À sauvegarder : sans elle, ces secrets sont perdus. |
 | `EMPLOI_DEFAULT_URI` | Adresse de l'appli, `https://emploi.<tailnet>.ts.net`. À remplir avant le premier `--force`. |
 | `EMPLOI_APP_TIMEZONE` | `Europe/Paris` par défaut. |
-| `MCP_HOTES_AUTORISES` | Hôtes supplémentaires acceptés par `/mcp`, séparés par des virgules. Vide : seul l'hôte de `EMPLOI_DEFAULT_URI`. |
 | `EMPLOI_DB_PASSWORD` | Mot de passe de PostgreSQL, généré par le script. |
 | `TS_AUTHKEY` | Clé Tailscale, utilisée au premier démarrage du nœud seulement. La vider ensuite. |
 
-Les réglages facultatifs (Adzuna, France Travail, MCP, etc.) se saisissent dans l'appli, où ils sont chiffrés en base. Une variable présente mais vide écrase la valeur saisie : ne la laissez pas vide.
+Les réglages facultatifs (Adzuna, France Travail, etc.) se saisissent dans l'appli, où ils sont chiffrés en base. Une variable présente mais vide écrase la valeur saisie : ne la laissez pas vide.
 
 ## 4. Conteneurs et volumes
 
@@ -73,7 +72,7 @@ Volumes Docker (préfixés par `emploi_`) :
 - `emploi_database_data` : base PostgreSQL.
 - `emploi_tailscale-state` : identité du nœud Tailscale.
 
-Limites de taille, dans `docker/Caddyfile` : 12 Mo pour les requêtes (envoi des CV en PDF), 1 Mo pour `/mcp`. L'API d'administration de Caddy est désactivée.
+Limites de taille, dans `docker/Caddyfile` : 12 Mo pour les requêtes (envoi des CV en PDF). L'API d'administration de Caddy est désactivée.
 
 ## 5. Accès et sécurité
 

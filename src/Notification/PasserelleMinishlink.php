@@ -7,6 +7,7 @@ namespace App\Notification;
 use Minishlink\WebPush\MessageSentReport;
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\WebPush;
+use Psr\Http\Client\ClientInterface;
 use Psr\Log\LoggerInterface;
 
 /** Envoi réel par minishlink/web-push : message chiffré (aes128gcm) et signé avec les clés VAPID du coffre. */
@@ -16,19 +17,21 @@ final class PasserelleMinishlink implements PasserelleWebPush
     private const TTL_SECONDES = 43200;
     private const CHIFFREMENT = 'aes128gcm';
 
+    /** @param ClientInterface|null $client null : celui que la bibliothèque trouve (les tests en donnent un, sans réseau) */
     public function __construct(
         private readonly ClesVapid $cles,
         private readonly LoggerInterface $logger,
+        private readonly ?ClientInterface $client = null,
     ) {
     }
 
     public function envoyer(array $abonnements, MessagePush $message): array
     {
         try {
-            $client = new WebPush(['VAPID' => $this->cles->pourWebPush()], ['TTL' => self::TTL_SECONDES, 'urgency' => 'normal'], logger: $this->logger);
+            $client = new WebPush(['VAPID' => $this->cles->pourWebPush()], ['TTL' => self::TTL_SECONDES, 'urgency' => 'normal'], $this->client, logger: $this->logger);
             $charge = $message->enJson();
             foreach ($abonnements as $abonnement) {
-                $client->queueNotification($this->abonnement($abonnement), $charge, ['topic' => substr($message->tag, 0, 32)]);
+                $client->queueNotification($this->abonnement($abonnement), $charge, ['topic' => $message->topic()]);
             }
             $rapports = [];
             foreach ($client->flush() as $rapport) {
@@ -50,6 +53,9 @@ final class PasserelleMinishlink implements PasserelleWebPush
 
     private function rapport(MessageSentReport $rapport): RapportPush
     {
-        return new RapportPush($rapport->getEndpoint(), $rapport->isSuccess(), $rapport->isSubscriptionExpired(), $rapport->getReason());
+        // La raison de la bibliothèque cite l'endpoint complet, qui est un secret : on compose la nôtre.
+        $raison = $rapport->isSuccess() ? '' : RaisonEchecPush::depuis($rapport->getEndpoint(), $rapport->getResponse());
+
+        return new RapportPush($rapport->getEndpoint(), $rapport->isSuccess(), $rapport->isSubscriptionExpired(), $raison);
     }
 }

@@ -6,7 +6,7 @@
 
 {% block body %}
     <div class="rangee entre">
-        <p class="doux petit" id="resume-etape">Étape {{ etape.value }} sur 6</p>
+        <p class="doux petit" id="resume-etape">Étape {{ etape.value }} sur {{ lignes|length }}</p>
         <form method="post" action="{{ path('assistant_plus_tard') }}">
             <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
             <button type="submit" class="bouton lien">Plus tard</button>

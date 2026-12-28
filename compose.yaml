@@ -52,8 +52,6 @@ x-app: &app
     - CLAUDE_CONFIG_DIR=/claude/.claude
     - COMPOSER_HOME=/var/www/.composer
     # Facultatifs, sans valeur : définis dans l'environnement ou absents.
-    - MCP_HOTES_AUTORISES
-    - MCP_TOKEN
     - ADZUNA_APP_ID
     - ADZUNA_APP_KEY
     - ADZUNA_COUNTRY

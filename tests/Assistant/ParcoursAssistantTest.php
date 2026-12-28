@@ -111,7 +111,7 @@ final class ParcoursAssistantTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
 
         $page = $this->contenu('/reglages');
-        self::assertStringContainsString('Agent IA', $page, 'la section Configuration liste les six étapes');
+        self::assertStringContainsString('Agent IA', $page, 'la section Configuration liste les étapes');
         self::assertStringContainsString('Application et notifications', $page);
         self::assertStringContainsString('(facultatif)', $page);
         $this->contenu('/profil');
@@ -159,7 +159,7 @@ final class ParcoursAssistantTest extends WebTestCase
         self::assertResponseRedirects('/assistant/pret');
         $pret = $this->contenu('/assistant/pret');
         self::assertStringContainsString('C\'est prêt', $pret);
-        self::assertSame(2, substr_count($pret, '(facultatif)'), 'les étapes 5 et 6 ne bloquent pas');
+        self::assertSame(1, substr_count($pret, '(facultatif)'), 'l\'étape 5 ne bloque pas');
         self::assertStringContainsString('Développeuse web', $this->contenu('/offres'));
     }
 
@@ -260,17 +260,22 @@ final class ParcoursAssistantTest extends WebTestCase
         self::assertStringContainsString('Passée', $reglages);
     }
 
-    public function testPasserLEtapeNotificationsMeneAuBranchementDansClaudePuisALaFin(): void
+    public function testPasserLEtapeNotificationsMeneALEcranCEstPret(): void
     {
         $this->demarrer();
-        $jeton = $this->jeton('/assistant/etape/5');
+        foreach (EtapeAssistant::requises() as $etape) {
+            $this->suivi()->marquer($etape, StatutEtape::Faite);
+        }
+        $page = $this->client->request('GET', '/assistant/etape/5');
+        self::assertSame('Étape 5 sur 5', $page->filter('#resume-etape')->text());
+        $jeton = (string) $page->filter('input[name="_token"]')->first()->attr('value');
 
         $this->client->request('POST', '/assistant/etape/5/passer', ['_token' => $jeton]);
-        self::assertResponseRedirects('/assistant/etape/6');
-        self::assertSame(StatutEtape::Passee, $this->suivi()->statut(EtapeAssistant::Installation));
 
-        $this->client->request('POST', '/assistant/etape/6/passer', ['_token' => $jeton]);
         self::assertResponseRedirects('/assistant/pret');
+        self::assertSame(StatutEtape::Passee, $this->suivi()->statut(EtapeAssistant::Installation));
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
     }
 
     public function testUneAdresseLinkedinEstRefuseeAvecLExplicationEtLeLienVersLExportPdf(): void

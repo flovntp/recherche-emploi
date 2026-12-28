@@ -15,6 +15,10 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="KERNEL_CLASS" value="App\Kernel" />
+        <!-- Valeurs fictives : les tests passent sans fichier .env (clone neuf). -->
+        <server name="APP_SECRET" value="secret-fictif-des-tests" />
+        <!-- La clé de Montage::CLE_FICTIVE. -->
+        <server name="APP_CLE_SECRETS" value="Y2xlLWZpY3RpdmUtZGUtdGVzdC0wMTIzNDU2Nzg5YWI=" />
         <server name="SHELL_VERBOSITY" value="-1" />
     </php>
 

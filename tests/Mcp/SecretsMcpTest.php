@@ -19,7 +19,7 @@ use Mcp\Server\Exception\ToolCallException;
 final class SecretsMcpTest extends BaseMcpTestCase
 {
     private const CLE_ADZUNA = 'cle-adzuna-fictive-0123456789';
-    private const JETON_MCP = 'jeton-mcp-fictif-abcdef012345';
+    private const CLE_MISTRAL = 'cle-mistral-fictive-abcdef012345';
     private const JETON_IA = 'jeton-claude-fictif-9876543210';
 
     protected function setUp(): void
@@ -27,14 +27,14 @@ final class SecretsMcpTest extends BaseMcpTestCase
         parent::setUp();
         $coffre = $this->service(CoffreSecrets::class);
         $coffre->enregistrer(CoffreSecrets::ADZUNA_APP_KEY, self::CLE_ADZUNA);
-        $coffre->enregistrer(CoffreSecrets::MCP_TOKEN, self::JETON_MCP);
+        $coffre->enregistrer(CoffreSecrets::MISTRAL_API_KEY, self::CLE_MISTRAL);
         $coffre->enregistrer(CoffreSecrets::CLAUDE_CODE_OAUTH_TOKEN, self::JETON_IA);
     }
 
     /** @return list<string> */
     private static function secrets(): array
     {
-        return [self::CLE_ADZUNA, self::JETON_MCP, self::JETON_IA];
+        return [self::CLE_ADZUNA, self::CLE_MISTRAL, self::JETON_IA];
     }
 
     private static function aucunSecret(string $texte): void
@@ -50,7 +50,7 @@ final class SecretsMcpTest extends BaseMcpTestCase
         $essais = [
             fn () => $outil->proposerCandidature(entreprise: 'Acme Exemple', poste: 'Architecte IA', notes: 'ma clé : '.self::CLE_ADZUNA),
             fn () => $outil->proposerCandidature(entreprise: self::JETON_IA, poste: 'Architecte IA'),
-            fn () => $this->service(OutilsProfil::class)->proposerModificationProfil(accroche: 'Mon jeton '.self::JETON_MCP),
+            fn () => $this->service(OutilsProfil::class)->proposerModificationProfil(accroche: 'Ma clé '.self::CLE_MISTRAL),
             fn () => $this->service(OutilsRecherche::class)->proposerRecherche(intitules: [self::CLE_ADZUNA]),
         ];
 
@@ -90,7 +90,7 @@ final class SecretsMcpTest extends BaseMcpTestCase
         $donnees = new DonneesCandidature();
         $donnees->entreprise = 'Acme Exemple';
         $donnees->intitule = 'Architecte IA';
-        $donnees->notes = 'Collée par erreur : '.self::CLE_ADZUNA.' et '.self::JETON_MCP;
+        $donnees->notes = 'Collée par erreur : '.self::CLE_ADZUNA.' et '.self::CLE_MISTRAL;
         $candidature = $this->service(MiseAJourCandidature::class)->creer($donnees);
         $outil = $this->service(OutilsSuiviLecture::class);
 
