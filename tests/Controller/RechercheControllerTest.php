@@ -117,7 +117,12 @@ final class RechercheControllerTest extends WebTestCase
 
     public function testUneRechercheEnPauseEstEnregistreeSansEtreLancee(): void
     {
-        $formulaire = $this->client->request('GET', '/recherches/nouvelle')->selectButton('Enregistrer')->form([
+        // « Plus tard » : sans configuration, /recherches peut renvoyer vers le guidage.
+        $jeton = $this->client->request('GET', '/assistant/etape/1')->filter('input[name="_token"]')->first()->attr('value');
+        $this->client->request('POST', '/assistant/plus-tard', ['_token' => $jeton]);
+        $page = $this->client->request('GET', '/recherches/nouvelle');
+        self::assertSelectorExists('#recherche_active[data-action-longue-target="condition"]');
+        $formulaire = $page->selectButton('Enregistrer')->form([
             'recherche[titre]' => 'En pause',
             'recherche[intitules]' => 'Développeur PHP',
         ]);
@@ -127,6 +132,8 @@ final class RechercheControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/recherches');
         self::assertSame([], $this->source->intitulesCherches);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'en pause, elle n\'est pas lancée');
     }
 
     /** @param array<string, string> $champs */

@@ -5,6 +5,9 @@ import { cloner, EVENEMENT_DEBUT, EVENEMENT_FIN, PREFIXE_EVENEMENT } from '../ac
 // Le bouton d'envoi reçoit une roue et se verrouille ; une notification en bas à droite (actions_en_cours_controller)
 // montre l'action, le temps écoulé et la durée habituelle.
 export default class extends Controller {
+    // Case facultative qui, décochée, dit que l'envoi ne lance rien de long : rien n'est alors annoncé.
+    static targets = ['condition'];
+
     static values = {
         libelle: String,
         duree: String,
@@ -27,7 +30,8 @@ export default class extends Controller {
 
     fin(event) {
         const { fetchResponse, error } = event.detail;
-        this.terminer(Boolean(error) || !fetchResponse || fetchResponse.statusCode >= 500);
+        // Un formulaire refusé (422) n'est pas une fin réussie.
+        this.terminer(Boolean(error) || !fetchResponse || fetchResponse.statusCode >= 400);
     }
 
     disconnect() {
@@ -39,8 +43,12 @@ export default class extends Controller {
         if (event.persisted) this.terminer(false);
     }
 
+    rienALancer() {
+        return this.hasConditionTarget && !this.conditionTarget.checked;
+    }
+
     demarrer(bouton) {
-        if (this.id) return;
+        if (this.id || this.rienALancer()) return;
         this.id = `al-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         this.bouton = bouton || this.element.querySelector('[type="submit"]');
         this.mettreEnAttente();

@@ -64,7 +64,7 @@
         </fieldset>
         <div class="cases">
             {{ f.case(formulaire.notifier) }}
-            {{ f.case(formulaire.active) }}
+            {{ f.case(formulaire.active, {'data-action-longue-target': 'condition'}) }}
         </div>
         {{ form_rest(formulaire) }}
         <div class="rangee">
