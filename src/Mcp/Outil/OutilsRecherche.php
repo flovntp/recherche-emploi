@@ -46,13 +46,13 @@ class OutilsRecherche implements OutilMcp
 
     /**
      * @param int|null          $id        numéro de la recherche à modifier (voir lister_recherches) ; absent : crée une recherche
-     * @param list<string>|null $intitules intitulés de poste cherchés (obligatoires à la création)
+     * @param list<string>|null $intitules intitulés de poste cherchés, reliés par « ou » (obligatoires à la création) ; plusieurs postes = plusieurs éléments de cette liste, dans une seule recherche
      * @param bool|null         $remote    true : full remote (défaut à la création) ; false : ville + rayon
      * @param string|null       $ville     ville, obligatoire si remote vaut false
      * @param int|null          $rayon_km  rayon autour de la ville, de 1 à 500 km
      * @param bool|null         $active    false pour mettre la recherche en pause
      */
-    #[McpTool(name: 'proposer_recherche', description: 'Propose de créer une recherche d\'offres (sans « id ») ou de modifier une recherche existante (avec « id »). Ne modifie RIEN : dépose une proposition que l\'utilisateur doit confirmer dans l\'appli.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false))]
+    #[McpTool(name: 'proposer_recherche', description: 'Propose de créer une recherche d\'offres (sans « id ») ou de modifier une recherche existante (avec « id »). Plusieurs postes demandés ensemble vont dans UNE seule recherche (liste « intitules »), jamais une recherche par poste. Ne modifie RIEN : dépose une proposition que l\'utilisateur doit confirmer dans l\'appli.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false))]
     public function proposerRecherche(
         ?int $id = null,
         #[Schema(items: ['type' => 'string'])]

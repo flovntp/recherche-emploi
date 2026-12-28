@@ -10,9 +10,9 @@
 
 <form method="post" action="{{ path('assistant_recherche') }}" class="pile compact" {{ al.attributs('Recherche des offres', 'en général moins d’une minute', 'Recherche…', 'briefcase') }}>
     <input type="hidden" name="_token" value="{{ csrf_token('assistant') }}">
-    <label class="champ" for="intitules">Intitulés de poste, un par ligne
+    <label class="champ" for="intitules">Intitulés de poste
         <textarea id="intitules" name="intitules" rows="4" required aria-describedby="intitules-aide"></textarea>
-        <small id="intitules-aide">Pour le télétravail, ajoutez aussi l'intitulé en anglais : beaucoup d'offres à distance sont publiées ainsi.</small>
+        <small id="intitules-aide">Un par ligne, ou séparés par une virgule ou par « ou » : ils forment une seule recherche. Pour le télétravail, ajoutez aussi l'intitulé en anglais : beaucoup d'offres à distance sont publiées ainsi.</small>
     </label>
     <fieldset class="pile">
         <legend class="champ">Lieu de travail</legend>

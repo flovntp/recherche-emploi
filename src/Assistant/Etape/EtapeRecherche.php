@@ -53,7 +53,7 @@ class EtapeRecherche implements EtapeConfiguration
     }
 
     /**
-     * @param string $intitules un intitulé par ligne
+     * @param string $intitules un ou plusieurs intitulés (voir Recherche::setIntitules)
      *
      * @throws ErreurAssistant aucun intitulé, ou ville manquante hors full remote
      */
@@ -76,7 +76,7 @@ class EtapeRecherche implements EtapeConfiguration
     private function creer(string $intitules, bool $remote, ?string $ville, ?int $rayonKm): Recherche
     {
         $recherche = new Recherche();
-        $recherche->setIntitules(preg_split('/\R/u', $intitules) ?: []);
+        $recherche->setIntitules([$intitules]);
         if ([] === $recherche->getIntitules()) {
             throw new ErreurAssistant('Indiquez au moins un intitulé de poste.');
         }

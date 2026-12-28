@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Recherche;
 
+use App\Profil\Normalisation;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -16,6 +17,9 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[ORM\Table(name: 'recherche')]
 class Recherche
 {
+    /** Ligne, virgule, point-virgule, ou le mot « ou » / « or » isolé. La barre oblique reste dans l'intitulé (H/F, C/C++). */
+    private const SEPARATEURS_INTITULES = '/[\r\n,;]+(?:\s*(?:ou|or)\s)?|\s+(?:ou|or)\s+/iu';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: Types::INTEGER)]
@@ -110,11 +114,15 @@ class Recherche
         return $this->intitules;
     }
 
-    /** @param list<string> $intitules */
+    /**
+     * Plusieurs postes tapés dans un même texte (« dev PHP, dev Symfony ou PHP developer ») donnent autant d'intitulés
+     * de cette recherche, cherchés en « ou » ; vides et doublons retirés.
+     *
+     * @param list<string> $intitules
+     */
     public function setIntitules(array $intitules): void
     {
-        $propres = array_map(static fn (mixed $i): string => trim((string) $i), $intitules);
-        $this->intitules = array_values(array_unique(array_filter($propres, static fn (string $i): bool => '' !== $i)));
+        $this->intitules = Normalisation::liste(implode("\n", $intitules), self::SEPARATEURS_INTITULES);
     }
 
     public function isRemote(): bool

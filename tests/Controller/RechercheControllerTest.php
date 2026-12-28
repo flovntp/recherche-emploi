@@ -86,6 +86,19 @@ final class RechercheControllerTest extends WebTestCase
         self::assertSame(45000, $recherches[0]->getSalaireMin());
     }
 
+    public function testPlusieursPostesSurUneLigneFormentUneSeuleRechercheEnOu(): void
+    {
+        $formulaire = $this->client->request('GET', '/recherches/nouvelle')->selectButton('Enregistrer')->form([
+            'recherche[titre]' => 'Plusieurs postes',
+            'recherche[intitules]' => 'Développeur PHP, Développeur Symfony ou PHP developer',
+        ]);
+        $this->client->submit($formulaire, [], self::ORIGINE);
+
+        self::assertCount(1, $this->recherches());
+        self::assertSame(['Développeur PHP', 'Développeur Symfony', 'PHP developer'], $this->recherches()[0]->getIntitules());
+        self::assertSame(['Développeur PHP', 'Développeur Symfony', 'PHP developer'], $this->source->intitulesCherches);
+    }
+
     public function testEnregistrerLanceLaRechercheEtOuvreSesResultats(): void
     {
         // « Plus tard » : sans configuration, /offres renvoie vers le guidage.

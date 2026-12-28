@@ -16,12 +16,12 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
- * Formulaire d'une recherche (R52) : titre, intitulés (un par ligne, sans ligne vide ni doublon), mode full remote
+ * Formulaire d'une recherche (R52) : titre, intitulés (séparés par une ligne, une virgule ou « ou »), mode full remote
  * ou ville + rayon, filtres (salaire, seuil de concordance), notifications, active.
  */
 final class RechercheType extends AbstractType
 {
-    public const AIDE_INTITULES = 'Un intitulé par ligne : une offre qui correspond à l\'un d\'eux est retenue. Pour le télétravail, ajoutez aussi l\'intitulé en anglais : beaucoup d\'offres à distance sont publiées ainsi.';
+    public const AIDE_INTITULES = 'Un par ligne, ou séparés par une virgule ou par « ou ». Ils forment une seule recherche : une offre qui correspond à l\'un d\'eux est retenue. Pour le télétravail, ajoutez aussi l\'intitulé en anglais : beaucoup d\'offres à distance sont publiées ainsi.';
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -33,7 +33,7 @@ final class RechercheType extends AbstractType
                 'attr' => ['maxlength' => 200, 'autocomplete' => 'off'],
             ])
             ->add($builder->create('intitules', TextareaType::class, [
-                'label' => 'Intitulés de poste, un par ligne',
+                'label' => 'Intitulés de poste',
                 'help' => self::AIDE_INTITULES,
                 'attr' => ['rows' => 4],
                 'invalid_message' => 'Indiquez au moins un intitulé de poste.',
