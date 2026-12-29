@@ -61,6 +61,7 @@ services:
             - '../src/Assistant/{EtapeAssistant,StatutEtape,EtapeEnregistree,LigneConfiguration,ErreurAssistant,CarteFournisseur,CarteSource,ApercuProfil}.php'
             - '../src/Bibliotheque/{ContenuCv,Metier,VarianteCv,VarianteGeneree,ErreurBibliotheque,LibellesCv,NomsFichiers,SchemasCv,PromptsCv}.php'
             - '../src/Mcp/ErreurMcp.php'
+            - '../src/Export/{RubriqueExport,Periode,ErreurPeriode,LigneDemarche,Recapitulatif,ExportCsvDemarches,EcritureCsv,ChoixExport}.php'
             - '../src/Mcp/Proposition/{PropositionEcriture,TypeProposition,EtatProposition,EtatElement,Action,ElementProposition,ResumeProposition}.php'
             - '../src/Mcp/Application/ResultatApplication.php'
             - '../src/Ia/ReponseConversation.php'

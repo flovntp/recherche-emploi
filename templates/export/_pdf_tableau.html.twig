@@ -1,0 +1,30 @@
+{# Tableau d'une rubrique. Variables : lignes, evenements (un événement n'a ni entreprise ni contact : titre, type et lieu). #}
+<table>
+    <thead>
+        <tr>
+            {% if evenements %}
+                <th style="width: 16%">Date</th><th style="width: 44%">Titre</th><th style="width: 20%">Type</th><th style="width: 20%">Lieu</th>
+            {% else %}
+                <th style="width: 16%">Date</th><th style="width: 32%">Entreprise et intitulé</th><th style="width: 16%">Statut</th><th style="width: 17%">Lieu</th><th style="width: 19%">Contact</th>
+            {% endif %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for ligne in lignes %}
+            <tr>
+                <td>
+                    {{ ligne.date|date('d/m/Y') }}
+                    {% if ligne.avecHeure %}<br>{{ ligne.date|date('H:i') }}{% endif %}
+                    {% if ligne.aVenir %}<br><em>à venir</em>{% endif %}
+                </td>
+                <td>
+                    {% if not evenements and ligne.entreprise %}<strong>{{ ligne.entreprise }}</strong><br>{% endif %}
+                    {{ ligne.intitule }}
+                </td>
+                <td>{{ ligne.statut }}</td>
+                <td>{{ ligne.lieu }}</td>
+                {% if not evenements %}<td>{{ ligne.contact }}</td>{% endif %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

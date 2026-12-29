@@ -1,0 +1,43 @@
+{# Récapitulatif remis au conseiller France Travail. Rendu par dompdf : tableaux seulement, aucune ressource distante. #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Récapitulatif de mes démarches</title>
+    {% include 'bibliotheque/_pdf_style.html.twig' %}
+    <style>
+        h3 { page-break-after: avoid; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; }
+        thead { display: table-header-group; }
+        thead tr { page-break-after: avoid; }
+        tr { page-break-inside: avoid; }
+        th, td { border: 1px solid #cbd2d9; padding: 3pt 4pt; text-align: left; vertical-align: top; word-wrap: break-word; overflow-wrap: anywhere; }
+        th { background: #eef1f4; }
+        .totaux { width: 60%; margin-top: 8pt; font-size: 10pt; }
+        .totaux .nombre { width: 20%; text-align: right; }
+    </style>
+</head>
+<body>
+    <h1>Récapitulatif de mes démarches</h1>
+    {% if nom %}<p><strong>{{ nom }}</strong></p>{% endif %}
+    <p>Du {{ recapitulatif.periode.du|date('d/m/Y') }} au {{ recapitulatif.periode.au|date('d/m/Y') }}</p>
+    <p class="periode">Édité le {{ edite_le|date('d/m/Y') }}</p>
+
+    <table class="totaux">
+        <tbody>
+            {% for groupe in recapitulatif.groupes() %}
+                <tr><td>{{ groupe.rubrique.libelle() }}</td><td class="nombre">{{ recapitulatif.nombre(groupe.rubrique) }}</td></tr>
+            {% endfor %}
+            <tr><th>Total</th><th class="nombre">{{ recapitulatif.total() }}</th></tr>
+        </tbody>
+    </table>
+
+    {% for groupe in recapitulatif.groupes() %}
+        <h3>{{ groupe.rubrique.libelle() }}</h3>
+        {% if groupe.rubrique.value == 'relances' %}
+            <p class="periode">Dates de relance prévues dans le suivi.</p>
+        {% endif %}
+        {% include 'export/_pdf_tableau.html.twig' with {lignes: groupe.lignes, evenements: groupe.rubrique.value == 'evenements'} only %}
+    {% endfor %}
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Exports' %}
+
+{% block title %}Exports · VNTP Emploi{% endblock %}
+
+{% block body %}
+    <p class="doux">Les démarches de la période, à remettre à votre conseiller France Travail.</p>
+
+    {% if suivi_vide %}
+        <twig:Etat titre="Rien à exporter pour l'instant." message="Ajoutez une candidature au suivi ou trouvez des offres auxquelles postuler : vos démarches apparaîtront ici.">
+            <a class="bouton" href="{{ path('suivi_ajouter') }}">Ajouter une candidature</a>
+            <a class="bouton secondaire" href="{{ path('offres') }}">Trouver des offres</a>
+        </twig:Etat>
+    {% else %}
+        {# Le résultat est hors du formulaire : le champ en cours garde le focus pendant la mise à jour. #}
+        <form method="get" action="{{ path('exports') }}" class="pile exports-filtres" data-controller="soumission-auto" data-action="change->soumission-auto#soumettre"
+              data-turbo-frame="exports-resultat" data-turbo-action="replace">
+            <input type="hidden" name="choisi" value="1">
+            <label class="champ">Période
+                <select name="periode">
+                    {% for code, libelle in periodes %}<option value="{{ code }}"{% if choix.periode == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+                </select>
+            </label>
+            {# Préremplies avec la période affichée : choisir « Dates personnalisées » ne commence pas par une erreur. #}
+            <div class="rangee exports-dates">
+                <label class="champ plein">Du <input type="date" name="du" value="{{ choix.du ?? (periode ? periode.du|date('Y-m-d')) }}"></label>
+                <label class="champ plein">Au <input type="date" name="au" value="{{ choix.au ?? (periode ? periode.au|date('Y-m-d')) }}"></label>
+            </div>
+            <fieldset class="carte">
+                <legend>Rubriques</legend>
+                <div class="cases">
+                    {% for rubrique in rubriques %}
+                        <label class="case"><input type="checkbox" name="rubriques[]" value="{{ rubrique.value }}"{% if choix.contient(rubrique) %} checked{% endif %}> {{ rubrique.libelle() }}</label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <noscript><button type="submit" class="bouton secondaire">Mettre à jour</button></noscript>
+        </form>
+
+        <turbo-frame id="exports-resultat" class="pile">
+            {% include 'export/_resultat.html.twig' %}
+        </turbo-frame>
+    {% endif %}
+{% endblock %}

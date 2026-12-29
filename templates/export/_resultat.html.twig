@@ -1,0 +1,46 @@
+{# Résultat de l'export : erreur ou décompte, puis les deux téléchargements. Rendu dans le cadre « exports-resultat ». #}
+{% if erreur %}
+    <p class="bandeau alerte" role="alert">{{ ux_icon('lucide:circle-alert', {'aria-hidden': 'true'}) }}<span class="bandeau-texte">{{ erreur }}</span></p>
+{% else %}
+    <div class="carte pile">
+        <dl class="kv">
+            {% for rubrique in rubriques %}
+                {% if choix.contient(rubrique) %}
+                    <dt>{{ rubrique.libelle() }}</dt>
+                    <dd><strong>{{ nombres[rubrique.value] ?? 0 }}</strong></dd>
+                {% endif %}
+            {% endfor %}
+        </dl>
+        <p role="status">
+            {% if total == 0 %}
+                Rien à exporter pour cette période.
+            {% else %}
+                L'export contiendra {{ total }} ligne{{ total > 1 ? 's' }}.
+            {% endif %}
+        </p>
+    </div>
+{% endif %}
+
+{% if sans_date > 0 %}
+    <p class="bandeau">
+        {{ ux_icon('lucide:triangle-alert', {'aria-hidden': 'true'}) }}
+        <span class="bandeau-texte">
+            {% if sans_date > 1 %}
+                {{ sans_date }} candidatures envoyées sans date d'envoi ne figurent pas dans l'export : complétez leur date dans le suivi.
+            {% else %}
+                1 candidature envoyée sans date d'envoi ne figure pas dans l'export : complétez sa date dans le suivi.
+            {% endif %}
+            <a class="exports-lien" href="{{ path('suivi') }}" data-turbo-frame="_top">Ouvrir le suivi</a>
+        </span>
+    </p>
+{% endif %}
+
+<div class="rangee">
+    {% if erreur or total == 0 %}
+        <button type="button" class="bouton secondaire" disabled>Télécharger le CSV</button>
+        <button type="button" class="bouton" disabled>Récapitulatif PDF</button>
+    {% else %}
+        <a class="bouton secondaire" href="{{ path('exports_csv', choix.parametres()) }}" data-turbo="false">Télécharger le CSV</a>
+        <a class="bouton" href="{{ path('exports_pdf', choix.parametres()) }}" data-turbo="false">Récapitulatif PDF</a>
+    {% endif %}
+</div>

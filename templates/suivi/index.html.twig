@@ -21,6 +21,7 @@
             {% if filtre %}<input type="hidden" name="filtre" value="{{ filtre }}">{% endif %}
             <button type="submit" class="bouton secondaire">Filtrer</button>
             <a class="bouton secondaire" href="{{ path('suivi_export', {statut: statut ? statut.value : null, filtre: filtre}) }}">Exporter en CSV</a>
+            <a class="bouton lien" href="{{ path('exports') }}">Démarches d'une période</a>
         </form>
 
         <div class="rangee petit doux" aria-label="Légende des couleurs">

@@ -440,3 +440,9 @@ fieldset.carte legend { font-weight: 700; padding: 0 6px; }
 .competence .lien-profil { font-size: .8125rem; color: var(--doux); overflow-wrap: anywhere; }
 .competence .rangee { align-items: stretch; }
 .pied-panneau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Exports : les champs Du et Au n'apparaissent qu'avec « Dates personnalisées », sans JavaScript. */
+.exports-dates { display: none; }
+.exports-filtres:has(option[value="perso"]:checked) .exports-dates { display: flex; }
+.exports-dates > .champ { flex-basis: 9rem; }
+.exports-lien { display: flex; align-items: center; min-height: var(--cible); color: inherit; }

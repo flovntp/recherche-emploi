@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Bibliotheque;
 
+use App\Export\Recapitulatif;
 use App\Offre\Offre;
 use App\Profil\Profil;
 use Dompdf\Dompdf;
@@ -11,7 +12,7 @@ use Dompdf\Options;
 use Symfony\Component\Filesystem\Filesystem;
 use Twig\Environment;
 
-/** Produit les PDF (CV, lettre) avec dompdf : police DejaVu pour garder les accents, aucune ressource distante. */
+/** Produit les PDF (CV, lettre, récapitulatif des démarches) avec dompdf : police DejaVu pour garder les accents, aucune ressource distante. */
 class GenerateurPdf
 {
     public const POLICE = 'DejaVu Sans';
@@ -33,6 +34,13 @@ class GenerateurPdf
     {
         return $this->pdf($this->twig->render('bibliotheque/pdf_lettre.html.twig', [
             'texte' => $texte, 'profil' => $profil, 'offre' => $offre, 'date' => $le, 'libelles' => LibellesCv::pour($langue),
+        ]));
+    }
+
+    public function recapitulatif(Recapitulatif $r, ?string $nom, \DateTimeImmutable $editeLe): string
+    {
+        return $this->pdf($this->twig->render('export/pdf_recapitulatif.html.twig', [
+            'recapitulatif' => $r, 'nom' => $nom, 'edite_le' => $editeLe,
         ]));
     }
 

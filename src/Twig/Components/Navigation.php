@@ -23,6 +23,7 @@ final class Navigation
         ['libelle' => 'CV', 'court' => 'CV', 'chemin' => '/bibliotheque', 'icone' => 'lucide:folder', 'plus' => false],
         ['libelle' => 'Favoris', 'court' => 'Favoris', 'chemin' => '/favoris', 'icone' => 'lucide:heart', 'plus' => true],
         ['libelle' => 'Événements', 'court' => 'Événements', 'chemin' => '/evenements', 'icone' => 'lucide:calendar', 'plus' => true],
+        ['libelle' => 'Exports', 'court' => 'Exports', 'chemin' => '/exports', 'icone' => 'lucide:download', 'plus' => true],
         ['libelle' => 'Profil', 'court' => 'Profil', 'chemin' => '/profil', 'icone' => 'lucide:user', 'plus' => true],
         ['libelle' => 'Réglages', 'court' => 'Réglages', 'chemin' => '/reglages', 'icone' => 'lucide:settings', 'plus' => true],
     ];
