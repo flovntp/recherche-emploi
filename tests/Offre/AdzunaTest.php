@@ -97,6 +97,26 @@ final class AdzunaTest extends TestCase
         self::assertNull($offres[1]->salaireTexte);
     }
 
+    public function testMontantsSansPeriodeSontAnnualisesSelonLAnnonce(): void
+    {
+        $annonces = [
+            ['id' => '5001', 'title' => 'Développeur PHP freelance', 'description' => 'Acme. Taux journalier (TJM): 510', 'salary_min' => 510, 'salary_max' => 510, 'salary_is_predicted' => '0'],
+            ['id' => '5002', 'title' => 'Développeur PHP', 'description' => 'Acme à Exempleville.', 'salary_min' => 2900, 'salary_max' => 2900, 'salary_is_predicted' => '0'],
+            ['id' => '5003', 'title' => 'Développeur PHP', 'description' => 'Acme à Exempleville.', 'salary_min' => 600, 'salary_max' => 600, 'salary_is_predicted' => '0'],
+        ];
+        $reponse = new MockResponse((string) json_encode(['count' => 3, 'results' => $annonces]), ['response_headers' => ['content-type' => 'application/json']]);
+
+        [$jour, $mois, $inconnue] = $this->source($reponse)->chercher(new CritereRecherche('PHP', false, 'Exempleville', 30));
+
+        self::assertSame('510 €/jour', $jour->salaireTexte);
+        self::assertSame([111180, 111180], [$jour->salaireMin, $jour->salaireMax]);
+        self::assertSame("2\u{202F}900 € brut/mois", $mois->salaireTexte);
+        self::assertSame([34800, 34800], [$mois->salaireMin, $mois->salaireMax]);
+        self::assertSame('600 €', $inconnue->salaireTexte);
+        self::assertNull($inconnue->salaireMin);
+        self::assertNull($inconnue->salaireMax);
+    }
+
     public function testRequeteEnZoneEtRemote(): void
     {
         $source = $this->source($this->fixture());

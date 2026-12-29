@@ -84,6 +84,18 @@ final class FiltresRechercheTest extends TestCase
         self::assertSame($attendu, $this->filtres()->passeLeSalaire($this->recherche($min, $max, false), $this->offre($offreMin, $offreMax)));
     }
 
+    public function testUnTarifJournalierEstFiltreEnSalaireAnnuel(): void
+    {
+        $freelance = new Offre('empreinte-fictive', 'Développeur PHP', new \DateTimeImmutable('2026-12-24 08:00:00'));
+        $freelance->completerAvec(new OffreBrute(source: 'adzuna', idExterne: '1', intitule: 'Développeur PHP', description: 'Taux journalier (TJM): 510', salaireTexte: '510 € brut/an', salaireMin: 510, salaireMax: 510, salaireDevise: 'EUR'));
+        $mensuelle = new Offre('empreinte-fictive-2', 'Développeur PHP', new \DateTimeImmutable('2026-12-24 08:00:00'));
+        $mensuelle->completerAvec(new OffreBrute(source: 'adzuna', idExterne: '2', intitule: 'Développeur PHP', salaireTexte: '2 900 € brut/an', salaireMin: 2900, salaireMax: 2900, salaireDevise: 'EUR'));
+        $recherche = $this->recherche(45000, null, false);
+
+        self::assertTrue($this->filtres()->passeLeSalaire($recherche, $freelance), '510 € par jour font environ 111 000 € par an');
+        self::assertFalse($this->filtres()->passeLeSalaire($recherche, $mensuelle), '2 900 € par mois font 34 800 € par an');
+    }
+
     public function testUnScoreNulNEcarteJamaisUneOffre(): void
     {
         $recherche = new Recherche();

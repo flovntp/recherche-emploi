@@ -9,6 +9,7 @@ use App\Devise\ConvertisseurEuros;
 use App\Offre\ChercheLesOffres;
 use App\Offre\ErreurSource;
 use App\Offre\OffreBrute;
+use App\Offre\PeriodeSalaire;
 use App\Offre\Quota\BudgetAdzuna;
 use App\Offre\ResultatSource;
 use App\Offre\SourceCadencee;
@@ -201,6 +202,8 @@ final class Adzuna implements SourceCadencee
         $predit = '1' === (string) ($r['salary_is_predicted'] ?? '0');
         $min = $predit ? null : TexteSalaire::entier($r['salary_min'] ?? null);
         $max = $predit ? null : TexteSalaire::entier($r['salary_max'] ?? null);
+        $periode = PeriodeSalaire::deviner($max ?? $min ?? 0, ReponseJson::texte($r['title'] ?? null).' '.ReponseJson::texte($r['description'] ?? null));
+        $connue = PeriodeSalaire::Inconnue !== $periode;
 
         return new OffreBrute(
             source: self::IDENTIFIANT,
@@ -211,9 +214,9 @@ final class Adzuna implements SourceCadencee
             remote: $remote,
             contrat: self::CONTRATS[(string) ($r['contract_type'] ?? '')] ?? null,
             publieeLe: ReponseJson::date($r['created'] ?? null),
-            salaireTexte: $this->texteSalaire($min, $max),
-            salaireMin: $min,
-            salaireMax: $max,
+            salaireTexte: $this->texteSalaire($min, $max, $periode),
+            salaireMin: $connue ? TexteSalaire::versAnnuel($min, $periode->code()) : null,
+            salaireMax: $connue ? TexteSalaire::versAnnuel($max, $periode->code()) : null,
             url: ReponseJson::url($r['redirect_url'] ?? null),
             description: ReponseJson::texte($r['description'] ?? null),
             // Seul Adzuna France est sûrement en euros ; pour un autre pays, la devise reste inconnue.
@@ -221,10 +224,17 @@ final class Adzuna implements SourceCadencee
         );
     }
 
-    private function texteSalaire(?int $min, ?int $max): ?string
+    /** Adzuna ne dit pas la période : elle est écrite si on la devine, et « par an » n'est jamais affirmé d'un montant trop bas. */
+    private function texteSalaire(?int $min, ?int $max, PeriodeSalaire $periode): ?string
     {
         $montants = TexteSalaire::montants($min, $max);
 
-        return null === $montants ? null : $montants.' € brut/an';
+        return null === $montants ? null : $montants.match ($periode) {
+            PeriodeSalaire::Annuelle => ' € brut/an',
+            PeriodeSalaire::Mensuelle => ' € brut/mois',
+            PeriodeSalaire::Journaliere => ' €/jour',
+            PeriodeSalaire::Horaire => ' € brut/heure',
+            PeriodeSalaire::Inconnue => ' €',
+        };
     }
 }

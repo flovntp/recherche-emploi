@@ -40,4 +40,30 @@ final class SalaireAfficheTest extends TestCase
         yield 'illisible' => ['Selon profil', 'Selon profil'];
         yield 'sans salaire' => [null, null];
     }
+
+    #[DataProvider('offresSansPeriode')]
+    public function testDevineLaPeriodeDesMontantsEnEurosSansPeriode(string $intitule, ?string $description, ?string $texte, ?int $min, ?int $max, string $attendu): void
+    {
+        $offre = new Offre('empreinte-fictive', $intitule, new \DateTimeImmutable('2026-12-24 08:00:00'));
+        $offre->completerAvec(new OffreBrute(source: 'adzuna', idExterne: '1', intitule: $intitule, description: $description, salaireTexte: $texte, salaireMin: $min, salaireMax: $max, salaireDevise: null === $min ? null : 'EUR'));
+
+        $salaire = (new SalaireAffiche(new ConvertisseurFixe(['USD' => 1.25])))->texte($offre);
+        self::assertSame($attendu, null === $salaire ? null : str_replace("\u{A0}", ' ', $salaire));
+    }
+
+    /** @return iterable<string, array{string, ?string, ?string, ?int, ?int, string}> intitulé, description, texte, min, max, attendu */
+    public static function offresSansPeriode(): iterable
+    {
+        yield 'tarif journalier' => ['Développeur PHP - Freelance', 'Taux journalier (TJM): 510', '510 € brut/an', 510, 510, '510 €/jour (≈ 111 k€/an)'];
+        yield 'salaire mensuel' => ['Développeur PHP', null, '2 900 € brut/an', 2900, 2900, "2\u{202F}900 €/mois (≈ 35 k€/an)"];
+        yield 'fourchette mensuelle' => ['Développeur PHP', null, null, 3000, 4000, "3\u{202F}000 – 4\u{202F}000 €/mois (≈ 36 – 48 k€/an)"];
+        yield 'fourchette annuelle' => ['Développeur PHP', null, null, 10000, 70000, '10 – 70 k€/an'];
+        yield 'bas montant resté annuel' => ['Développeur PHP', null, null, 2000, 35000, '2 – 35 k€/an'];
+        yield 'temps partiel écrit par an' => ['Développeur PHP', null, '9 000 EUR/an', 9000, 9000, '9 k€/an'];
+        yield 'texte seul écrit annuel' => ['Développeur PHP', null, 'Annuel de 9000.0 Euros', null, null, '9 k€/an'];
+        yield 'texte seul écrit rémunération annuelle' => ['Développeur PHP', null, 'Rémunération annuelle : 9 000 €', null, null, '9 k€/an'];
+        yield 'texte seul écrit brut par an' => ['Développeur PHP', null, '9 000 € brut/an', null, null, '9 k€/an'];
+        yield 'texte seul sans indice' => ['Développeur PHP', null, '510 €', null, null, '510 €'];
+        yield 'texte seul avec TJM dans l\'intitulé' => ['Développeur PHP - TJM', null, '510 €', null, null, '510 €/jour (≈ 111 k€/an)'];
+    }
 }
