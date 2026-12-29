@@ -80,6 +80,11 @@ a { color: var(--accent); }
 .champ input, .champ select, .champ textarea { min-height: var(--cible); padding: 9px .6875rem; border: 1px solid var(--bord); border-radius: 8px;
           background: var(--surface); color: var(--texte); font: 1em var(--police); font-weight: 400; width: 100%; } /* même taille que le libellé */
 .champ textarea { min-height: 5.5rem; resize: vertical; }
+.champ-lien { display: flex; align-items: center; gap: 8px; } /* adresse et bouton pour l'ouvrir, sur ordinateur seulement */
+.champ-lien > input { flex: 1; min-width: 0; }
+.champ-lien > .bouton { flex: none; width: var(--bouton); padding: 0; }
+.champ-lien > .bouton[hidden] { display: none; }
+@media (max-width: 640px) { .champ-lien > .bouton { display: none; } }
 .champ small, .champ .aide, .champ .help-text { font-weight: 400; color: var(--doux); }
 .champ ul { margin: 0; padding: 0; list-style: none; color: var(--alerte); font-weight: 400; }
 /* Liste déroulante à droite de son libellé, à la même taille ; erreurs et aide dessous, sur toute la largeur. */

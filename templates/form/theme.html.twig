@@ -10,3 +10,14 @@
         {{- form_help(form) -}}
     </div>
 {%- endblock form_row_render %}
+
+{# Champ d'adresse : sur ordinateur, un bouton ouvre le lien dans un nouvel onglet. #}
+{% block url_widget -%}
+    {% set adresse = value|default('') %}
+    {% set attr = attr|merge({'data-ouvrir-lien-target': 'champ', 'data-action': 'input->ouvrir-lien#actualiser'}) %}
+    <div class="champ-lien" data-controller="ouvrir-lien">
+        {{ parent() }}
+        <a class="bouton secondaire" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le lien dans un nouvel onglet" title="Ouvrir le lien dans un nouvel onglet" data-ouvrir-lien-target="lien"
+            {%- if adresse starts with 'http://' or adresse starts with 'https://' %} href="{{ adresse }}"{% else %} hidden{% endif %}>{{ ux_icon('lucide:external-link', {'aria-hidden': 'true'}) }}</a>
+    </div>
+{%- endblock url_widget %}
