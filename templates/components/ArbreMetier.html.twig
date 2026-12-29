@@ -1,47 +1,53 @@
-{# Un métier de la bibliothèque : CV de base, puis variantes par offre (R12). Dépliable, sans JavaScript. #}
+{# Un métier de la bibliothèque en arborescence : le CV de base à la racine, les variantes par offre en branches (R12). Repliable, sans JavaScript. #}
 {% props metier %}
-<details class="carte depliant" open>
-    <summary>{{ metier.libelle }}&nbsp;<span class="doux petit">· {{ metier.variantes|length }} variante{{ metier.variantes|length > 1 ? 's' : '' }}</span></summary>
-    <div class="pile">
+<section class="carte arbre-cv" aria-labelledby="metier-{{ metier.id }}">
+    <div class="cv-noeud arbre-racine">
+        {{ ux_icon('lucide:folder', {'aria-hidden': 'true'}) }}
+        <div class="cv-texte">
+            <h2 id="metier-{{ metier.id }}">{{ metier.libelle }}</h2>
+            {% if metier.aUnCvDeBase %}<p class="doux petit">CV de base · mis à jour le {{ metier.majLe|date('d/m/Y') }}</p>{% endif %}
+        </div>
         {% if metier.aUnCvDeBase %}
-            <section class="pile" aria-label="CV de base de {{ metier.libelle }}">
-                <h3>CV de base</h3>
-                <p class="doux petit">{{ metier.contenu.titre }} · mis à jour le {{ metier.majLe|date('d/m/Y') }}</p>
-                <div class="rangee">
-                    <twig:FichierTelechargeable :nom="metier.cvFichier|split('/')|last" :url="path('telecharger_cv_base', {id: metier.id})" />
-                    <a class="bouton secondaire" href="{{ path('bibliotheque_modifier', {id: metier.id}) }}">Modifier</a>
-                    <a class="bouton danger" href="{{ path('bibliotheque_regenerer_confirmer', {id: metier.id}) }}">Régénérer par l'IA</a>
-                </div>
-            </section>
-
-            <section class="pile" aria-label="Variantes par offre">
-                <h3>Variantes par offre</h3>
-                {% for variante in metier.variantes %}
-                    {% set lien = variante.offre.liens|first %}
-                    <article class="pile">
-                        <p>
-                            <strong>{{ variante.offre.entreprise ?? 'Entreprise non indiquée' }}</strong> · {{ variante.offre.intitule }}
-                            <span class="doux petit">· {{ variante.creeLe|date('d/m/Y') }}</span>
-                        </p>
-                        <div class="rangee">
-                            {% if lien and lien.url %}<a class="bouton lien" href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Voir l'offre</a>{% endif %}
-                            <a class="bouton lien" href="{{ path('postuler', {id: variante.offre.id, metier: metier.id}) }}">Ouvrir</a>
-                            <twig:FichierTelechargeable :nom="variante.cvFichier|split('/')|last" :url="path('telecharger_cv_variante', {id: variante.id})" />
-                            <twig:FichierTelechargeable :nom="variante.lettreFichier|split('/')|last" :url="path('telecharger_lettre', {id: variante.id})" />
-                        </div>
-                    </article>
-                {% else %}
-                    <p class="doux">Aucune variante : ouvrez une offre et cliquez sur « Postuler ».</p>
-                {% endfor %}
-            </section>
-        {% else %}
-            <twig:Etat type="erreur" titre="Le CV de base n'a pas pu être généré." message="Vérifiez le fournisseur d'IA dans les Réglages, puis réessayez.">
-                {% import 'components/action_longue.html.twig' as al %}
-                <form method="post" action="{{ path('bibliotheque_regenerer', {id: metier.id}) }}" {{ al.attributs('{fournisseur} rédige votre CV de base', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
-                    <input type="hidden" name="_token" value="{{ csrf_token('bibliotheque') }}">
-                    <button type="submit" class="bouton">Réessayer</button>
-                </form>
-            </twig:Etat>
+            <div class="cv-actions">
+                <twig:FichierTelechargeable libelle="PDF" :nom="metier.cvFichier|split('/')|last" :url="path('telecharger_cv_base', {id: metier.id})" />
+                <a class="bouton secondaire" href="{{ path('bibliotheque_modifier', {id: metier.id}) }}">Modifier</a>
+                <a class="bouton danger" href="{{ path('bibliotheque_regenerer_confirmer', {id: metier.id}) }}" aria-label="Régénérer le CV de base par l'IA">Régénérer</a>
+            </div>
         {% endif %}
     </div>
-</details>
+
+    {% if not metier.aUnCvDeBase %}
+        <twig:Etat type="erreur" titre="Le CV de base n'a pas pu être généré." message="Vérifiez le fournisseur d'IA dans les Réglages, puis réessayez.">
+            {% import 'components/action_longue.html.twig' as al %}
+            <form method="post" action="{{ path('bibliotheque_regenerer', {id: metier.id}) }}" {{ al.attributs('{fournisseur} rédige votre CV de base', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
+                <input type="hidden" name="_token" value="{{ csrf_token('bibliotheque') }}">
+                <button type="submit" class="bouton">Réessayer</button>
+            </form>
+        </twig:Etat>
+    {% elseif metier.variantes|length == 0 %}
+        <p class="doux petit arbre-vide">Aucune variante : ouvrez une offre et cliquez sur « Postuler ».</p>
+    {% else %}
+        <details class="arbre-variantes" open>
+            <summary>{{ metier.variantes|length }} variante{{ metier.variantes|length > 1 ? 's' : '' }}{{ ux_icon('lucide:chevron-left', {'aria-hidden': 'true'}) }}</summary>
+            <ul class="arbre-branches">
+                {% for variante in metier.variantes %}
+                    {% set lien = variante.offre.liens|first %}
+                    <li>
+                        <div class="cv-noeud">
+                            <div class="cv-texte">
+                                <a class="cv-titre" href="{{ path('postuler', {id: variante.offre.id, metier: metier.id}) }}">{{ variante.offre.entreprise ?? 'Entreprise non indiquée' }}</a>
+                                <span class="cv-intitule" title="{{ variante.offre.intitule }}">{{ variante.offre.intitule }}</span>
+                                <span class="doux petit">{{ variante.creeLe|date('d/m/Y') }}</span>
+                            </div>
+                            <div class="cv-actions">
+                                <twig:FichierTelechargeable libelle="CV" :nom="variante.cvFichier|split('/')|last" :url="path('telecharger_cv_variante', {id: variante.id})" />
+                                <twig:FichierTelechargeable libelle="Lettre" :nom="variante.lettreFichier|split('/')|last" :url="path('telecharger_lettre', {id: variante.id})" />
+                                {% if lien and lien.url %}<a class="bouton lien" href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Annonce</a>{% endif %}
+                            </div>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </details>
+    {% endif %}
+</section>

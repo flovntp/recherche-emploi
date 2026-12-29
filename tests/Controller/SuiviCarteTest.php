@@ -90,7 +90,7 @@ final class SuiviCarteTest extends NavigateurTestCase
         $page = $this->client->request('GET', '/suivi');
 
         self::assertSame(
-            ['Entreprise', 'Statut', 'Relance prévue', 'Date d\'entretien', 'Date d\'envoi', 'Lien', 'Source', 'Contact', 'Localisation', 'Rémunération', 'Version du CV'],
+            ['Entreprise', 'Statut', 'Concordance', 'Relance prévue', 'Date d\'entretien', 'Date d\'envoi', 'Lien', 'Source', 'Contact', 'Localisation', 'Rémunération', 'Version du CV'],
             $page->filter('thead th')->each(static fn (Crawler $th): string => trim($th->text())),
         );
     }

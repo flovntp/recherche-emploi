@@ -1,3 +1,5 @@
-{# Lien de téléchargement d'un PDF : annonce le nom du fichier (R12). Le lien passe par un contrôleur, jamais par un chemin. #}
-{% props nom, url %}
-<a {{ attributes.defaults({class: 'bouton secondaire', href: url, download: nom}) }}><span class="insecable">Télécharger</span> <span class="mono petit">{{ nom }}</span></a>
+{# Lien de téléchargement d'un PDF : annonce le nom du fichier (R12). Le lien passe par un contrôleur, jamais par un chemin.
+   Avec un libellé (arbre des CV), lien compact : icône et libellé, le nom du fichier reste dit par title et aria-label. #}
+{% props nom, url, libelle = null %}
+{% set compact = libelle ? {title: 'Télécharger ' ~ nom, 'aria-label': libelle ~ ' : télécharger ' ~ nom} : {} %}
+<a {{ attributes.defaults({class: 'bouton secondaire', href: url, download: nom}|merge(compact)) }}>{% if libelle %}{{ ux_icon('lucide:download', {'aria-hidden': 'true'}) }} {{ libelle }}{% else %}<span class="insecable">Télécharger</span> <span class="mono petit">{{ nom }}</span>{% endif %}</a>
