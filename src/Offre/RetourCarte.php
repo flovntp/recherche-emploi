@@ -16,6 +16,8 @@ final class RetourCarte
 {
     private const SUIVI = 'suivi';
     private const FAVORIS = 'favoris';
+    /** La page d'une seule offre, ouverte par une notification. */
+    public const OFFRE = 'offre';
 
     public function __construct(
         private readonly CandidatureRepository $candidatures,
@@ -24,12 +26,12 @@ final class RetourCarte
     ) {
     }
 
-    /** L'écran d'origine, « suivi » ou « favoris » ; null pour toute autre valeur. */
+    /** L'écran d'origine, « suivi », « favoris » ou « offre » ; null pour toute autre valeur. */
     public static function depuis(Request $request): ?string
     {
         $depuis = $request->request->all()['depuis'] ?? null;
 
-        return in_array($depuis, [self::SUIVI, self::FAVORIS], true) ? $depuis : null;
+        return in_array($depuis, [self::SUIVI, self::FAVORIS, self::OFFRE], true) ? $depuis : null;
     }
 
     /** L'adresse de retour, ou null si la demande vient de /offres : à l'appelant de faire comme d'habitude. */
@@ -38,8 +40,19 @@ final class RetourCarte
         return match (self::depuis($request)) {
             self::SUIVI => $this->suivi($offreId),
             self::FAVORIS => $this->adresses->generate('favoris').(null === $offreId ? '' : '#offre-'.$offreId),
+            self::OFFRE => $this->pageOffre($request, $offreId),
             default => null,
         };
+    }
+
+    private function pageOffre(Request $request, ?int $offreId): string
+    {
+        $recherche = $request->request->getInt('recherche');
+        $parametres = $recherche > 0 ? ['recherche' => $recherche] : [];
+
+        return null === $offreId
+            ? $this->adresses->generate('offres', $parametres)
+            : $this->adresses->generate('offre', ['id' => $offreId] + $parametres);
     }
 
     private function suivi(?int $offreId): string

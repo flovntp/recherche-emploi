@@ -25,6 +25,6 @@
         <twig:Confirmation declencheur="Ajouter à mon profil" :nom_accessible="': ' ~ competence.libelle" variante="neutre"
             :titre="'Ajouter « ' ~ competence.libelle ~ ' » à votre profil ?'" message="Vous confirmez maîtriser cette compétence."
             confirmer="Ajouter" :action="path('profil_competence_ajouter')" jeton="competence"
-            :champs="{competence: competence.libelle, offre: offre.id}|merge(depuis|default(null) ? {depuis: depuis} : {})" />
+            :champs="{competence: competence.libelle, offre: offre.id}|merge(depuis|default(null) ? {depuis: depuis} : {})|merge(depuis|default(null) == 'offre' and recherche|default(null) ? {recherche: recherche.id} : {})" />
     {% endif %}
 </li>

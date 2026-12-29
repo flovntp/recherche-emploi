@@ -1,0 +1,12 @@
+{# Une seule offre, ouverte par une notification : la carte de la liste, et un retour vers la recherche qui l'a trouvée.
+   Variables : offre, recherche (nulle possible), analyse, sous_seuil, salaires, sources, actionsConcordance. #}
+{% extends 'base.html.twig' %}
+
+{% set titre_ecran = 'Offre' %}
+{% set retour_ecran = recherche ? {chemin: path('offres', {recherche: recherche.id}), nom: 'Offres - ' ~ recherche.titre()} : {chemin: path('offres'), nom: 'Offres'} %}
+
+{% block title %}{{ offre.intitule }} · VNTP Emploi{% endblock %}
+
+{% block body %}
+    {{ include('offre/_carte.html.twig', {nouvelle: false, ecartable: true, depuis: 'offre'}) }}
+{% endblock %}

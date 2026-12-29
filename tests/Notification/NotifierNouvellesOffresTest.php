@@ -71,6 +71,7 @@ final class NotifierNouvellesOffresTest extends BaseDeDonneesTestCase
         $horloge = new MockClock(self::MAINTENANT);
         $routes = new RouteCollection();
         $routes->add('offres', new Route('/offres'));
+        $routes->add('offre', new Route('/offres/{id}'));
         $abonnements = new AbonnementPushRepository(self::getContainer()->get('doctrine'));
 
         return new NotifierNouvellesOffres(
@@ -113,6 +114,40 @@ final class NotifierNouvellesOffresTest extends BaseDeDonneesTestCase
         ($this->ecouteur($passerelle))($this->passage($this->recherche('Consultant Symfony'), [$this->offreBrute('1')]));
 
         self::assertSame('1 nouvelle offre de Consultant Symfony', $passerelle->messages[0]->titre);
+    }
+
+    public function testUneSeuleOffreSOuvreDirectement(): void
+    {
+        $this->abonner();
+        $recherche = $this->recherche();
+        $passerelle = new PasserelleFactice();
+        $evenement = $this->passage($recherche, [$this->offreBrute('1')]);
+
+        ($this->ecouteur($passerelle))($evenement);
+
+        self::assertSame('/offres/'.$evenement->offres[0]->getId().'?recherche='.$recherche->getId(), $passerelle->messages[0]->url);
+    }
+
+    public function testUneSeuleOffreRetenueParLesFiltresSOuvreDirectement(): void
+    {
+        $this->abonner();
+        $recherche = $this->recherche();
+        $recherche->setSalaireMin(60000);
+        $recherche->setInclureSansSalaire(false);
+        $passerelle = new PasserelleFactice();
+        $evenement = $this->passage($recherche, [$this->offreBrute('1', 30000, 40000), $this->offreBrute('2', 65000, 70000)]);
+        $retenue = null;
+        foreach ($evenement->offres as $offre) {
+            if ('Développeur PHP 2' === $offre->getIntitule()) {
+                $retenue = $offre;
+            }
+        }
+
+        ($this->ecouteur($passerelle))($evenement);
+
+        self::assertNotNull($retenue);
+        self::assertSame('1 nouvelle offre de Développeur PHP', $passerelle->messages[0]->titre);
+        self::assertSame('/offres/'.$retenue->getId().'?recherche='.$recherche->getId(), $passerelle->messages[0]->url);
     }
 
     public function testRienSiLaRechercheNeNotifiePas(): void

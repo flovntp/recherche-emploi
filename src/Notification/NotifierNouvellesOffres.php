@@ -55,10 +55,22 @@ final class NotifierNouvellesOffres
             return;
         }
         $id = (int) $recherche->getId();
-        // Le lien est construit ici à partir de l'identifiant de la recherche, jamais depuis une donnée d'offre.
-        $message = MessagePush::nouvellesOffres($recherche->titre(), $id, $retenues, $this->urls->generate('offres', ['recherche' => $id]));
+        // Le lien est construit ici à partir d'identifiants, jamais depuis une donnée d'offre.
+        $message = MessagePush::nouvellesOffres($recherche->titre(), $id, $retenues, $this->adresse($id, $retenues));
         if ($this->envoi->diffuser($message)->reussis > 0) {
             $this->liens->marquerNotifiees($recherche, $retenues, $this->horloge->now());
         }
+    }
+
+    /**
+     * Une seule offre s'ouvre directement ; plusieurs, dans la liste de leur recherche.
+     *
+     * @param non-empty-list<Offre> $offres
+     */
+    private function adresse(int $recherche, array $offres): string
+    {
+        return 1 === count($offres)
+            ? $this->urls->generate('offre', ['id' => $offres[0]->getId(), 'recherche' => $recherche])
+            : $this->urls->generate('offres', ['recherche' => $recherche]);
     }
 }

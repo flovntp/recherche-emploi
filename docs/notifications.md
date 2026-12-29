@@ -48,8 +48,9 @@ secrets (`APP_CLE_SECRETS`, voir `.env.example`) doit être en place.
 L'étape 5 du guidage passe à « fait » dès qu'un appareil s'abonne.
 
 À la fin du passage d'une recherche dont `notifier` est vrai, s'il reste N ≥ 1 offres nouvelles qui passent les filtres (salaire,
-concordance), une seule notification part : « N nouvelles offres de <titre> » (« 1 nouvelle offre de … » au singulier). Un abonnement
-répondu 404 ou 410 est supprimé ; un échec d'envoi est journalisé et n'interrompt jamais la veille.
+concordance), une seule notification part : « N nouvelles offres de <titre> » (« 1 nouvelle offre de … » au singulier). Toucher la
+notification ouvre directement l'offre s'il n'y en a qu'une, avec un retour vers sa recherche ; sinon, la liste de la recherche. Un
+abonnement répondu 404 ou 410 est supprimé ; un échec d'envoi est journalisé et n'interrompt jamais la veille.
 
 Le salaire d'une recherche est en euros. Une offre dans une autre devise est convertie au dernier taux de la
 [Banque centrale européenne](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml) (sans clé, gardé 24 h), pour la

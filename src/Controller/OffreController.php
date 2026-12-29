@@ -11,6 +11,7 @@ use App\Offre\FiltreOffresType;
 use App\Offre\Offre;
 use App\Offre\OffreRepository;
 use App\Offre\RegistreSources;
+use App\Offre\RetourCarte;
 use App\Offre\SuiviVisites;
 use App\Recherche\FiltresRecherche;
 use App\Recherche\Recherche;
@@ -39,6 +40,7 @@ final class OffreController extends AbstractController
         private readonly AnalyseConcordanceRepository $analyses,
         private readonly FiltresRecherche $filtresRecherche,
         private readonly SalaireAffiche $salaireAffiche,
+        private readonly RetourCarte $retourCarte,
     ) {
     }
 
@@ -47,7 +49,7 @@ final class OffreController extends AbstractController
     {
         $reference = $this->visites->ouvrirListe($this->horloge->now());
         $filtre = new FiltreOffres();
-        $filtre->recherche = $request->query->getInt('recherche') ?: null; // lien des notifications : /offres?recherche=ID
+        $filtre->recherche = $request->query->getInt('recherche') ?: null; // lien d'une notification de plusieurs offres : /offres?recherche=ID
         $recherche = null === $filtre->recherche ? null : $recherches->find($filtre->recherche);
         $seuil = $recherche?->getSeuilConcordance();
         $this->proposerMasquageParDefaut($request, $recherche);
@@ -77,6 +79,25 @@ final class OffreController extends AbstractController
             'nombreFavoris' => $this->offres->nombreFavoris(),
             'filtresActifs' => $filtre->nombreActifs(),
             'recherche' => $recherche,
+            'actionsConcordance' => $this->actionsConcordanceDisponibles($routeur),
+        ]);
+    }
+
+    /** Une seule offre : l'arrivée d'une notification. « recherche » dit seulement où mène le chevron de retour ; inconnue, ce sont toutes les offres. */
+    #[Route('/offres/{id}', name: 'offre', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function detail(Request $request, Offre $offre, RechercheRepository $recherches, RouterInterface $routeur): Response
+    {
+        $id = $request->query->getInt('recherche');
+        $recherche = $id > 0 ? $recherches->find($id) : null;
+        $analyse = $this->analyses->parOffres([$offre])[$offre->getId()] ?? null;
+
+        return $this->render('offre/detail.html.twig', [
+            'offre' => $offre,
+            'recherche' => $recherche,
+            'analyse' => $analyse,
+            'sous_seuil' => $this->filtresRecherche->sousLeSeuil($recherche?->getSeuilConcordance(), $analyse?->getScore()),
+            'salaires' => $this->salaireAffiche->textes([$offre]),
+            'sources' => $this->sources->noms(),
             'actionsConcordance' => $this->actionsConcordanceDisponibles($routeur),
         ]);
     }
@@ -139,24 +160,34 @@ final class OffreController extends AbstractController
         return $this->changer($request, $offre, false, 'Offre rétablie.');
     }
 
-    /** Depuis la page (Turbo), la carte est retirée de la liste sans rechargement ; sinon, retour à la liste avec un message. */
+    /** Depuis une liste (Turbo), la carte est retirée sans rechargement. Depuis sa propre page, l'offre écartée ramène à la recherche, et rétablie elle reste affichée. */
     private function changer(Request $request, Offre $offre, bool $ecartee, string $message): Response
     {
-        $retour = $this->redirectToRoute('offres', $ecartee ? [] : ['ecartees' => 1, 'masquerExpirees' => 1]);
+        $page = RetourCarte::OFFRE === RetourCarte::depuis($request) ? $this->retourCarte->adresse($request, $offre->getId()) : null;
         if (!$this->isCsrfTokenValid('offre-'.$offre->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('erreur', 'Jeton de sécurité invalide, réessayez.');
 
-            return $retour;
+            return $this->redirect($page ?? $this->adresseListe($request, $ecartee));
         }
         $offre->setEcartee($ecartee);
         $this->em->flush();
-        if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+        if (null === $page && TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
             return $this->render('offre/_retiree.stream.html.twig', ['idOffre' => $offre->getId(), 'nombreFavoris' => $this->offres->nombreFavoris()]);
         }
         $this->addFlash('succes', $message);
 
-        return $retour;
+        return $this->redirect(null !== $page && !$ecartee ? $page : $this->adresseListe($request, $ecartee));
+    }
+
+    private function adresseListe(Request $request, bool $ecartee): string
+    {
+        if (!$ecartee) {
+            return $this->generateUrl('offres', ['ecartees' => 1, 'masquerExpirees' => 1]);
+        }
+        $recherche = $request->request->getInt('recherche');
+
+        return $this->generateUrl('offres', $recherche > 0 ? ['recherche' => $recherche] : []);
     }
 }

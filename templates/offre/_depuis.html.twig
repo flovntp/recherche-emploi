@@ -1,2 +1,3 @@
-{# Écran d'où part l'action (« suivi » ou « favoris »), pour y revenir sans Turbo ; absent sur /offres. Variable : depuis. #}
-{% if depuis|default(null) %}<input type="hidden" name="depuis" value="{{ depuis }}">{% endif %}
+{# Écran d'où part l'action (« suivi », « favoris » ou « offre »), pour y revenir sans Turbo ; absent sur /offres. La page d'une
+   offre garde aussi sa recherche. Variables : depuis, recherche (facultative). #}
+{% if depuis|default(null) %}<input type="hidden" name="depuis" value="{{ depuis }}">{% if depuis == 'offre' and recherche|default(null) %}<input type="hidden" name="recherche" value="{{ recherche.id }}">{% endif %}{% endif %}

@@ -11,6 +11,7 @@ use App\Offre\Offre;
 use App\Offre\OffreRepository;
 use App\Offre\RegistreSources;
 use App\Offre\RetourCarte;
+use App\Recherche\RechercheRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -49,7 +50,7 @@ final class FavoriController extends AbstractController
 
     /** « favori » dit l'état voulu (1 ou 0), et non « l'inverse » : un double envoi ne change rien. */
     #[Route('/offres/{id}/favori', name: 'offre_favori', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function changer(Request $request, Offre $offre, AjouteurAuSuivi $suivi): Response
+    public function changer(Request $request, Offre $offre, AjouteurAuSuivi $suivi, RechercheRepository $recherches): Response
     {
         if (!$this->isCsrfTokenValid('offre-'.$offre->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('erreur', 'Jeton de sécurité invalide, réessayez.');
@@ -70,6 +71,7 @@ final class FavoriController extends AbstractController
                 'offre' => $offre,
                 'nombreFavoris' => $this->offres->nombreFavoris(),
                 'depuis' => RetourCarte::depuis($request),
+                'recherche' => $recherches->find($request->request->getInt('recherche')),
             ]);
         }
 
