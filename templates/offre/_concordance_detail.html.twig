@@ -1,5 +1,5 @@
-{# Offre dépliable : « Pourquoi ce score » et compétences. Variables : celles de _concordance.html.twig. #}
-<details class="detail-concordance">
+{# Offre dépliable : « Pourquoi ce score » et compétences. Variables : celles de _concordance.html.twig ; depuis (facultative) : dépliée d'office sur la page d'une candidature, pour y ajouter des compétences. #}
+<details class="detail-concordance"{% if depuis|default(null) == 'suivi' %} open{% endif %}>
     <summary>Pourquoi ce score et compétences demandées</summary>
     <div class="panneau" id="concordance-panneau-{{ offre.id }}">
         {{ include('offre/_concordance_panneau.html.twig') }}
