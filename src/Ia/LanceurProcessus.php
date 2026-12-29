@@ -16,8 +16,10 @@ interface LanceurProcessus
     /**
      * @param list<string>          $commande commande[0] = programme
      * @param array<string, string> $env      variables ajoutées à l'environnement
+     * @param bool                  $isole    seules passent les variables permises (et $env), dans un dossier vide ;
+     *                                        sinon, environnement et dossier de l'appli
      *
      * @throws ErreurFournisseur programme introuvable ou délai dépassé
      */
-    public function lancer(string $nom, array $commande, string $entree, int $delai, array $env = []): SortieCommande;
+    public function lancer(string $nom, array $commande, string $entree, int $delai, array $env = [], bool $isole = true): SortieCommande;
 }

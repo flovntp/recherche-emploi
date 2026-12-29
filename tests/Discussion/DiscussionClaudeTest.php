@@ -51,6 +51,19 @@ final class DiscussionClaudeTest extends BaseDiscussionTestCase
         self::assertSame('Bonjour', $this->lanceur->appels[0]['entree']);
     }
 
+    public function testLaDiscussionIgnoreLesReglagesLocauxEtResteNonIsolee(): void
+    {
+        $this->monter();
+
+        $this->discussion->envoyer('Bonjour');
+
+        $commande = $this->arguments();
+        $position = array_search('--append-system-prompt', $commande, true);
+        self::assertIsInt($position);
+        self::assertSame(['--setting-sources', ''], array_slice($commande, $position - 2, 2), 'aucun réglage local, juste avant les consignes');
+        self::assertFalse($this->lanceur->appels[0]['isole'], 'le serveur MCP de l\'appli a besoin de la base');
+    }
+
     public function testLeFichierTemporaireEstSupprimeMemeEnCasDErreur(): void
     {
         $fichier = null;

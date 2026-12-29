@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ia\Fournisseur;
 
 use App\Configuration\CoffreSecrets;
+use App\Ia\AdressesInterdites;
 use App\Ia\ErreurFournisseur;
 use App\Ia\ExtracteurJson;
 use App\Ia\FournisseurAvecMcp;
@@ -16,6 +17,7 @@ use App\Ia\ReglagesIa;
 use App\Ia\ReponseConversation;
 use App\Ia\SortieCommande;
 use App\Ia\ValidateurSchema;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /** Claude Code : `claude -p --output-format json`, jeton CLAUDE_CODE_OAUTH_TOKEN (obtenu par `claude setup-token`). */
 final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, FournisseurAvecWeb
@@ -30,7 +32,6 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
     private const SANS_MCP = ['--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}'];
 
     private const OUTILS_WEB = 'WebSearch,WebFetch';
-    public const ARGUMENTS_WEB = ['-p', '--output-format', 'json', '--tools', self::OUTILS_WEB, '--allowedTools', self::OUTILS_WEB, ...self::SANS_MCP];
 
     public function __construct(
         LanceurProcessus $lanceur,
@@ -39,6 +40,8 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
         ValidateurSchema $validateur,
         string $binaireParDefaut,
         private readonly CoffreSecrets $coffre,
+        #[Autowire('%env(DEFAULT_URI)%')]
+        private readonly string $adresse = '',
     ) {
         parent::__construct($lanceur, $reglages, $extracteur, $validateur, $binaireParDefaut);
     }
@@ -88,15 +91,19 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
      * Un tour de discussion : seuls les outils du serveur MCP de l'appli sont disponibles (--tools "" retire les outils
      * intégrés, --strict-mcp-config ignore toute autre configuration MCP, --allowedTools autorise ce serveur sans demande).
      * La session est reprise par --resume ; son identifiant vient de l'enveloppe JSON.
+     * Aucun réglage local (--setting-sources "") : ni autorisations, ni crochets de la personne.
      */
     public function discuter(string $message, ?string $session, string $fichierMcp, string $consignes): ReponseConversation
     {
         $arguments = ['-p', '--output-format', 'json', '--mcp-config', $fichierMcp, '--strict-mcp-config',
-            '--tools', '', '--allowedTools', 'mcp__'.self::SERVEUR_MCP.'__*', '--append-system-prompt', $consignes];
+            '--tools', '', '--allowedTools', 'mcp__'.self::SERVEUR_MCP.'__*', '--setting-sources', '',
+            '--append-system-prompt', $consignes];
         if (null !== $session && '' !== $session) {
             array_push($arguments, '--resume', $session);
         }
-        $enveloppe = $this->decoderEnveloppe($this->executer($arguments, $message));
+        // Pas d'isolement : le serveur MCP de l'appli, lancé par Claude, a besoin de la base et de la clé de chiffrement,
+        // et la reprise de session (--resume) dépend du dossier de travail. Claude n'a aucun outil pour lire l'environnement.
+        $enveloppe = $this->decoderEnveloppe($this->executer($arguments, $message, isole: false));
         if (null === $enveloppe || !is_string($enveloppe['result'] ?? null)) {
             throw ErreurFournisseur::reponseInvalide('enveloppe JSON absente');
         }
@@ -111,12 +118,20 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
     /**
      * Recherche web : seuls les deux outils intégrés WebSearch et WebFetch (ni Bash, ni écriture, ni MCP :
      * --strict-mcp-config avec une configuration vide ignore celle de l'utilisateur), autorisés sans demande.
+     * WebFetch ne peut ouvrir ni le réseau local ni l'appli (voir AdressesInterdites).
      */
     public function rechercherSurLeWeb(string $prompt, array $schema): array
     {
-        $sortie = $this->executer(self::ARGUMENTS_WEB, $this->composerPrompt($prompt, $schema), $this->delaiWeb());
+        $sortie = $this->executer($this->argumentsWeb(), $this->composerPrompt($prompt, $schema), $this->delaiWeb());
 
         return $this->lireJson($this->extraireTexte($sortie), $schema);
+    }
+
+    /** @return list<string> */
+    private function argumentsWeb(): array
+    {
+        return ['-p', '--output-format', 'json', '--tools', self::OUTILS_WEB, '--allowedTools', self::OUTILS_WEB,
+            '--disallowedTools', AdressesInterdites::regles($this->adresse), '--setting-sources', '', ...self::SANS_MCP];
     }
 
     private function delaiWeb(): int

@@ -15,14 +15,18 @@ use App\Reglages\MessageBloc;
 use App\Reglages\Reglages;
 use App\Reglages\ReglagesIaType;
 use App\Reglages\StockReglages;
+use App\Securite\JetonFormulaire;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class ReglagesController extends AbstractController
 {
+    use RetourJetonRefuse;
+
     /** Résultat du test, gardé en session le temps de la redirection : il s'affiche dans le bloc « IA utilisée », pas en haut de page. */
     private const CLE_RESULTAT_TEST = 'reglages_test_ia';
 
@@ -46,13 +50,19 @@ final class ReglagesController extends AbstractController
             'rappelRelances' => $reglages->isRappelRelances(),
         ]);
 
-        if ($this->estValide($ia, $request)) {
+        $ia->handleRequest($request);
+        $relance->handleRequest($request);
+        if (JetonFormulaire::refuse($ia, $relance)) {
+            return $this->retourApresRefus($request);
+        }
+
+        if ($ia->isSubmitted() && $ia->isValid()) {
             $this->enregistrerIa($reglages, $ia->getData());
             $request->getSession()->set(self::CLE_RESULTAT_TEST, $this->testerIa($reglages->getFournisseurActif()));
 
             return $this->redirectToRoute('reglages');
         }
-        if ($this->estValide($relance, $request)) {
+        if ($relance->isSubmitted() && $relance->isValid()) {
             $this->enregistrerRelance($reglages, $relance->getData());
             $this->messages->annoncer($request, MessageBloc::RELANCE, 'succes', 'Réglages de relance enregistrés.');
 
@@ -83,11 +93,14 @@ final class ReglagesController extends AbstractController
         $this->stock->enregistrer();
     }
 
-    private function estValide(FormInterface $formulaire, Request $request): bool
+    private function retourApresRefus(Request $request): RedirectResponse
     {
-        $formulaire->handleRequest($request);
+        // Le bloc « IA utilisée » est un cadre Turbo : le message flash, hors du cadre, n'y serait pas vu.
+        if ('reglages-ia' === $request->headers->get('Turbo-Frame')) {
+            $request->getSession()->set(self::CLE_RESULTAT_TEST, ['type' => 'erreur', 'message' => JetonFormulaire::MESSAGE]);
+        }
 
-        return $formulaire->isSubmitted() && $formulaire->isValid();
+        return $this->retourJetonRefuse($this->generateUrl('reglages'));
     }
 
     /**

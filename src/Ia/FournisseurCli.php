@@ -98,10 +98,11 @@ abstract class FournisseurCli implements FournisseurIa
      *
      * @param list<string> $arguments
      * @param ?int         $delai     délai maximal en secondes, le délai du fournisseur si null
+     * @param bool         $isole     environnement réduit et dossier vide (voir LanceurProcessus)
      *
      * @throws ErreurFournisseur
      */
-    protected function executer(array $arguments, string $entree, ?int $delai = null): string
+    protected function executer(array $arguments, string $entree, ?int $delai = null, bool $isole = true): string
     {
         $parametres = $this->parametres();
         $sortie = $this->lanceur->lancer(
@@ -110,6 +111,7 @@ abstract class FournisseurCli implements FournisseurIa
             $entree,
             $delai ?? $parametres->delai,
             $this->environnement(),
+            $isole,
         );
         $this->verifierSortie($sortie);
 

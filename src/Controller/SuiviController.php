@@ -16,6 +16,7 @@ use App\Candidature\RedacteurRelance;
 use App\Candidature\SelectionSuivi;
 use App\Candidature\StatutCandidature;
 use App\Ia\ErreurFournisseur;
+use App\Securite\JetonFormulaire;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Form\FormError;
@@ -28,6 +29,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /** Écrans /suivi : tableau filtrable, ajout manuel, détail modifiable avec historique et brouillon de relance, export CSV, suppression. */
 final class SuiviController extends AbstractController
 {
+    use RetourJetonRefuse;
+
     private const JETON = 'suivi';
     private const CLE_BROUILLON = 'suivi_brouillon_';
 
@@ -69,6 +72,9 @@ final class SuiviController extends AbstractController
     {
         $formulaire = $this->createForm(CandidatureType::class, new DonneesCandidature(), ['avec_annonce' => true]);
         $formulaire->handleRequest($request);
+        if (JetonFormulaire::refuse($formulaire)) {
+            return $this->retourJetonRefuse($request->getRequestUri());
+        }
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
             try {
                 $candidature = $this->miseAJour->creer($formulaire->getData());
@@ -92,6 +98,9 @@ final class SuiviController extends AbstractController
         ];
         $formulaire = $this->createForm(CandidatureType::class, DonneesCandidature::depuis($candidature), $options);
         $formulaire->handleRequest($request);
+        if (JetonFormulaire::refuse($formulaire)) {
+            return $this->retourJetonRefuse($request->getRequestUri());
+        }
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
             try {
                 $this->miseAJour->modifier($candidature, $formulaire->getData());

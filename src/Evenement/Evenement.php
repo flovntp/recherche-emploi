@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Evenement;
 
+use App\Donnees\TexteBorne;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -13,6 +14,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_evenement_externe', columns: ['source', 'id_externe'])]
 class Evenement
 {
+    /** Longueurs des colonnes de texte : ce qui vient de la source y est ramené (voir TexteBorne). */
+    public const TITRE_MAX = 300;
+    public const LIEU_MAX = 300;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: Types::INTEGER)]
@@ -24,7 +29,7 @@ class Evenement
     #[ORM\Column(type: Types::STRING, length: 200)]
     private string $idExterne;
 
-    #[ORM\Column(type: Types::STRING, length: 300)]
+    #[ORM\Column(type: Types::STRING, length: self::TITRE_MAX)]
     private string $titre;
 
     #[ORM\Column(type: Types::STRING, length: 20, enumType: TypeEvenement::class)]
@@ -33,7 +38,7 @@ class Evenement
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $date;
 
-    #[ORM\Column(type: Types::STRING, length: 300, nullable: true)]
+    #[ORM\Column(type: Types::STRING, length: self::LIEU_MAX, nullable: true)]
     private ?string $lieu = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
@@ -52,11 +57,11 @@ class Evenement
     /** Reprend les informations de la source ; le suivi choisi par l'utilisateur est conservé. */
     public function mettreAJour(EvenementBrut $brut): void
     {
-        $this->titre = $brut->titre;
+        $this->titre = (string) TexteBorne::raccourcir($brut->titre, self::TITRE_MAX);
         $this->type = $brut->type;
         $this->date = $brut->date;
-        $this->lieu = $brut->lieu;
-        $this->url = $brut->url;
+        $this->lieu = TexteBorne::raccourcir($brut->lieu, self::LIEU_MAX);
+        $this->url = TexteBorne::adresse($brut->url);
     }
 
     public function getId(): ?int

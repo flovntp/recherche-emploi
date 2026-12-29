@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ia\Fournisseur;
 
+use App\Ia\DossierVide;
 use App\Ia\ErreurFournisseur;
 use App\Ia\FournisseurCli;
 use Symfony\Component\Filesystem\Filesystem;
@@ -56,7 +57,7 @@ final class CodexCli extends FournisseurCli
         }
         $this->fichierReponse = $fichier;
         try {
-            $this->dossierTravail = $this->creerDossierVide();
+            $this->dossierTravail = DossierVide::neuf('codex-travail-');
             $sortie = parent::obtenirTexte($prompt);
             $dernier = trim((string) file_get_contents($fichier));
 
@@ -66,16 +67,5 @@ final class CodexCli extends FournisseurCli
             $this->fichierReponse = null;
             $this->dossierTravail = null;
         }
-    }
-
-    /** Dossier neuf et vide : mkdir() échoue s'il existe déjà. */
-    private function creerDossierVide(): string
-    {
-        $dossier = sys_get_temp_dir().'/codex-travail-'.bin2hex(random_bytes(8));
-        if (!@mkdir($dossier, 0o700)) {
-            throw ErreurFournisseur::reponseInvalide('dossier temporaire impossible à créer');
-        }
-
-        return $dossier;
     }
 }

@@ -10,6 +10,7 @@ use App\Ia\RegistreFournisseurs;
 use App\Mcp\Proposition\PropositionEcriture;
 use App\Offre\Offre;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\Clock;
 
 /** Tout ce que le gabarit du panneau affiche : fil, cartes des propositions, nom du fournisseur et ses limites. */
 class PanneauDiscussion
@@ -25,9 +26,13 @@ class PanneauDiscussion
     }
 
     /** @return array{lignes: list<array{message: MessageDiscussion, vue: ?VueProposition}>, fournisseur: string, sansMcp: bool, reessayable: bool, contexte: ?array{offre: Offre, variante: VarianteCv}, contexteNeuf: bool} */
-    public function donnees(): array
+    public function donnees(?string $information = null): array
     {
         $messages = $this->historique->messages();
+        if (null !== $information) {
+            // Dernière ligne du fil pour cet affichage seulement : ce message n'est jamais enregistré.
+            $messages[] = new MessageDiscussion(RoleMessage::Information, $information, Clock::get()->now());
+        }
         $dernier = [] === $messages ? null : $messages[array_key_last($messages)];
         $envoye = $this->historique->dernierMessageUtilisateur();
         $variante = $this->historique->varianteEnContexte();

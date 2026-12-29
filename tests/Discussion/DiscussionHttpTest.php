@@ -6,6 +6,7 @@ namespace App\Tests\Discussion;
 
 use App\Configuration\CoffreSecrets;
 use App\Discussion\HistoriqueDiscussion;
+use App\Discussion\MessageDiscussion;
 use App\Discussion\RoleMessage;
 use App\Ia\RegistreFournisseurs;
 use App\Mcp\Proposition\ElementProposition;
@@ -23,6 +24,8 @@ use Symfony\Component\Clock\MockClock;
 /** Le panneau vu du navigateur : texte de l'IA échappé, jeton CSRF exigé, bouton « Discuter » dans la barre, fournisseur sans outils signalé. */
 final class DiscussionHttpTest extends WebTestCase
 {
+    private const JETON_REFUSE = 'Jeton de sécurité invalide : rechargez la page puis réessayez.';
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private HistoriqueDiscussion $historique;
@@ -92,13 +95,19 @@ final class DiscussionHttpTest extends WebTestCase
         $this->historique->ajouter(RoleMessage::Proposition, '', $id);
 
         $this->client->request('POST', '/discussion/message', ['message' => 'Bonjour', '_token' => 'faux']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString(self::JETON_REFUSE, (string) $this->client->getResponse()->getContent());
         $this->client->request('POST', '/discussion/proposition/'.$id.'/confirmer', ['_token' => 'faux']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString(self::JETON_REFUSE, (string) $this->client->getResponse()->getContent());
+        $this->client->request('POST', '/discussion/message', ['message' => 'Bonjour encore', '_token' => 'faux']);
 
-        self::assertResponseStatusCodeSame(303);
         $this->em->clear();
         self::assertSame(EtatProposition::EnAttente, $this->em->find(PropositionEcriture::class, $id)->getEtat());
         $roles = array_map(static fn ($m): string => $m->getRole()->value, $this->historique->messages());
         self::assertNotContains('utilisateur', $roles);
+        self::assertCount(1, $roles, 'seule la proposition de départ est en base : le refus n\'ajoute aucun message');
+        self::assertSame(1, $this->em->getRepository(MessageDiscussion::class)->count([]));
     }
 
     public function testUnFournisseurSansOutilsRepondEtLInterfaceLeDit(): void

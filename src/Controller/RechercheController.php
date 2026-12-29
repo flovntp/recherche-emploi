@@ -14,6 +14,7 @@ use App\Recherche\RechercheType;
 use App\Recherche\ResultatExecution;
 use App\Reglages\Reglages;
 use App\Reglages\StockReglages;
+use App\Securite\JetonFormulaire;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -26,6 +27,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /** Écran /recherches : liste, création, modification, activation, suppression, « lancer maintenant » et planification. */
 final class RechercheController extends AbstractController
 {
+    use RetourJetonRefuse;
+
     private const JETON = 'recherche';
     /** Seuil proposé à la création ; 0 = aucun seuil (le curseur ne peut pas rester vide). */
     private const SEUIL_PAR_DEFAUT = 60;
@@ -114,6 +117,10 @@ final class RechercheController extends AbstractController
     {
         $formulaire = $this->formulairePlanification();
         $formulaire->handleRequest($request);
+        if (JetonFormulaire::refuse($formulaire)) {
+            // Cette route n'accepte que POST : retour à la liste, qui porte le formulaire.
+            return $this->retourJetonRefuse($this->generateUrl('recherches'));
+        }
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
             $this->enregistrerPlanification($formulaire->getData());
             $this->addFlash('succes', 'Planification enregistrée.');
@@ -135,6 +142,10 @@ final class RechercheController extends AbstractController
             $formulaire->get('seuilConcordance')->setData(0);
         }
         $formulaire->handleRequest($request);
+        if (JetonFormulaire::refuse($formulaire)) {
+            // $recherche porte déjà la saisie reçue : surtout aucun flush avant la redirection.
+            return $this->retourJetonRefuse($request->getRequestUri());
+        }
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
             $this->em->persist($recherche);
             $this->em->flush();

@@ -11,7 +11,7 @@ use App\Ia\SortieCommande;
 /** Faux lanceur de processus : n'exécute rien, enregistre les appels et renvoie la sortie préparée. */
 final class LanceurFactice implements LanceurProcessus
 {
-    /** @var list<array{commande: list<string>, entree: string, delai: int, env: array<string, string>}> */
+    /** @var list<array{commande: list<string>, entree: string, delai: int, env: array<string, string>, isole: bool}> */
     public array $appels = [];
 
     /** @param \Closure(list<string>, string): SortieCommande $reponse */
@@ -29,12 +29,12 @@ final class LanceurFactice implements LanceurProcessus
         return $this->installe ? '/usr/bin/'.basename($binaire) : null;
     }
 
-    public function lancer(string $nom, array $commande, string $entree, int $delai, array $env = []): SortieCommande
+    public function lancer(string $nom, array $commande, string $entree, int $delai, array $env = [], bool $isole = true): SortieCommande
     {
         if (!$this->installe) {
             throw ErreurFournisseur::binaireIntrouvable($commande[0]);
         }
-        $this->appels[] = ['commande' => $commande, 'entree' => $entree, 'delai' => $delai, 'env' => $env];
+        $this->appels[] = ['commande' => $commande, 'entree' => $entree, 'delai' => $delai, 'env' => $env, 'isole' => $isole];
 
         return ($this->reponse)($commande, $entree);
     }

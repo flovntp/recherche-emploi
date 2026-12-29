@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Offre;
 
+use App\Donnees\TexteBorne;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -44,7 +45,7 @@ class OffreSource
         $this->offre = $offre;
         $this->source = $source;
         $this->idExterne = $idExterne;
-        $this->url = $url;
+        $this->url = TexteBorne::adresse($url);
         $this->derniereVue = $vueLe;
     }
 
@@ -82,13 +83,13 @@ class OffreSource
     {
         $this->derniereVue = $le;
         $this->absences = 0;
-        $this->url = $url ?? $this->url;
+        $this->url = TexteBorne::adresse($url) ?? $this->url;
     }
 
     /** Lien d'une annonce collée : l'adresse suit la saisie, y compris quand elle est effacée. */
     public function corrigerUrl(?string $url): void
     {
-        $this->url = $url;
+        $this->url = TexteBorne::adresse($url);
     }
 
     public function ajouterAbsence(): void

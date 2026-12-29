@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Ia;
 
 use App\Configuration\CoffreSecrets;
+use App\Ia\AdressesInterdites;
 use App\Ia\ErreurFournisseur;
 use App\Ia\ExtracteurJson;
 use App\Ia\Fournisseur\ClaudeCode;
@@ -41,21 +42,26 @@ final class FournisseursCliTest extends TestCase
         self::assertStringContainsString('Où ?', $appel['entree']);
         self::assertStringContainsString('"ville"', $appel['entree'], 'le schéma attendu est joint au prompt');
         self::assertSame(['CLAUDE_CODE_OAUTH_TOKEN' => 'jeton-fictif'], $appel['env']);
+        self::assertTrue($appel['isole'], 'le programme ne reçoit pas les secrets de l\'appli');
     }
 
     public function testClaudeCodeRechercheWebNeDonneQueLesDeuxOutilsWeb(): void
     {
         $enveloppe = json_encode(['type' => 'result', 'is_error' => false, 'result' => self::REPONSE]);
         $lanceur = LanceurFactice::sortie((string) $enveloppe);
-        $claude = new ClaudeCode($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'claude', Montage::coffre());
+        $adresse = 'https://emploi.exemple.test';
+        $claude = new ClaudeCode($lanceur, $this->reglages(), new ExtracteurJson(), new ValidateurSchema(), 'claude', Montage::coffre(), $adresse);
 
         self::assertSame(['ville' => 'Exempleville'], $claude->rechercherSurLeWeb('Cherche.', self::SCHEMA));
 
         $appel = $lanceur->appels[0];
         self::assertSame([
             'claude', '-p', '--output-format', 'json', '--tools', 'WebSearch,WebFetch', '--allowedTools', 'WebSearch,WebFetch',
+            '--disallowedTools', AdressesInterdites::regles($adresse), '--setting-sources', '',
             '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}',
         ], $appel['commande']);
+        self::assertStringContainsString('WebFetch(domain:emploi.exemple.test)', $appel['commande'][9], 'l\'adresse de l\'appli est interdite au web');
+        self::assertTrue($appel['isole']);
         self::assertSame(ClaudeCode::DELAI_WEB, $appel['delai']);
         self::assertStringContainsString('Cherche.', $appel['entree']);
     }
@@ -79,6 +85,7 @@ final class FournisseursCliTest extends TestCase
         self::assertSame(['ville' => 'Exempleville'], $gemini->demander('Où ?', self::SCHEMA));
         self::assertSame('-p', $lanceur->appels[0]['commande'][1]);
         self::assertStringContainsString('Où ?', $lanceur->appels[0]['entree']);
+        self::assertTrue($lanceur->appels[0]['isole']);
     }
 
     public function testGeminiNeRecoitAucunOutil(): void
@@ -107,6 +114,7 @@ final class FournisseursCliTest extends TestCase
         self::assertStringContainsString('Où ?', $appel['commande'][2]);
         self::assertSame('', $appel['entree']);
         self::assertSame(['MISTRAL_API_KEY' => 'cle-fictive'], $appel['env']);
+        self::assertTrue($appel['isole']);
         self::assertSame(['--enabled-tools', 'aucun-outil', '--disabled-tools', 're:.*'], array_slice($appel['commande'], -4), 'tout appel d\'outil est refusé');
     }
 
@@ -135,6 +143,7 @@ final class FournisseursCliTest extends TestCase
         $commande = $lanceur->appels[0]['commande'];
         self::assertSame(['codex', 'exec'], array_slice($commande, 0, 2));
         self::assertSame('-', end($commande), 'le prompt est lu sur l\'entrée standard');
+        self::assertTrue($lanceur->appels[0]['isole']);
         self::assertFileDoesNotExist($commande[array_search('--output-last-message', $commande, true) + 1]);
     }
 

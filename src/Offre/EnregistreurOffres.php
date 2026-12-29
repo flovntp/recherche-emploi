@@ -37,13 +37,18 @@ class EnregistreurOffres
         $crees = [];
         /** @var array<string, Offre> $touchees offres distinctes du lot, par empreinte */
         $touchees = [];
+        /** @var array<string, Offre> $parLien offres du lot par « source|idExterne » : la base ne voit pas encore leurs liens */
+        $parLien = [];
         foreach ($brutes as $brute) {
             $empreinte = Empreinte::calculer($brute->entreprise, $brute->intitule, $brute->lieu, $brute->remote);
-            $offre = $this->offres->trouverParLien($brute->source, $brute->idExterne)
+            $lien = $brute->source.'|'.$brute->idExterne;
+            $offre = $parLien[$lien]
+                ?? $this->offres->trouverParLien($brute->source, $brute->idExterne)
                 ?? $crees[$empreinte] ?? $this->offres->trouverParEmpreinte($empreinte);
             if (null === $offre) {
                 $offre = $crees[$empreinte] = $this->creer($brute, $empreinte, $vueLe);
             }
+            $parLien[$lien] = $offre;
             $touchees[$offre->getEmpreinte()] = $offre;
             $this->rattacher($offre, $brute, $vueLe);
         }

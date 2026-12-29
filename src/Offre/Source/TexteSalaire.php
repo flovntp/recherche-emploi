@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Offre\Source;
 
+use App\Offre\Offre;
+
 /** Met en forme une fourchette de salaire annuel reçue d'une source. */
 final class TexteSalaire
 {
@@ -40,10 +42,10 @@ final class TexteSalaire
         return $min === $max || null === $max || null === $min ? $format($min ?? $max ?? 0) : $format($min).' – '.$format($max);
     }
 
-    /** Entier strictement positif, ou null. */
+    /** Entier strictement positif et enregistrable (au plus Offre::MONTANT_MAX), ou null. */
     public static function entier(mixed $valeur): ?int
     {
-        return is_numeric($valeur) && (float) $valeur > 0 ? (int) round((float) $valeur) : null;
+        return is_numeric($valeur) && (float) $valeur > 0 && (float) $valeur <= Offre::MONTANT_MAX ? (int) round((float) $valeur) : null;
     }
 
     /** Code de devise ISO à trois lettres, en majuscules, ou null. */

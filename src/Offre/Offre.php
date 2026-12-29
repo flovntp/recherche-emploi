@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Offre;
 
+use App\Donnees\TexteBorne;
+use App\Offre\Source\TexteSalaire;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -22,6 +24,14 @@ class Offre
     public const TEXTE_AJOUT_MAX = 20000;
     /** Source du lien d'une annonce collée par l'utilisateur, et non trouvée par la veille. */
     public const SOURCE_AJOUT = 'ajout';
+    /** Longueurs des colonnes de texte : ce qui vient d'une source y est ramené (voir TexteBorne). */
+    public const INTITULE_MAX = 300;
+    public const ENTREPRISE_MAX = 200;
+    public const LIEU_MAX = 200;
+    public const CONTRAT_MAX = 100;
+    public const SALAIRE_TEXTE_MAX = 200;
+    /** Plus grand INTEGER de PostgreSQL. */
+    public const MONTANT_MAX = 2_147_483_647;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -32,25 +42,25 @@ class Offre
     #[ORM\Column(type: Types::STRING, length: 40)]
     private string $empreinte;
 
-    #[ORM\Column(type: Types::STRING, length: 300)]
+    #[ORM\Column(type: Types::STRING, length: self::INTITULE_MAX)]
     private string $intitule;
 
-    #[ORM\Column(type: Types::STRING, length: 200, nullable: true)]
+    #[ORM\Column(type: Types::STRING, length: self::ENTREPRISE_MAX, nullable: true)]
     private ?string $entreprise = null;
 
-    #[ORM\Column(type: Types::STRING, length: 200, nullable: true)]
+    #[ORM\Column(type: Types::STRING, length: self::LIEU_MAX, nullable: true)]
     private ?string $lieu = null;
 
     #[ORM\Column(type: Types::BOOLEAN)]
     private bool $remote = false;
 
-    #[ORM\Column(type: Types::STRING, length: 100, nullable: true)]
+    #[ORM\Column(type: Types::STRING, length: self::CONTRAT_MAX, nullable: true)]
     private ?string $contrat = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $publieeLe = null;
 
-    #[ORM\Column(type: Types::STRING, length: 200, nullable: true)]
+    #[ORM\Column(type: Types::STRING, length: self::SALAIRE_TEXTE_MAX, nullable: true)]
     private ?string $salaireTexte = null;
 
     #[ORM\Column(type: Types::INTEGER, nullable: true)]
@@ -102,7 +112,7 @@ class Offre
     public function __construct(string $empreinte, string $intitule, \DateTimeImmutable $vueLe)
     {
         $this->empreinte = $empreinte;
-        $this->intitule = $intitule;
+        $this->intitule = self::borneIntitule($intitule);
         $this->premiereVue = $vueLe;
         $this->derniereVue = $vueLe;
         $this->liens = new ArrayCollection();
@@ -283,18 +293,18 @@ class Offre
         if (!$this->estAjouteeALaMain()) {
             throw new \LogicException('Une offre de la veille ne se corrige pas à la main.');
         }
-        $this->intitule = $saisie->intitule;
-        $this->entreprise = $saisie->entreprise;
-        $this->lieu = $saisie->lieu;
+        $this->intitule = self::borneIntitule($saisie->intitule);
+        $this->entreprise = TexteBorne::raccourcir($saisie->entreprise, self::ENTREPRISE_MAX);
+        $this->lieu = TexteBorne::raccourcir($saisie->lieu, self::LIEU_MAX);
         $this->remote = $saisie->remote;
-        $this->contrat = $saisie->contrat ?? $this->contrat;
-        $this->salaireTexte = $saisie->salaireTexte ?? $this->salaireTexte;
+        $this->contrat = TexteBorne::raccourcir($saisie->contrat, self::CONTRAT_MAX) ?? $this->contrat;
+        $this->salaireTexte = TexteBorne::raccourcir($saisie->salaireTexte, self::SALAIRE_TEXTE_MAX) ?? $this->salaireTexte;
         foreach ($this->liens as $lien) {
             $lien->corrigerUrl($saisie->url);
         }
         if ('' !== trim((string) $saisie->texteComplet)) {
-            $this->texteComplet = self::raccourcir($saisie->texteComplet, self::TEXTE_AJOUT_MAX);
-            $this->description = self::raccourcir($saisie->description, self::DESCRIPTION_MAX);
+            $this->texteComplet = TexteBorne::raccourcir($saisie->texteComplet, self::TEXTE_AJOUT_MAX);
+            $this->description = TexteBorne::raccourcir($saisie->description, self::DESCRIPTION_MAX);
         }
     }
 
@@ -307,15 +317,15 @@ class Offre
     /** Complète les champs vides avec ce que dit une source ; seul le salaire peut être mis à jour (voir recevoirSalaire). */
     public function completerAvec(OffreBrute $brute): void
     {
-        $this->entreprise ??= $brute->entreprise;
-        $this->lieu ??= $brute->lieu;
+        $this->entreprise ??= TexteBorne::raccourcir($brute->entreprise, self::ENTREPRISE_MAX);
+        $this->lieu ??= TexteBorne::raccourcir($brute->lieu, self::LIEU_MAX);
         $this->remote = $this->remote || $brute->remote;
-        $this->contrat ??= $brute->contrat;
+        $this->contrat ??= TexteBorne::raccourcir($brute->contrat, self::CONTRAT_MAX);
         $this->publieeLe ??= $brute->publieeLe;
         $this->expireLe ??= $brute->expireLe;
-        $this->description ??= self::raccourcir($brute->description, self::DESCRIPTION_MAX);
+        $this->description ??= TexteBorne::raccourcir($brute->description, self::DESCRIPTION_MAX);
         // « ?? null » : une offre gardée en cache avant l'ajout du champ n'a pas la propriété.
-        $this->texteComplet ??= self::raccourcir($brute->texteComplet ?? null, self::SOURCE_AJOUT === $brute->source ? self::TEXTE_AJOUT_MAX : self::TEXTE_COMPLET_MAX);
+        $this->texteComplet ??= TexteBorne::raccourcir($brute->texteComplet ?? null, self::SOURCE_AJOUT === $brute->source ? self::TEXTE_AJOUT_MAX : self::TEXTE_COMPLET_MAX);
         $this->recevoirSalaire($brute);
     }
 
@@ -334,10 +344,10 @@ class Offre
         if (!$vide && !$this->aDonneLeSalaire($brute, $origine)) {
             return;
         }
-        $this->salaireTexte = $brute->salaireTexte;
-        $this->salaireMin = $brute->salaireMin;
-        $this->salaireMax = $brute->salaireMax;
-        $this->salaireDevise = $brute->salaireDevise ?? null;
+        $this->salaireTexte = TexteBorne::raccourcir($brute->salaireTexte, self::SALAIRE_TEXTE_MAX);
+        $this->salaireMin = self::borneMontant($brute->salaireMin);
+        $this->salaireMax = self::borneMontant($brute->salaireMax);
+        $this->salaireDevise = TexteSalaire::devise($brute->salaireDevise ?? null);
         $this->salaireOrigine = $origine;
     }
 
@@ -353,7 +363,7 @@ class Offre
         $premier = $this->liens->first();
 
         return (false !== $premier && $premier === $this->trouverLien($brute->source, $brute->idExterne))
-            || (null !== $brute->salaireTexte && $brute->salaireTexte === $this->salaireTexte);
+            || (null !== $brute->salaireTexte && TexteBorne::raccourcir($brute->salaireTexte, self::SALAIRE_TEXTE_MAX) === $this->salaireTexte);
     }
 
     /** Date d'expiration dépassée, ou plus aucune source ne la renvoie depuis au moins $absencesMax exécutions. */
@@ -373,13 +383,14 @@ class Offre
         return !$veille->isEmpty();
     }
 
-    private static function raccourcir(?string $texte, int $maximum): ?string
+    private static function borneIntitule(string $intitule): string
     {
-        if (null === $texte || mb_strlen($texte) <= $maximum) {
-            return $texte;
-        }
+        return (string) TexteBorne::raccourcir($intitule, self::INTITULE_MAX);
+    }
 
-        return rtrim(mb_substr($texte, 0, $maximum - 1)).'…';
+    private static function borneMontant(?int $montant): ?int
+    {
+        return null === $montant || $montant < 0 || $montant > self::MONTANT_MAX ? null : $montant;
     }
 
     /** Renvoyée par une source : elle n'est plus « expirée », sauf si sa date d'expiration est dépassée. */
