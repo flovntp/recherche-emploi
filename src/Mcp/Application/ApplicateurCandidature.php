@@ -8,6 +8,7 @@ use App\Candidature\Candidature;
 use App\Candidature\CandidatureRepository;
 use App\Candidature\DonneesCandidature;
 use App\Candidature\MiseAJourCandidature;
+use App\Candidature\OffreDejaSuivie;
 use App\Mcp\ErreurMcp;
 use App\Mcp\Preparation\ChampsCandidature;
 use App\Mcp\Proposition\Action;
@@ -31,12 +32,16 @@ class ApplicateurCandidature implements ApplicateurAction
 
     public function appliquer(string $action, array $donnees): string
     {
-        return match ($action) {
-            Action::CANDIDATURE_CREER => $this->creer($donnees),
-            Action::CANDIDATURE_MODIFIER => $this->modifier($donnees),
-            Action::ECHANGE_AJOUTER => $this->ajouterEchange($donnees),
-            default => throw new ErreurMcp(sprintf('Action de suivi inconnue : %s.', $action)),
-        };
+        try {
+            return match ($action) {
+                Action::CANDIDATURE_CREER => $this->creer($donnees),
+                Action::CANDIDATURE_MODIFIER => $this->modifier($donnees),
+                Action::ECHANGE_AJOUTER => $this->ajouterEchange($donnees),
+                default => throw new ErreurMcp(sprintf('Action de suivi inconnue : %s.', $action)),
+            };
+        } catch (OffreDejaSuivie $e) {
+            throw new ErreurMcp($e->getMessage());
+        }
     }
 
     /** @param array<string, mixed> $donnees */

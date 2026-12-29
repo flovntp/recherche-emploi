@@ -1,0 +1,20 @@
+{# Candidature sans offre liée : ouvrir l'annonce, puis, tant qu'elle n'est pas envoyée, coller son texte pour postuler.
+   Variables : candidature, jeton. #}
+{% set avec_lien = candidature.lien starts with 'http://' or candidature.lien starts with 'https://' %}
+{% if avec_lien %}
+    <div class="rangee">
+        <a class="bouton secondaire" href="{{ candidature.lien }}" target="_blank" rel="noopener noreferrer">Voir l'annonce</a>
+    </div>
+{% endif %}
+{% if not candidature.statut.estEnvoyee %}
+    <twig:Carte titre="Postuler" :niveau="3">
+        <p class="doux petit">Collez le texte de l'annonce : l'appli s'en sert pour adapter votre CV et rédiger la lettre.{% if avec_lien %} Elle ne va pas lire la page de l'annonce elle-même.{% endif %}</p>
+        <form method="post" action="{{ path('suivi_annonce', {id: candidature.id}) }}" class="pile">
+            <input type="hidden" name="_token" value="{{ jeton }}">
+            <label class="champ">Texte de l'annonce
+                <textarea name="annonce" rows="8" maxlength="{{ constant('App\\Candidature\\DonneesCandidature::ANNONCE_MAX') }}" required></textarea>
+            </label>
+            <button type="submit" class="bouton">Ajouter l'annonce et postuler</button>
+        </form>
+    </twig:Carte>
+{% endif %}

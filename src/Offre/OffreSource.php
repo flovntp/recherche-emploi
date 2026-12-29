@@ -85,6 +85,12 @@ class OffreSource
         $this->url = $url ?? $this->url;
     }
 
+    /** Lien d'une annonce collée : l'adresse suit la saisie, y compris quand elle est effacée. */
+    public function corrigerUrl(?string $url): void
+    {
+        $this->url = $url;
+    }
+
     public function ajouterAbsence(): void
     {
         ++$this->absences;

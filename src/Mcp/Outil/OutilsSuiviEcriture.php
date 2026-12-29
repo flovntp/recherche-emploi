@@ -37,8 +37,11 @@ class OutilsSuiviEcriture implements OutilMcp
      * @param string|null            $notes                  notes libres
      * @param string|null            $date_entretien         AAAA-MM-JJ ou AAAA-MM-JJ HH:MM
      * @param string|null            $relance_prevue         AAAA-MM-JJ ; sinon calculée
+     * @param string|null            $annonce                texte entier de l'annonce, recopié tel quel, sans le résumer ; il permet à l'utilisateur de postuler depuis l'appli
+     * @param string|null            $contrat                seulement avec annonce : CDI, CDD, Freelance, Intérim, Stage ou Alternance, si l'annonce le dit
+     * @param string|null            $salaire                seulement avec annonce : salaire ou tarif tel qu'écrit, avec devise et période (« 510 €/jour », « 45 - 55 k€/an ») ; rien à inventer
      */
-    #[McpTool(name: 'proposer_candidature', description: 'Propose d\'ajouter une candidature au suivi. Ne modifie RIEN : dépose une proposition que l\'utilisateur doit confirmer dans l\'appli.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false))]
+    #[McpTool(name: 'proposer_candidature', description: 'Propose d\'ajouter une candidature au suivi. Ne modifie RIEN : dépose une proposition que l\'utilisateur doit confirmer dans l\'appli. Si l\'utilisateur a collé une annonce, donnez son texte entier dans annonce et son adresse dans lien_offre (sans offre_id).', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false))]
     public function proposerCandidature(
         string $entreprise,
         string $poste,
@@ -53,8 +56,11 @@ class OutilsSuiviEcriture implements OutilMcp
         ?string $notes = null,
         ?string $date_entretien = null,
         ?string $relance_prevue = null,
+        ?string $annonce = null,
+        ?string $contrat = null,
+        ?string $salaire = null,
     ): string {
-        $demande = compact('entreprise', 'poste', 'date_envoi', 'lien_offre', 'source', 'contact', 'localisation', 'remuneration_mensuelle', 'notes', 'date_entretien', 'relance_prevue')
+        $demande = compact('entreprise', 'poste', 'date_envoi', 'lien_offre', 'source', 'contact', 'localisation', 'remuneration_mensuelle', 'notes', 'date_entretien', 'relance_prevue', 'annonce', 'contrat', 'salaire')
             + ['statut' => $statut?->value];
 
         return $this->reponse->executer(fn (): array => $this->depot->proposer(
@@ -77,8 +83,11 @@ class OutilsSuiviEcriture implements OutilMcp
      * @param string|null            $localisation           lieu du poste
      * @param int|null               $remuneration_mensuelle rémunération mensuelle, en euros
      * @param string|null            $notes                  nouvelles notes (remplacent les actuelles)
+     * @param string|null            $annonce                texte entier de l'annonce, recopié tel quel, sans le résumer ; il permet à l'utilisateur de postuler depuis l'appli
+     * @param string|null            $contrat                seulement avec annonce : CDI, CDD, Freelance, Intérim, Stage ou Alternance, si l'annonce le dit
+     * @param string|null            $salaire                seulement avec annonce : salaire ou tarif tel qu'écrit, avec devise et période (« 510 €/jour », « 45 - 55 k€/an ») ; rien à inventer
      */
-    #[McpTool(name: 'proposer_mise_a_jour_candidature', description: 'Propose de modifier des champs ou le statut d\'une candidature. Ne modifie RIEN : dépose une proposition que l\'utilisateur doit confirmer dans l\'appli. Les champs non fournis restent inchangés. Si la candidature est liée à une offre de la veille, entreprise, poste, lien_offre, source et localisation viennent de l\'annonce : ne les fournissez pas, ils sont refusés.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false))]
+    #[McpTool(name: 'proposer_mise_a_jour_candidature', description: 'Propose de modifier des champs ou le statut d\'une candidature. Ne modifie RIEN : dépose une proposition que l\'utilisateur doit confirmer dans l\'appli. Les champs non fournis restent inchangés. Si la candidature est liée à une offre de la veille, entreprise, poste, lien_offre, source, localisation, annonce, contrat et salaire viennent de l\'offre : ne les fournissez pas, ils sont refusés. Pour une candidature créée sans annonce, fournissez annonce afin que l\'utilisateur puisse postuler.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false))]
     public function proposerMiseAJourCandidature(
         int $id,
         ?string $entreprise = null,
@@ -93,8 +102,11 @@ class OutilsSuiviEcriture implements OutilMcp
         ?string $localisation = null,
         ?int $remuneration_mensuelle = null,
         ?string $notes = null,
+        ?string $annonce = null,
+        ?string $contrat = null,
+        ?string $salaire = null,
     ): string {
-        $demande = compact('entreprise', 'poste', 'date_envoi', 'relance_prevue', 'date_entretien', 'lien_offre', 'source', 'contact', 'localisation', 'remuneration_mensuelle', 'notes')
+        $demande = compact('entreprise', 'poste', 'date_envoi', 'relance_prevue', 'date_entretien', 'lien_offre', 'source', 'contact', 'localisation', 'remuneration_mensuelle', 'notes', 'annonce', 'contrat', 'salaire')
             + ['statut' => $statut?->value];
 
         return $this->reponse->executer(fn (): array => $this->depot->proposer(

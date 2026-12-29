@@ -1,11 +1,11 @@
 {# Tableau de suivi (R15) : une seule boucle ; le CSS le transforme en cartes sous 640 px (data-label). Lignes vertes, rouges ou jaunes, toujours avec le libellé du statut.
-   Toute la ligne ouvre la candidature : le lien de l'entreprise s'étend sur elle (.lien-ligne), « annonce » reste au-dessus. #}
-{% props candidatures, maintenant %}
+   Toute la ligne ouvre la candidature : le lien de l'entreprise s'étend sur elle (.lien-ligne), « annonce » reste au-dessus.
+   Première cellule sans libellés : entreprise, intitulé sur une seule ligne, puis contrat · temps · tarif (this.conditions). #}
 <div class="defile">
     <table class="tableau">
         <thead>
             <tr>
-                <th scope="col">Entreprise</th><th scope="col">Intitulé</th><th scope="col">Statut</th><th scope="col">Relance prévue</th>
+                <th scope="col">Entreprise</th><th scope="col">Statut</th><th scope="col">Relance prévue</th>
                 <th scope="col">Date d'entretien</th><th scope="col">Date d'envoi</th><th scope="col">Lien</th><th scope="col">Source</th>
                 <th scope="col">Contact</th><th scope="col">Localisation</th><th scope="col">Rémunération</th><th scope="col">Version du CV</th>
             </tr>
@@ -13,9 +13,12 @@
         <tbody>
             {% for c in candidatures %}
                 {% set due = c.relanceDue(maintenant) %}
+                {% set conditions = this.conditions(c) %}
                 <tr class="{{ c.classeLigne(maintenant) }}">
-                    <td data-label="Entreprise" class="titre-carte"><a class="lien-ligne" href="{{ path('suivi_detail', {id: c.id}) }}">{{ c.entreprise }}</a></td>
-                    <td data-label="Intitulé">{{ c.intitule }}</td>
+                    <td data-label="Entreprise" class="titre-carte"><a class="lien-ligne" href="{{ path('suivi_detail', {id: c.id}) }}">{{ c.entreprise }}</a>
+                        <span class="intitule-suivi" title="{{ c.intitule }}">{{ c.intitule }}</span>
+                        {% if conditions %}<span class="conditions-suivi">{{ conditions }}</span>{% endif %}
+                    </td>
                     <td data-label="Statut"><twig:BadgeStatut :statut="c.statut.value" :relanceDue="due" /></td>
                     <td data-label="Relance prévue">{% if c.relancePrevue %}<strong>{{ c.relancePrevue|date('d/m/Y') }}{{ due ? ' · à relancer' : '' }}</strong>{% else %}—{% endif %}</td>
                     <td data-label="Date d'entretien">{{ c.dateEntretien ? c.dateEntretien|date('d/m/Y H:i') : '—' }}</td>

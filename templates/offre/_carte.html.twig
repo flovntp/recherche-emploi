@@ -24,10 +24,11 @@
     <div id="offre-resume-{{ offre.id }}">{{ include('offre/_resume.html.twig') }}</div>
     <div class="rangee actions">
         {{ include('offre/_postuler_bouton.html.twig') }}
-        {# Adzuna, Remotive et Jobicy exigent d'être cités : leur nom est sur le bouton ; Himalayas demande seulement le lien. #}
+        {# Adzuna, Remotive et Jobicy exigent d'être cités : leur nom est sur le bouton ; Himalayas demande seulement le lien.
+           Une annonce ajoutée à la main (source 'ajout') n'est précisée que s'il y a plusieurs liens. #}
         {% for lien in offre.liens %}
             {% if lien.url %}
-                <a class="bouton secondaire" href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Voir l'annonce{% if offre.liens|length > 1 or lien.source != 'himalayas' %} ({{ sources[lien.source] ?? lien.source }}){% endif %}</a>
+                <a class="bouton secondaire" href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Voir l'annonce{% if offre.liens|length > 1 or lien.source not in ['himalayas', 'ajout'] %} ({{ lien.source == 'ajout' ? 'ajoutée à la main' : (sources[lien.source] ?? lien.source) }}){% endif %}</a>
             {% endif %}
         {% endfor %}
         {% if ecartable %}

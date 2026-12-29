@@ -11,6 +11,7 @@ use App\Candidature\Candidature;
 use App\Candidature\CandidatureRepository;
 use App\Candidature\DonneesCandidature;
 use App\Candidature\MiseAJourCandidature;
+use App\Candidature\RattacheurAnnonce;
 use App\Candidature\RedacteurRelance;
 use App\Candidature\StatutCandidature;
 use App\Ia\ErreurFournisseur;
@@ -38,7 +39,9 @@ final class SuiviCandidaturesTest extends BaseDeDonneesTestCase
 
     private function miseAJour(): MiseAJourCandidature
     {
-        return new MiseAJourCandidature($this->em, $this->reglages, $this->horloge);
+        $rattacheur = new RattacheurAnnonce($this->enregistreur(), $this->offres(), new CandidatureRepository(self::getContainer()->get('doctrine')), $this->horloge);
+
+        return new MiseAJourCandidature($this->em, $this->reglages, $this->horloge, $rattacheur);
     }
 
     private function donnees(StatutCandidature $statut = StatutCandidature::AEnvoyer): DonneesCandidature

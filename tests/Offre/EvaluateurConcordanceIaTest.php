@@ -147,6 +147,20 @@ final class EvaluateurConcordanceIaTest extends BaseDeDonneesTestCase
         self::assertSame('Vous développeriez des API en PHP.', $this->analyses()->pourOffre($offres[0])?->getResume());
     }
 
+    public function testLaFinDUneLongueAnnonceColleeEstLueParLIa(): void
+    {
+        $fin = ' Profil recherché';
+        $texte = str_repeat('x', Offre::TEXTE_AJOUT_MAX - mb_strlen($fin)).$fin;
+        $offres = $this->enregistreur()->enregistrerLot([
+            new OffreBrute(Offre::SOURCE_AJOUT, '1', 'Développeur PHP', 'Acme', remote: true, texteComplet: $texte),
+        ], new \DateTimeImmutable('2026-12-27 09:00:00'))->offres;
+        $fournisseur = new FournisseurFactice([ReponsesConcordance::pour($offres)]);
+
+        $this->evaluateurIa($fournisseur)->evaluer(new Recherche(), $offres);
+
+        self::assertStringContainsString('Profil recherché', $fournisseur->prompts[0]);
+    }
+
     public function testRienSansFournisseur(): void
     {
         $offres = $this->offresEnregistrees(2);

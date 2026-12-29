@@ -19,6 +19,7 @@
             <twig:BadgeStatut :statut="candidature.statut.value" :relanceDue="candidature.relanceDue(maintenant)" />
         </div>
         <h2>{{ candidature.entreprise }} · {{ candidature.intitule }}</h2>
+        {{ include('suivi/_annonce.html.twig') }}
     {% endif %}
 
     <div class="cartes">

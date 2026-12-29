@@ -10,6 +10,7 @@ use App\Candidature\CandidatureType;
 use App\Candidature\DonneesCandidature;
 use App\Candidature\ExportCsvSuivi;
 use App\Candidature\MiseAJourCandidature;
+use App\Candidature\OffreDejaSuivie;
 use App\Candidature\OffreDuSuivi;
 use App\Candidature\RedacteurRelance;
 use App\Candidature\SelectionSuivi;
@@ -17,6 +18,7 @@ use App\Candidature\StatutCandidature;
 use App\Ia\ErreurFournisseur;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -65,13 +67,17 @@ final class SuiviController extends AbstractController
     #[Route('/suivi/ajouter', name: 'suivi_ajouter', methods: ['GET', 'POST'])]
     public function ajouter(Request $request): Response
     {
-        $formulaire = $this->createForm(CandidatureType::class, new DonneesCandidature());
+        $formulaire = $this->createForm(CandidatureType::class, new DonneesCandidature(), ['avec_annonce' => true]);
         $formulaire->handleRequest($request);
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
-            $candidature = $this->miseAJour->creer($formulaire->getData());
-            $this->addFlash('succes', sprintf('Candidature ajoutée : %s.', $candidature->getEntreprise()));
+            try {
+                $candidature = $this->miseAJour->creer($formulaire->getData());
+                $this->addFlash('succes', sprintf('Candidature ajoutée : %s.', $candidature->getEntreprise()));
 
-            return $this->redirectToRoute('suivi_detail', ['id' => $candidature->getId()]);
+                return $this->redirectToRoute('suivi_detail', ['id' => $candidature->getId()]);
+            } catch (OffreDejaSuivie $e) {
+                $this->signalerDoublon($formulaire, $e);
+            }
         }
 
         return $this->render('suivi/ajouter.html.twig', ['formulaire' => $formulaire], $this->statutReponse($formulaire));
@@ -80,14 +86,21 @@ final class SuiviController extends AbstractController
     #[Route('/suivi/{id}', name: 'suivi_detail', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function detail(Request $request, Candidature $candidature, OffreDuSuivi $offreLiee): Response
     {
-        $options = ['offre_liee' => null !== $candidature->getOffre()];
+        $options = [
+            'offre_liee' => $candidature->champsVerrouilles(),
+            'avec_annonce' => $candidature->getOffre()?->estAjouteeALaMain() ?? false,
+        ];
         $formulaire = $this->createForm(CandidatureType::class, DonneesCandidature::depuis($candidature), $options);
         $formulaire->handleRequest($request);
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
-            $this->miseAJour->modifier($candidature, $formulaire->getData());
-            $this->addFlash('succes', 'Candidature enregistrée.');
+            try {
+                $this->miseAJour->modifier($candidature, $formulaire->getData());
+                $this->addFlash('succes', 'Candidature enregistrée.');
 
-            return $this->redirectToRoute('suivi_detail', ['id' => $candidature->getId()]);
+                return $this->redirectToRoute('suivi_detail', ['id' => $candidature->getId()]);
+            } catch (OffreDejaSuivie $e) {
+                $this->signalerDoublon($formulaire, $e);
+            }
         }
         $session = $request->getSession();
 
@@ -97,6 +110,25 @@ final class SuiviController extends AbstractController
             'brouillon' => $session->remove(self::CLE_BROUILLON.$candidature->getId()),
             'maintenant' => $this->horloge->now(),
         ] + $offreLiee->variables($candidature), $this->statutReponse($formulaire));
+    }
+
+    /** Ajoute l'annonce collée depuis la page d'une candidature : l'offre liée permet ensuite de postuler. */
+    #[Route('/suivi/{id}/annonce', name: 'suivi_annonce', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function annonce(Request $request, Candidature $candidature): RedirectResponse
+    {
+        if (!$this->jetonValide($request, $candidature)) {
+            return $this->jetonRefuse($candidature);
+        }
+        // Un saut de ligne compte pour un caractère, comme pour la limite posée par le navigateur.
+        $texte = trim(str_replace("\r\n", "\n", (string) $request->request->get('annonce')));
+        $refus = $this->refusAnnonce($candidature, $texte);
+        if (null !== $refus) {
+            $this->addFlash('erreur', $refus);
+        } else {
+            $this->enregistrerAnnonce($candidature, $texte);
+        }
+
+        return $this->redirectToRoute('suivi_detail', ['id' => $candidature->getId()]);
     }
 
     #[Route('/suivi/{id}/echange', name: 'suivi_echange', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -159,6 +191,35 @@ final class SuiviController extends AbstractController
             SelectionSuivi::filtreValide($request->query->getString('filtre')),
             $this->horloge->now(),
         );
+    }
+
+    private function refusAnnonce(Candidature $candidature, string $texte): ?string
+    {
+        return match (true) {
+            $candidature->champsVerrouilles() => 'Cette candidature est liée à une offre de la veille : son annonce ne se modifie pas.',
+            '' === $texte => 'Collez le texte de l\'annonce avant de continuer.',
+            mb_strlen($texte) > DonneesCandidature::ANNONCE_MAX => sprintf('Le texte de l\'annonce est trop long : %d caractères au plus.', DonneesCandidature::ANNONCE_MAX),
+            default => null,
+        };
+    }
+
+    private function enregistrerAnnonce(Candidature $candidature, string $texte): void
+    {
+        $donnees = DonneesCandidature::depuis($candidature);
+        $donnees->annonce = $texte;
+        try {
+            $this->miseAJour->modifier($candidature, $donnees);
+            $this->addFlash('succes', 'Annonce ajoutée : vous pouvez maintenant postuler.');
+        } catch (OffreDejaSuivie $e) {
+            $this->addFlash('erreur', $e->getMessage());
+        }
+    }
+
+    /** L'erreur se place sous le champ de l'annonce, ou en tête du formulaire s'il n'en a pas. */
+    private function signalerDoublon(FormInterface $formulaire, OffreDejaSuivie $doublon): void
+    {
+        $cible = $formulaire->has('annonce') ? $formulaire->get('annonce') : $formulaire;
+        $cible->addError(new FormError($doublon->getMessage()));
     }
 
     private function statutDemande(Request $request): ?StatutCandidature

@@ -7,6 +7,8 @@ namespace App\Mcp\Preparation;
 use App\Candidature\Candidature;
 use App\Candidature\CandidatureRepository;
 use App\Candidature\DonneesCandidature;
+use App\Candidature\OffreDejaSuivie;
+use App\Candidature\RattacheurAnnonce;
 use App\Candidature\StatutCandidature;
 use App\Mcp\ErreurMcp;
 use App\Mcp\Proposition\Action;
@@ -24,6 +26,7 @@ class PreparateurCandidature
         private readonly CandidatureRepository $candidatures,
         private readonly OffreRepository $offres,
         private readonly ValidatorInterface $validateur,
+        private readonly RattacheurAnnonce $annonces,
     ) {
     }
 
@@ -38,6 +41,10 @@ class PreparateurCandidature
         $donnees = new DonneesCandidature();
         ChampsCandidature::appliquer($donnees, $champs);
         $this->verifier($donnees);
+        if (null !== $offreId && [] !== array_intersect(ChampsCandidature::DE_L_ANNONCE, array_keys($champs))) {
+            throw new ErreurMcp('« offre_id » désigne une offre déjà connue : ne fournissez pas en plus « annonce », « contrat » ni « salaire ».');
+        }
+        $this->verifierAnnonce($champs, $donnees, null);
         $offre = null === $offreId ? null : $this->offreLibre($offreId);
 
         return new ElementProposition(
@@ -64,7 +71,8 @@ class PreparateurCandidature
         ChampsValides::aucunChamp($champs, sprintf('Aucun changement : ces valeurs sont déjà celles de la candidature n°%d.', $id));
         $futures = DonneesCandidature::depuis($candidature);
         ChampsCandidature::appliquer($futures, $champs);
-        $this->verifier($futures, null === $candidature->getOffre() ? null : [DonneesCandidature::GROUPE_OFFRE_LIEE]);
+        $this->verifier($futures, $candidature->champsVerrouilles() ? [DonneesCandidature::GROUPE_OFFRE_LIEE] : null);
+        $this->verifierAnnonce($champs, $futures, $candidature);
 
         return new ElementProposition(
             Action::CANDIDATURE_MODIFIER,
@@ -107,6 +115,23 @@ class PreparateurCandidature
         }
 
         return $offre;
+    }
+
+    /**
+     * @param array<string, string|int> $champs
+     *
+     * @throws ErreurMcp contrat ou salaire sans annonce pour les porter, ou offre déjà suivie
+     */
+    private function verifierAnnonce(array $champs, DonneesCandidature $donnees, ?Candidature $candidature): void
+    {
+        if ((isset($champs['contrat']) || isset($champs['salaire'])) && '' === trim((string) $donnees->annonce)) {
+            throw new ErreurMcp('« contrat » et « salaire » ne servent qu\'avec le texte de l\'annonce : fournissez « annonce » ou retirez-les.');
+        }
+        try {
+            $this->annonces->verifier($donnees, $candidature);
+        } catch (OffreDejaSuivie $e) {
+            throw new ErreurMcp($e->getMessage());
+        }
     }
 
     /**

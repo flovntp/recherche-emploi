@@ -18,6 +18,10 @@ class Offre
     public const REMOTE = 'Full remote';
     public const DESCRIPTION_MAX = 600;
     public const TEXTE_COMPLET_MAX = 8000;
+    /** Une annonce collée est gardée entière : c'est aussi la limite de saisie. */
+    public const TEXTE_AJOUT_MAX = 20000;
+    /** Source du lien d'une annonce collée par l'utilisateur, et non trouvée par la veille. */
+    public const SOURCE_AJOUT = 'ajout';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -66,7 +70,7 @@ class Offre
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
-    /** Texte entier de l'annonce, pour l'analyse par l'IA : jamais affiché ni renvoyé par MCP. */
+    /** Texte entier de l'annonce, pour l'IA : jamais renvoyé par MCP, affiché seulement dans le formulaire d'une annonce collée. */
     #[ORM\Column(name: 'texte_complet', type: Types::TEXT, nullable: true)]
     private ?string $texteComplet = null;
 
@@ -264,6 +268,42 @@ class Offre
         return null;
     }
 
+    /** Vient seulement d'une annonce collée : aucune source de la veille ne l'a trouvée. */
+    public function estAjouteeALaMain(): bool
+    {
+        return !$this->liens->isEmpty() && $this->liensDeVeille()->isEmpty();
+    }
+
+    /**
+     * Reprend ce que l'utilisateur a saisi, pour une offre ajoutée à la main seulement. L'empreinte ne change pas ;
+     * un texte d'annonce, un contrat ou un salaire vide garde l'ancien.
+     */
+    public function corrigerAjout(OffreBrute $saisie): void
+    {
+        if (!$this->estAjouteeALaMain()) {
+            throw new \LogicException('Une offre de la veille ne se corrige pas à la main.');
+        }
+        $this->intitule = $saisie->intitule;
+        $this->entreprise = $saisie->entreprise;
+        $this->lieu = $saisie->lieu;
+        $this->remote = $saisie->remote;
+        $this->contrat = $saisie->contrat ?? $this->contrat;
+        $this->salaireTexte = $saisie->salaireTexte ?? $this->salaireTexte;
+        foreach ($this->liens as $lien) {
+            $lien->corrigerUrl($saisie->url);
+        }
+        if ('' !== trim((string) $saisie->texteComplet)) {
+            $this->texteComplet = self::raccourcir($saisie->texteComplet, self::TEXTE_AJOUT_MAX);
+            $this->description = self::raccourcir($saisie->description, self::DESCRIPTION_MAX);
+        }
+    }
+
+    /** @return Collection<int, OffreSource> */
+    private function liensDeVeille(): Collection
+    {
+        return $this->liens->filter(static fn (OffreSource $lien): bool => self::SOURCE_AJOUT !== $lien->getSource());
+    }
+
     /** Complète les champs vides avec ce que dit une source ; seul le salaire peut être mis à jour (voir recevoirSalaire). */
     public function completerAvec(OffreBrute $brute): void
     {
@@ -275,7 +315,7 @@ class Offre
         $this->expireLe ??= $brute->expireLe;
         $this->description ??= self::raccourcir($brute->description, self::DESCRIPTION_MAX);
         // « ?? null » : une offre gardée en cache avant l'ajout du champ n'a pas la propriété.
-        $this->texteComplet ??= self::raccourcir($brute->texteComplet ?? null, self::TEXTE_COMPLET_MAX);
+        $this->texteComplet ??= self::raccourcir($brute->texteComplet ?? null, self::SOURCE_AJOUT === $brute->source ? self::TEXTE_AJOUT_MAX : self::TEXTE_COMPLET_MAX);
         $this->recevoirSalaire($brute);
     }
 
@@ -322,13 +362,15 @@ class Offre
         if (null !== $this->expireLe && $this->expireLe < $maintenant) {
             return true;
         }
-        foreach ($this->liens as $lien) {
+        // Le lien d'une annonce collée n'est jamais relu par la veille : il ne compte pas.
+        $veille = $this->liensDeVeille();
+        foreach ($veille as $lien) {
             if ($lien->getAbsences() < $absencesMax) {
                 return false;
             }
         }
 
-        return !$this->liens->isEmpty();
+        return !$veille->isEmpty();
     }
 
     private static function raccourcir(?string $texte, int $maximum): ?string

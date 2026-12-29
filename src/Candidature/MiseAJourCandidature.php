@@ -20,26 +20,35 @@ class MiseAJourCandidature
         private readonly EntityManagerInterface $em,
         private readonly StockReglages $reglages,
         private readonly ClockInterface $horloge,
+        private readonly RattacheurAnnonce $annonces,
     ) {
     }
 
+    /** @throws OffreDejaSuivie l'annonce collée est celle d'une offre déjà suivie */
     public function creer(DonneesCandidature $donnees, ?Offre $offre = null, ?VarianteCv $variante = null): Candidature
     {
+        if (null === $offre) {
+            $this->annonces->verifier($donnees, null);
+        }
         $maintenant = $this->horloge->now();
         $candidature = new Candidature((string) $donnees->entreprise, (string) $donnees->intitule, $donnees->statut, $maintenant);
         $candidature->lierOffre($offre, $variante);
         $this->appliquer($candidature, $donnees, null);
         $candidature->ajouterEchange(sprintf('Candidature ajoutée au suivi (statut : %s).', $donnees->statut->value), $maintenant);
+        $this->annonces->rattacher($candidature, $donnees);
         $this->em->persist($candidature);
         $this->em->flush();
 
         return $candidature;
     }
 
+    /** @throws OffreDejaSuivie avant toute modification de la candidature */
     public function modifier(Candidature $candidature, DonneesCandidature $donnees): void
     {
+        $this->annonces->verifier($donnees, $candidature);
         $ancien = $candidature->getStatut();
         $this->appliquer($candidature, $donnees, $ancien);
+        $this->annonces->rattacher($candidature, $donnees);
         if ($ancien !== $donnees->statut) {
             $candidature->ajouterEchange(sprintf('Statut : %s → %s.', $ancien->value, $donnees->statut->value), $this->horloge->now());
         }

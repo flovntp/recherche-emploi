@@ -181,6 +181,12 @@ a { color: var(--accent); }
 .tableau { border-collapse: collapse; width: 100%; font-size: .8125rem; }
 .tableau th, .tableau td { padding: .5625rem .6875rem; text-align: left; border-bottom: 1px solid var(--bord); white-space: nowrap; vertical-align: top; }
 .tableau th { font-size: .6875rem; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); background: var(--surface); position: sticky; top: 0; z-index: 2; }
+/* Première cellule : entreprise, intitulé coupé sur une seule ligne, puis « Freelance · Temps plein · 510 €/j ». */
+.tableau td.titre-carte { font-weight: 700; font-size: .9375rem; }
+.intitule-suivi, .conditions-suivi { display: block; font-weight: 400; font-size: .8125rem; }
+.intitule-suivi { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conditions-suivi { color: var(--doux); }
+.ligne-vert .conditions-suivi, .ligne-rouge .conditions-suivi, .ligne-jaune .conditions-suivi { color: inherit; }
 /* Ligne entière cliquable : le lien de l'entreprise s'étend sur la ligne (sur la carte, sous 640 px) ; « annonce » passe au-dessus. */
 .tableau tbody tr { position: relative; }
 .lien-ligne::after { content: ""; position: absolute; inset: 0; z-index: 1; } /* au-dessus des libellés des cartes, translucides */
@@ -199,7 +205,8 @@ a { color: var(--accent); }
   .tableau td { border: 0; padding: 3px 0; white-space: normal; overflow-wrap: anywhere; display: flex; gap: 8px; justify-content: space-between; }
   .tableau td::before { content: attr(data-label); color: inherit; opacity: .75; font-size: .6875rem; font-weight: 600; flex: none; }
   .tableau td.sec { display: none; }
-  .tableau td.titre-carte { font-weight: 700; font-size: .9375rem; }
+  .tableau td.titre-carte { display: block; padding-bottom: .375rem; }
+  .intitule-suivi { max-width: none; }
   .tableau td.titre-carte::before { display: none; }
 }
 

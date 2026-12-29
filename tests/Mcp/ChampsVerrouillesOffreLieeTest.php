@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Mcp;
 
 use App\Candidature\Candidature;
+use App\Candidature\DonneesCandidature;
+use App\Candidature\MiseAJourCandidature;
 use App\Mcp\Application\AppliqueurPropositions;
 use App\Mcp\Outil\OutilsSuiviEcriture;
 use App\Mcp\Proposition\EtatElement;
@@ -83,6 +85,20 @@ final class ChampsVerrouillesOffreLieeTest extends BaseMcpTestCase
         $id = (int) $this->candidatureAcme()->getId();
 
         $reponse = $this->json($this->proposer($id, [$champ => $valeur]));
+
+        self::assertArrayHasKey('proposition_id', $reponse);
+        self::assertSame(1, $this->nombrePropositions());
+    }
+
+    #[DataProvider('champsVerrouilles')]
+    public function testLOutilAccepteLesCinqChampsQuandLOffreEstAjouteeALaMain(string $champ, string $valeur): void
+    {
+        $candidature = $this->candidatureAcme();
+        $donnees = DonneesCandidature::depuis($candidature);
+        $donnees->annonce = 'Texte fictif de l\'annonce collée.';
+        $this->service(MiseAJourCandidature::class)->modifier($candidature, $donnees);
+
+        $reponse = $this->json($this->proposer((int) $candidature->getId(), [$champ => $valeur]));
 
         self::assertArrayHasKey('proposition_id', $reponse);
         self::assertSame(1, $this->nombrePropositions());

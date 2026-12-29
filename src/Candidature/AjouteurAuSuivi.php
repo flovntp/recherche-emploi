@@ -42,7 +42,8 @@ class AjouteurAuSuivi
         $lien = $offre->getLiens()->first() ?: null;
         if (null !== $lien) {
             $donnees->lien = self::lienWeb($lien->getUrl());
-            $donnees->source = $this->sources->noms()[$lien->getSource()] ?? $lien->getSource();
+            // « ajout » n'est pas une provenance à afficher : l'utilisateur a collé l'annonce.
+            $donnees->source = Offre::SOURCE_AJOUT === $lien->getSource() ? null : $this->sources->noms()[$lien->getSource()] ?? $lien->getSource();
         }
 
         return [$this->miseAJour->creer($donnees, $offre, $variante), true];

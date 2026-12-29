@@ -24,8 +24,8 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 final class EvaluateurConcordanceIa implements EvaluateurConcordance
 {
     public const TAILLE_LOT = 5;
-    /** Toute l'annonce gardée : le profil recherché est souvent à la fin. */
-    public const TEXTE_ANNONCE_MAX = Offre::TEXTE_COMPLET_MAX;
+    /** Toute l'annonce gardée, même collée à la main : le profil recherché est souvent à la fin. */
+    public const TEXTE_ANNONCE_MAX = Offre::TEXTE_AJOUT_MAX;
 
     public function __construct(
         private readonly RegistreFournisseurs $fournisseurs,

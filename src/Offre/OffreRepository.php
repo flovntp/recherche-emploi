@@ -45,6 +45,7 @@ class OffreRepository extends ServiceEntityRepository
             ->setMaxResults(self::LIMITE);
         $this->appliquerTexte($qb, $filtre);
         $this->appliquerAttributs($qb, $filtre);
+        $this->masquerAjoutsALaMain($qb);
         if ($filtre->nouvellesSeulement && null !== $referenceNouvelles) {
             $qb->andWhere('o.premiereVue > :reference')->setParameter('reference', $referenceNouvelles);
         }
@@ -75,6 +76,15 @@ class OffreRepository extends ServiceEntityRepository
             ->where('o.contrat IS NOT NULL')->orderBy('o.contrat')->getQuery()->getSingleColumnResult();
 
         return array_values(array_map('strval', $lignes));
+    }
+
+    /** Une annonce collée n'est pas une trouvaille de la veille ; une offre sans aucun lien reste visible. */
+    private function masquerAjoutsALaMain(QueryBuilder $qb): void
+    {
+        $qb->andWhere(sprintf(
+            'NOT EXISTS (SELECT 1 FROM %1$s la WHERE la.offre = o AND la.source = :ajout) OR EXISTS (SELECT 1 FROM %1$s lv WHERE lv.offre = o AND lv.source <> :ajout)',
+            OffreSource::class,
+        ))->setParameter('ajout', Offre::SOURCE_AJOUT);
     }
 
     private function appliquerTexte(QueryBuilder $qb, FiltreOffres $filtre): void

@@ -105,7 +105,7 @@ class RedacteurCv
             'entreprise' => $offre->getEntreprise(),
             'lieu' => $offre->getLieuAffiche(),
             'contrat' => $offre->getContrat(),
-            'description' => $offre->getDescription(),
+            'description' => $offre->getTexteComplet() ?? $offre->getDescription(),
         ];
     }
 }

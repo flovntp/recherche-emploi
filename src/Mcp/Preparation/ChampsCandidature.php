@@ -29,11 +29,19 @@ final class ChampsCandidature
         'localisation' => ['localisation', 'Localisation'],
         'remuneration_mensuelle' => ['remunerationMensuelle', 'Rémunération mensuelle'],
         'notes' => ['notes', 'Notes'],
+        'contrat' => ['contrat', 'Contrat'],
+        'salaire' => ['salaire', 'Salaire'],
+        'annonce' => ['annonce', 'Annonce'],
     ];
-    private const LONGUEURS = ['entreprise' => 200, 'poste' => 300, 'lien_offre' => 500, 'source' => 100, 'contact' => 200, 'localisation' => 200, 'notes' => 10000];
+    private const LONGUEURS = [
+        'entreprise' => 200, 'poste' => 300, 'lien_offre' => 500, 'source' => 100, 'contact' => 200, 'localisation' => 200, 'notes' => 10000,
+        'contrat' => DonneesCandidature::CONTRAT_MAX, 'salaire' => DonneesCandidature::SALAIRE_MAX, 'annonce' => DonneesCandidature::ANNONCE_MAX,
+    ];
+    /** Champs de l'annonce collée : un texte vide garde l'ancien, il n'est donc pas proposé. */
+    public const DE_L_ANNONCE = ['contrat', 'salaire', 'annonce'];
     private const REMUNERATION_MAX = 1_000_000;
     /** Repris de l'annonce : non modifiables quand une offre est liée à la candidature. */
-    private const VERROUILLES = ['entreprise', 'poste', 'lien_offre', 'source', 'localisation'];
+    private const VERROUILLES = ['entreprise', 'poste', 'lien_offre', 'source', 'localisation', 'contrat', 'salaire', 'annonce'];
 
     /**
      * @param array<string, mixed> $bruts valeurs reçues par l'outil, null pour un champ non fourni
@@ -46,7 +54,8 @@ final class ChampsCandidature
     {
         $champs = [];
         foreach (self::LONGUEURS as $champ => $max) {
-            $champs[$champ] = ChampsValides::texte($bruts[$champ] ?? null, $champ, $max);
+            $texte = ChampsValides::texte($bruts[$champ] ?? null, $champ, $max);
+            $champs[$champ] = '' === $texte && in_array($champ, self::DE_L_ANNONCE, true) ? null : $texte;
         }
         $champs['statut'] = null === ($bruts['statut'] ?? null) ? null : self::statut((string) $bruts['statut'])->value;
         $champs['date_envoi'] = ChampsValides::date($bruts['date_envoi'] ?? null, 'date_envoi');
@@ -76,9 +85,9 @@ final class ChampsCandidature
     public static function refuserVerrouilles(Candidature $candidature, array $champs): void
     {
         $refuses = array_intersect(self::VERROUILLES, array_keys($champs));
-        if (null !== $candidature->getOffre() && [] !== $refuses) {
+        if ($candidature->champsVerrouilles() && [] !== $refuses) {
             throw new ErreurMcp(sprintf(
-                'La candidature n°%d est liée à une offre : %s viennent de l\'annonce et ne se modifient pas. Retirez : %s.',
+                'La candidature n°%d est liée à une offre de la veille : %s viennent de l\'annonce et ne se modifient pas. Retirez : %s.',
                 (int) $candidature->getId(),
                 implode(', ', self::VERROUILLES),
                 implode(', ', $refuses),
@@ -144,9 +153,19 @@ final class ChampsCandidature
     {
         $changements = [];
         foreach ($champs as $champ => $valeur) {
-            $changements[] = ['champ' => self::CHAMPS[$champ][1] ?? $champ, 'avant' => $avant[$champ] ?? null, 'apres' => (string) $valeur];
+            $changements[] = [
+                'champ' => self::CHAMPS[$champ][1] ?? $champ,
+                'avant' => isset($avant[$champ]) ? self::affichage($champ, $avant[$champ]) : null,
+                'apres' => self::affichage($champ, (string) $valeur),
+            ];
         }
 
         return $changements;
+    }
+
+    /** Le texte d'une annonce est trop long pour la carte à confirmer : seule sa longueur s'affiche. */
+    private static function affichage(string $champ, string $valeur): string
+    {
+        return 'annonce' !== $champ || '' === $valeur ? $valeur : sprintf('texte de l\'annonce (%d caractères)', mb_strlen($valeur));
     }
 }

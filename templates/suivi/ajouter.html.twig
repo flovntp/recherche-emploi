@@ -17,6 +17,8 @@
                 {{ form_row(formulaire.intitule) }}
                 {{ form_row(formulaire.statut) }}
             </div>
+            {# Hors de la grille (pleine largeur) et hors du dépliant : c'est ce qui permet ensuite de postuler. #}
+            {% if formulaire.annonce is defined %}{{ form_row(formulaire.annonce) }}{% endif %}
             <details class="depliant"{% if formulaire.vars.submitted %} open{% endif %}>
                 <summary>Autres champs (facultatifs)</summary>
                 <div class="cartes">{{ form_rest(formulaire) }}</div>

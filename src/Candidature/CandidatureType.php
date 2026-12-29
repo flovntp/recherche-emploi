@@ -43,6 +43,14 @@ final class CandidatureType extends AbstractType
             ->add('remunerationMensuelle', IntegerType::class, ['label' => 'Rémunération brute mensuelle (€)', 'required' => false])
             ->add('cvFichier', TextType::class, ['label' => 'Version du CV (nom du fichier)', 'required' => false])
             ->add('notes', TextareaType::class, ['label' => 'Notes', 'required' => false]);
+        if ($options['avec_annonce']) {
+            $builder->add('annonce', TextareaType::class, [
+                'label' => 'Texte de l\'annonce',
+                'required' => false,
+                'help' => 'Collez toute l\'annonce : elle sert au CV adapté et à la lettre.',
+                'attr' => ['rows' => 8, 'maxlength' => DonneesCandidature::ANNONCE_MAX],
+            ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -50,10 +58,12 @@ final class CandidatureType extends AbstractType
         $resolver->setDefaults([
             'data_class' => DonneesCandidature::class,
             'offre_liee' => false,
+            'avec_annonce' => false,
             'allow_extra_fields' => static fn (Options $o): bool => $o['offre_liee'],
             // Une valeur verrouillée déjà invalide en base n'empêche pas d'enregistrer le reste.
             'validation_groups' => static fn (Options $o): ?array => $o['offre_liee'] ? [DonneesCandidature::GROUPE_OFFRE_LIEE] : null,
         ]);
         $resolver->setAllowedTypes('offre_liee', 'bool');
+        $resolver->setAllowedTypes('avec_annonce', 'bool');
     }
 }

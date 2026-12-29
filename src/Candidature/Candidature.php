@@ -169,6 +169,12 @@ class Candidature
         return $this->offre;
     }
 
+    /** Entreprise, intitulé, lien, source et lieu viennent d'une offre de la veille ; ceux d'une annonce collée se corrigent. */
+    public function champsVerrouilles(): bool
+    {
+        return null !== $this->offre && !$this->offre->estAjouteeALaMain();
+    }
+
     public function getVariante(): ?VarianteCv
     {
         return $this->variante;
