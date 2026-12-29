@@ -35,6 +35,10 @@ class VarianteCv
     #[ORM\Column(type: Types::TEXT)]
     private string $lettre = '';
 
+    /** Lettre modifiée à la main depuis sa dernière rédaction par l'IA : la remplacer se confirme. */
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    private bool $lettreRetouchee = false;
+
     /** Langue de l'annonce, telle que l'IA l'a reconnue (ex. « français », « English »). */
     #[ORM\Column(type: Types::STRING, length: 50, nullable: true)]
     private ?string $langue = null;
@@ -84,6 +88,11 @@ class VarianteCv
         return $this->lettre;
     }
 
+    public function lettreRetouchee(): bool
+    {
+        return $this->lettreRetouchee;
+    }
+
     public function getLangue(): ?string
     {
         return $this->langue;
@@ -123,9 +132,23 @@ class VarianteCv
     /** Remplace tout le contenu : à la génération, et de nouveau si on postule encore avec le même métier. */
     public function remplacer(ContenuCv $contenu, string $lettre, ?string $langue, \DateTimeImmutable $le): void
     {
+        $this->remplacerContenu($contenu, $langue, $le);
+        $this->remplacerLettre($lettre, $le);
+    }
+
+    /** Remplace le CV adapté seul ; la lettre ne bouge pas. */
+    public function remplacerContenu(ContenuCv $contenu, ?string $langue, \DateTimeImmutable $le): void
+    {
         $this->contenu = $contenu->versTableau();
-        $this->lettre = $lettre;
         $this->langue = $langue;
+        $this->creeLe = $le;
+    }
+
+    /** Remplace la lettre par une rédaction de l'IA : elle n'est plus considérée comme retouchée. */
+    public function remplacerLettre(string $lettre, \DateTimeImmutable $le): void
+    {
+        $this->lettre = $lettre;
+        $this->lettreRetouchee = false;
         $this->creeLe = $le;
     }
 
@@ -135,8 +158,13 @@ class VarianteCv
         $this->lettreFichier = $lettre;
     }
 
+    /** Retouche à la main : la lettre n'est marquée que si le texte change. */
     public function definirLettre(string $lettre): void
     {
+        if ($lettre === $this->lettre) {
+            return;
+        }
         $this->lettre = $lettre;
+        $this->lettreRetouchee = true;
     }
 }

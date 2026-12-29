@@ -2,10 +2,16 @@ import { Controller } from '@hotwired/stimulus';
 
 const TEXTE_ATTENTE = 'Chargement…';
 const TEXTE_ECHEC = 'L’opération n’a pas abouti.';
+const CHAMPS_GARDES = ['instructions', 'lettre'];
 
 // Le cadre Turbo de « Postuler ». Turbo remplace son contenu à chaque réponse ; le cadre, lui, reste : il garde les
-// instructions tapées, montre l'attente et l'échec, et interdit de changer de CV pendant que l'IA rédige.
+// instructions tapées et la lettre non enregistrée, montre l'attente et l'échec, et interdit de changer de CV pendant
+// que l'IA rédige.
 export default class extends Controller {
+    initialize() {
+        this.saisies = new Map();
+    }
+
     // Premier chargement, ou formulaire de choix : le cadre vide le dit, le cadre rempli garde son contenu.
     attendre() {
         this.focusAvant = this.element.contains(document.activeElement) ? document.activeElement.id : null;
@@ -15,7 +21,7 @@ export default class extends Controller {
     }
 
     afficher() {
-        this.restaurerInstructions();
+        this.restaurerSaisies();
         const messages = this.element.querySelector('[data-postuler-messages]');
         const libre = this.element.contains(document.activeElement) || document.activeElement === document.body;
         if (messages && libre && !this.element.hidden) messages.focus();
@@ -47,17 +53,38 @@ export default class extends Controller {
         else this.element.src = window.location.href;
     }
 
+    // Le texte tapé, avec le CV de base affiché ; une lettre revenue au texte enregistré n'est plus à garder.
     retenir(event) {
-        if (event.target.name !== 'instructions') return;
-        this.instructions = event.target.value;
-        this.compter(event.target);
+        const champ = event.target;
+        if (!CHAMPS_GARDES.includes(champ.name)) return;
+        if (champ.name === 'lettre' && champ.value === champ.defaultValue) this.saisies.delete('lettre');
+        else this.saisies.set(champ.name, { texte: champ.value, metier: champ.form.elements.metier?.value });
+        if (champ.name === 'instructions') this.compter(champ);
     }
 
-    restaurerInstructions() {
-        const champ = this.element.querySelector('textarea[name="instructions"]');
-        if (!champ || this.instructions === undefined) return;
-        champ.value = this.instructions;
-        this.compter(champ);
+    restaurerSaisies() {
+        this.oublierLettreDunAutreCv();
+        this.saisies.forEach(({ texte }, nom) => {
+            const champ = this.champ(nom);
+            if (!champ || champ.readOnly) return;
+            champ.value = texte;
+            if (nom === 'instructions') this.compter(champ);
+        });
+    }
+
+    oublierLettreDunAutreCv() {
+        const affiche = this.element.querySelector('[data-postuler-generation] input[name="metier"]')?.value;
+        if (affiche && affiche !== this.saisies.get('lettre')?.metier) this.saisies.delete('lettre');
+    }
+
+    // « confirmation:verifier » : un texte tapé et non enregistré exige la confirmation avant de refaire la lettre.
+    verifierLettre(event) {
+        const champ = this.champ('lettre');
+        if (this.saisies.has('lettre') || (champ && champ.value !== champ.defaultValue)) event.preventDefault();
+    }
+
+    champ(nom) {
+        return this.element.querySelector(`textarea[name="${nom}"]`);
     }
 
     compter(champ) {
@@ -73,7 +100,11 @@ export default class extends Controller {
         });
     }
 
-    liberer() {
+    // Fin d'un envoi. Lettre enregistrée ou refaite avec succès : le texte gardé est périmé. Un échec ne perd rien.
+    liberer(event) {
+        const { success, formSubmission: { formElement, submitter } } = event.detail;
+        const remplacee = formElement.elements.lettre || (submitter?.name === 'partie' && submitter.value === 'lettre');
+        if (success && remplacee) this.saisies.delete('lettre');
         this.element.querySelectorAll('[data-postuler-verrou]').forEach((bloc) => { bloc.inert = false; });
     }
 

@@ -18,6 +18,8 @@ class BibliothequeCv
     public const INSTRUCTIONS_MAX = 1000;
     private const MESSAGE_FIGEE = 'Cette candidature est déjà envoyée : son CV et sa lettre ne se modifient plus, ils gardent la trace de ce qui a été envoyé.';
 
+    private const MESSAGE_LETTRE_RETOUCHEE = 'Cette lettre a peut-être été retouchée : confirmez pour la remplacer.';
+
     public function __construct(
         private readonly RedacteurCv $redacteur,
         private readonly GenerateurPdf $pdf,
@@ -87,22 +89,17 @@ class BibliothequeCv
     /**
      * Adapte le CV de base à l'offre et rédige la lettre. Postuler de nouveau avec le même métier remplace la variante.
      *
-     * @throws ErreurBibliotheque instructions trop longues, métier sans CV de base, variante déjà envoyée, profil vide
+     * @throws ErreurBibliotheque instructions trop longues, métier sans CV de base, variante déjà envoyée, lettre retouchée non confirmée, profil vide
      * @throws ErreurFournisseur
      */
-    public function postuler(Metier $metier, Offre $offre, string $instructions = ''): VarianteCv
+    public function postuler(Metier $metier, Offre $offre, string $instructions = '', bool $confirme = false): VarianteCv
     {
-        $instructions = self::nettoyerTexte($instructions);
-        if (mb_strlen($instructions) > self::INSTRUCTIONS_MAX) {
-            throw new ErreurBibliotheque(sprintf('Les instructions ne doivent pas dépasser %d caractères.', self::INSTRUCTIONS_MAX));
-        }
-        $base = $metier->getContenu();
-        if (null === $base || !$metier->aUnCvDeBase()) {
-            throw new ErreurBibliotheque('Ce métier n\'a pas encore de CV de base : générez-le d\'abord dans la bibliothèque.');
-        }
+        $instructions = self::instructionsValides($instructions);
+        $base = self::baseRequise($metier);
         $variante = $this->variantes->trouver($metier, $offre);
         if (null !== $variante) {
             $this->refuserSiFigee($variante);
+            self::refuserEcrasement($variante, $confirme);
         }
         $generee = $this->redacteur->variante($metier->getLibelle(), $base, $offre, $instructions);
         $variante ??= new VarianteCv($metier, $offre, $this->horloge->now());
@@ -112,6 +109,24 @@ class BibliothequeCv
         $this->ecrireFichiers($variante);
 
         return $variante;
+    }
+
+    /**
+     * Refait par l'IA le CV adapté ou la lettre d'une variante existante, sans toucher à l'autre partie.
+     *
+     * @throws ErreurBibliotheque variante déjà envoyée, instructions trop longues, lettre retouchée non confirmée, métier sans CV de base, profil vide
+     * @throws ErreurFournisseur
+     */
+    public function refaire(VarianteCv $variante, PartieVariante $partie, string $instructions, bool $confirme = false): void
+    {
+        $this->refuserSiFigee($variante);
+        $instructions = self::instructionsValides($instructions);
+        match ($partie) {
+            PartieVariante::Cv => $this->refaireCv($variante, $instructions),
+            PartieVariante::Lettre => $this->refaireLettre($variante, $instructions, $confirme),
+        };
+        $variante->definirInstructions($instructions);
+        $this->ecrireFichiers($variante);
     }
 
     /**
@@ -176,6 +191,47 @@ class BibliothequeCv
         if ($this->variantes->estFigee($variante)) {
             throw new ErreurBibliotheque(self::MESSAGE_FIGEE);
         }
+    }
+
+    private function refaireCv(VarianteCv $variante, string $instructions): void
+    {
+        $metier = $variante->getMetier();
+        [$contenu, $langue] = $this->redacteur->cvAdapte($metier->getLibelle(), self::baseRequise($metier), $variante->getOffre(), $instructions);
+        $variante->remplacerContenu($contenu, $langue, $this->horloge->now());
+    }
+
+    private function refaireLettre(VarianteCv $variante, string $instructions, bool $confirme): void
+    {
+        self::refuserEcrasement($variante, $confirme);
+        $lettre = $this->redacteur->lettre($variante->getMetier()->getLibelle(), $variante->getContenu(), $variante->getOffre(), $instructions);
+        $variante->remplacerLettre(self::nettoyerTexte($lettre), $this->horloge->now());
+    }
+
+    private static function refuserEcrasement(VarianteCv $variante, bool $confirme): void
+    {
+        if ($variante->lettreRetouchee() && !$confirme) {
+            throw new ErreurBibliotheque(self::MESSAGE_LETTRE_RETOUCHEE);
+        }
+    }
+
+    private static function instructionsValides(string $instructions): string
+    {
+        $instructions = self::nettoyerTexte($instructions);
+        if (mb_strlen($instructions) > self::INSTRUCTIONS_MAX) {
+            throw new ErreurBibliotheque(sprintf('Les instructions ne doivent pas dépasser %d caractères.', self::INSTRUCTIONS_MAX));
+        }
+
+        return $instructions;
+    }
+
+    private static function baseRequise(Metier $metier): ContenuCv
+    {
+        $base = $metier->getContenu();
+        if (null === $base || !$metier->aUnCvDeBase()) {
+            throw new ErreurBibliotheque('Ce métier n\'a pas encore de CV de base : générez-le d\'abord dans la bibliothèque.');
+        }
+
+        return $base;
     }
 
     /** Dossier du métier ; un suffixe (-2, -3…) départage deux libellés différents au même slug. */

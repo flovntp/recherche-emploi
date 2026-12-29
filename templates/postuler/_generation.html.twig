@@ -2,7 +2,7 @@
    instructionsMax, consignes. #}
 {% import 'components/action_longue.html.twig' as al %}
 {% set pret = metier and metier.aUnCvDeBase %}
-<form method="post" action="{{ path('postuler_generer', {id: offre.id}) }}" class="pile" data-postuler-verrou {{ al.attributs('{fournisseur} rédige votre CV et votre lettre', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
+<form method="post" action="{{ path('postuler_generer', {id: offre.id}) }}" class="pile" data-postuler-verrou data-postuler-generation {{ al.attributs('{fournisseur} rédige votre CV et votre lettre', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
     <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
     {% if metier %}<input type="hidden" name="metier" value="{{ metier.id }}">{% endif %}
 
@@ -23,10 +23,15 @@
         </p>
     </div>
 
-    {% if variante %}<p class="bandeau info">Une variante existe déjà pour ce CV et cette offre : la régénérer la remplace, lettre comprise.</p>{% endif %}
-    <button type="submit" class="bouton"{% if not pret %} disabled{% endif %}>{{ variante ? 'Régénérer le CV adapté et la lettre' : 'Générer le CV adapté et la lettre' }}</button>
+    {% if variante %}
+        <p class="bandeau info">Chaque bouton ne refait que sa partie, l'autre reste telle quelle. Vos instructions valent pour ce que vous refaites.</p>
+        {{ include('postuler/_refaire.html.twig') }}
+    {% else %}
+        <button type="submit" class="bouton"{% if not pret %} disabled{% endif %}>Générer le CV adapté et la lettre</button>
+    {% endif %}
     <p class="doux petit">
-        {% if pret %}L'IA adapte le CV de base « {{ metier.libelle }} » à l'offre et écrit la lettre dans la langue de l'annonce.
-        {% else %}Choisissez ou créez d'abord un CV de base.{% endif %}
+        {% if not pret %}Choisissez ou créez d'abord un CV de base.
+        {% elseif variante %}La lettre est réécrite à partir du CV adapté affiché, le CV à partir du CV de base « {{ metier.libelle }} », dans la langue de l'annonce.
+        {% else %}L'IA adapte le CV de base « {{ metier.libelle }} » à l'offre et écrit la lettre dans la langue de l'annonce.{% endif %}
     </p>
 </form>

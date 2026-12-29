@@ -1,0 +1,21 @@
+{# Refaire une seule partie d'une variante : la lettre ou le CV adapté, dans le formulaire des instructions.
+   La lettre retouchée (enregistrée ou seulement tapée dans la page) demande confirmation ; « confirme » n'est envoyé
+   que boîte ouverte. Variables : variante, pret. #}
+<div class="rangee" data-controller="confirmation" data-action="keydown.esc->confirmation#echap"
+     data-confirmation-requise-value="{{ variante.lettreRetouchee ? 'true' : 'false' }}">
+    <span data-confirmation-target="action">
+        <button type="submit" name="partie" value="lettre" class="bouton secondaire" data-action="confirmation#demander"
+                data-action-longue-libelle="{fournisseur} réécrit votre lettre"{% if not pret %} disabled{% endif %}>Refaire la lettre</button>
+    </span>
+    <div class="confirmation" role="group" aria-label="Remplacer cette lettre ?" hidden data-confirmation-target="boite">
+        <input type="hidden" name="confirme" value="1" disabled data-confirmation-target="champ">
+        <p><strong>Remplacer cette lettre ?</strong> Le texte actuel sera perdu, avec vos retouches.</p>
+        <div class="rangee">
+            <button type="submit" name="partie" value="lettre" class="bouton danger"
+                    data-action-longue-libelle="{fournisseur} réécrit votre lettre">Remplacer la lettre</button>
+            <button type="button" class="bouton secondaire" data-confirmation-target="premier" data-action="confirmation#annuler">Garder</button>
+        </div>
+    </div>
+    <button type="submit" name="partie" value="cv" class="bouton secondaire" data-action="confirmation#refermer"
+            data-action-longue-libelle="{fournisseur} réadapte votre CV"{% if not pret %} disabled{% endif %}>Refaire le CV adapté</button>
+</div>

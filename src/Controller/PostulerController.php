@@ -11,6 +11,7 @@ use App\Bibliotheque\MessagePostuler;
 use App\Bibliotheque\Metier;
 use App\Bibliotheque\MetierRepository;
 use App\Bibliotheque\PanneauPostuler;
+use App\Bibliotheque\PartieVariante;
 use App\Bibliotheque\VarianteCv;
 use App\Bibliotheque\VarianteRepository;
 use App\Bibliotheque\VerrouGeneration;
@@ -59,10 +60,10 @@ final class PostulerController extends AbstractController
     {
         return $this->agir($request, $offre, function () use ($request, $offre): array {
             $metier = $this->metierDemande($request);
-            $instructions = (string) $request->request->get('instructions');
-            $this->generation($request, $offre, fn (): VarianteCv => $this->bibliotheque->postuler($metier, $offre, $instructions));
+            $partie = $this->partieDemandee($request);
+            $succes = $this->generation($request, $offre, fn (): string => $this->produire($request, $offre, $metier, $partie));
 
-            return [$metier, MessagePostuler::succes('CV adapté et lettre générés.')];
+            return [$metier, MessagePostuler::succes($succes)];
         });
     }
 
@@ -140,6 +141,39 @@ final class PostulerController extends AbstractController
 
             return $action();
         });
+    }
+
+    /**
+     * Génère le CV adapté et la lettre, ou refait la seule partie demandée.
+     *
+     * @return string le message de succès
+     */
+    private function produire(Request $request, Offre $offre, Metier $metier, ?PartieVariante $partie): string
+    {
+        $instructions = (string) $request->request->get('instructions');
+        $confirme = '1' === $request->request->get('confirme');
+        if (null === $partie) {
+            $this->bibliotheque->postuler($metier, $offre, $instructions, $confirme);
+
+            return 'CV adapté et lettre générés.';
+        }
+        $this->bibliotheque->refaire($this->variante($metier, $offre), $partie, $instructions, $confirme);
+
+        return match ($partie) {
+            PartieVariante::Cv => 'CV adapté refait, la lettre est inchangée.',
+            PartieVariante::Lettre => 'Lettre refaite, le CV adapté est inchangé.',
+        };
+    }
+
+    /** @throws ErreurBibliotheque */
+    private function partieDemandee(Request $request): ?PartieVariante
+    {
+        if (!$request->request->has('partie')) {
+            return null;
+        }
+
+        return PartieVariante::tryFrom((string) $request->request->get('partie'))
+            ?? throw new ErreurBibliotheque('Partie à refaire inconnue : rechargez la page, puis réessayez.');
     }
 
     /** @return array{0: Metier, 1: MessagePostuler} le métier demandé, créé ou complété ; rien n'est écrasé */

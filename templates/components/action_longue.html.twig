@@ -6,7 +6,9 @@
    - duree : durée habituelle, facultative ; attente : libellé du bouton pendant l'attente (sinon son texte actuel) ;
    - icone : sparkles, plug-zap, file-up, briefcase ou calendar (icônes prérendues dans base.html.twig) ;
    - fin : texte de la notification une fois l'action réussie (sinon « Terminé. ») ;
-   - libelle vide : roue sur le bouton seulement, sans notification. #}
+   - libelle vide : roue sur le bouton seulement, sans notification ;
+   - formulaire à plusieurs boutons d'envoi : data-action-longue-libelle="…" sur un bouton remplace le libellé quand c'est lui
+     qui envoie, et les autres boutons du formulaire sont désactivés le temps de l'attente. #}
 {% macro attributs(libelle, duree = '', attente = '', icone = 'sparkles', fournisseur = '', fin = '') -%}
 data-controller="action-longue" data-action="submit->action-longue#soumis turbo:submit-start->action-longue#debut turbo:submit-end->action-longue#fin pageshow@window->action-longue#reprise" data-action-longue-libelle-value="{{ libelle }}" data-action-longue-duree-value="{{ duree }}" data-action-longue-attente-value="{{ attente }}" data-action-longue-icone-value="{{ icone }}" data-action-longue-fournisseur-value="{{ fournisseur ?: nom_fournisseur_ia() }}" data-action-longue-fin-value="{{ fin }}"
 {%- endmacro %}

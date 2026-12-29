@@ -51,9 +51,12 @@ export default class extends Controller {
         if (this.id || this.rienALancer()) return;
         this.id = `al-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         this.bouton = bouton || this.element.querySelector('[type="submit"]');
+        // Un bouton d'envoi peut avoir son propre libellé : le formulaire porte alors plusieurs actions.
+        const libelle = this.bouton?.dataset.actionLongueLibelle;
         this.mettreEnAttente();
+        if (libelle) this.verrouillerLesAutres();
         this.annoncer(EVENEMENT_DEBUT, {
-            libelle: this.libelleValue.replace('{fournisseur}', this.fournisseurValue || 'L’IA'),
+            libelle: (libelle || this.libelleValue).replace('{fournisseur}', this.fournisseurValue || 'L’IA'),
             duree: this.dureeValue,
             fin: this.finValue,
             icone: this.iconeValue,
@@ -90,7 +93,14 @@ export default class extends Controller {
         bouton.disabled = true;
     }
 
+    verrouillerLesAutres() {
+        this.autres = Array.from(this.element.querySelectorAll('button')).filter((b) => b !== this.bouton && !b.disabled);
+        this.autres.forEach((b) => { b.disabled = true; });
+    }
+
     rendreBouton() {
+        this.autres?.forEach((b) => { b.disabled = false; });
+        this.autres = null;
         const bouton = this.bouton;
         if (!bouton || !this.contenuInitial) return;
         bouton.replaceChildren(...this.contenuInitial);

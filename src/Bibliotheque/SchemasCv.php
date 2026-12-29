@@ -13,21 +13,49 @@ final class SchemasCv
     /** @return array<string, mixed> */
     public static function contenu(): array
     {
-        return [
-            'type' => 'object',
-            'required' => ['titre', 'accroche', 'competences', 'experiences', 'formations', 'langues'],
-            'properties' => self::proprietesContenu(),
-        ];
+        return self::objet(self::proprietesContenu());
     }
 
     /** Contenu du CV adapté, plus la lettre et la langue de l'annonce. @return array<string, mixed> */
     public static function variante(): array
     {
-        return [
-            'type' => 'object',
-            'required' => ['titre', 'accroche', 'competences', 'experiences', 'formations', 'langues', 'lettre', 'langue'],
-            'properties' => self::proprietesContenu() + ['lettre' => self::TEXTE, 'langue' => self::TEXTE],
-        ];
+        return self::objet(self::proprietesContenu() + self::proprieteLettre() + self::proprieteLangue());
+    }
+
+    /** Le CV adapté refait seul : son contenu et sa langue. @return array<string, mixed> */
+    public static function cvAdapte(): array
+    {
+        return self::objet(self::proprietesContenu() + self::proprieteLangue());
+    }
+
+    /** La lettre refaite seule. @return array<string, mixed> */
+    public static function lettre(): array
+    {
+        return self::objet(self::proprieteLettre());
+    }
+
+    /**
+     * Un objet dont toutes les propriétés sont requises.
+     *
+     * @param array<string, mixed> $proprietes
+     *
+     * @return array<string, mixed>
+     */
+    private static function objet(array $proprietes): array
+    {
+        return ['type' => 'object', 'required' => array_keys($proprietes), 'properties' => $proprietes];
+    }
+
+    /** @return array<string, mixed> */
+    private static function proprieteLettre(): array
+    {
+        return ['lettre' => self::TEXTE];
+    }
+
+    /** @return array<string, mixed> */
+    private static function proprieteLangue(): array
+    {
+        return ['langue' => self::TEXTE];
     }
 
     /** @return array<string, mixed> */

@@ -1,6 +1,6 @@
 {# Cadre Turbo de « Postuler » : le même, vide et replié dans la carte, rempli dans la page complète. Il survit aux réponses :
-   son contrôleur garde les instructions tapées, montre l'attente et l'échec, et empêche deux générations.
+   son contrôleur garde les instructions tapées et la lettre non enregistrée, montre l'attente et l'échec, et empêche deux générations.
    Variables : offre, replie (vrai dans la carte) ; bloc « contenu » à remplir par embed. #}
 <turbo-frame id="postuler-{{ offre.id }}" class="cadre-postuler" data-controller="postuler-cadre"
-             data-action="turbo:before-fetch-request->postuler-cadre#attendre turbo:frame-render->postuler-cadre#afficher turbo:frame-missing->postuler-cadre#echouer turbo:fetch-request-error->postuler-cadre#echouer turbo:submit-start->postuler-cadre#verrouiller turbo:submit-end->postuler-cadre#liberer input->postuler-cadre#retenir"
+             data-action="turbo:before-fetch-request->postuler-cadre#attendre turbo:frame-render->postuler-cadre#afficher turbo:frame-missing->postuler-cadre#echouer turbo:fetch-request-error->postuler-cadre#echouer turbo:submit-start->postuler-cadre#verrouiller turbo:submit-end->postuler-cadre#liberer input->postuler-cadre#retenir confirmation:verifier->postuler-cadre#verifierLettre"
              {%- if replie|default(false) %} data-postuler-target="cadre" hidden{% endif %}>{% block contenu %}{% endblock %}</turbo-frame>

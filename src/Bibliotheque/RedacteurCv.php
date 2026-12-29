@@ -40,9 +40,50 @@ class RedacteurCv
     {
         $prompt = PromptsCv::variante($metier, $base->versTableau(), $this->decrire($offre), $this->profil(), $instructions);
         $reponse = $this->ia->actif()->demander($prompt, SchemasCv::variante());
-        $lettre = Normalisation::chaine($reponse['lettre'] ?? null) ?? throw new ErreurFournisseur('L\'IA n\'a pas rédigé de lettre : réessayez.');
+        $lettre = self::lettreRedigee($reponse);
 
-        return new VarianteGeneree(ContenuCv::depuisTableau($reponse), $lettre, Normalisation::chaine($reponse['langue'] ?? null));
+        return new VarianteGeneree(ContenuCv::depuisTableau($reponse), $lettre, self::langue($reponse));
+    }
+
+    /**
+     * Le CV de base adapté à l'offre, sans la lettre.
+     *
+     * @return array{0: ContenuCv, 1: ?string} le contenu et sa langue
+     *
+     * @throws ErreurFournisseur
+     * @throws ErreurBibliotheque profil vide
+     */
+    public function cvAdapte(string $metier, ContenuCv $base, Offre $offre, string $instructions): array
+    {
+        $prompt = PromptsCv::cvAdapte($metier, $base->versTableau(), $this->decrire($offre), $this->profil(), $instructions);
+        $reponse = $this->ia->actif()->demander($prompt, SchemasCv::cvAdapte());
+
+        return [ContenuCv::depuisTableau($reponse), self::langue($reponse)];
+    }
+
+    /**
+     * La lettre seule, rédigée à partir du CV déjà adapté à l'offre.
+     *
+     * @throws ErreurFournisseur
+     * @throws ErreurBibliotheque profil vide
+     */
+    public function lettre(string $metier, ContenuCv $cvAdapte, Offre $offre, string $instructions): string
+    {
+        $prompt = PromptsCv::lettre($metier, $cvAdapte->versTableau(), $this->decrire($offre), $this->profil(), $instructions);
+
+        return self::lettreRedigee($this->ia->actif()->demander($prompt, SchemasCv::lettre()));
+    }
+
+    /** @param array<string, mixed> $reponse */
+    private static function lettreRedigee(array $reponse): string
+    {
+        return Normalisation::chaine($reponse['lettre'] ?? null) ?? throw new ErreurFournisseur('L\'IA n\'a pas rédigé de lettre : réessayez.');
+    }
+
+    /** @param array<string, mixed> $reponse */
+    private static function langue(array $reponse): ?string
+    {
+        return Normalisation::chaine($reponse['langue'] ?? null);
     }
 
     /** @return array<string, mixed> */
