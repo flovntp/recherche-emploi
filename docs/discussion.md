@@ -1,6 +1,6 @@
 # Discussion avec l'IA
 
-L’icône de discussion (barre de chaque écran) ouvre un panneau : 400 px à droite dès 1000 px de large, plein écran en dessous. Échap ou l’icône le referme et rend le focus à l’icône.
+L’icône de discussion (barre de chaque écran) ouvre un panneau : 400 px à droite dès 1000 px de large, plein écran en dessous. Sur ordinateur, sa largeur se règle en glissant son bord gauche (ou avec les flèches du clavier) ; elle est gardée dans le navigateur, et un double-clic rend celle d’origine. Échap ou l’icône le referme et rend le focus à l’icône.
 
 La discussion utilise un serveur MCP interne à l'appli, lancé par elle : il n'y a rien à régler.
 

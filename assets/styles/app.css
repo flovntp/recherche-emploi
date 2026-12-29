@@ -9,6 +9,8 @@
   --jaune-fond: #FFF2C2; --jaune-texte: #5C4300; --bleu-fond: #E3EBFA; --bleu-texte: #1B3F8B; --gris-fond: #ECEBE7;
   --rayon: .75rem; --police: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
   --largeur-nav: 13rem; --hauteur-nav: 58px; --cible: 44px; --bouton: 36px;
+  /* Panneau de discussion sur ordinateur : largeur choisie à la poignée, bornée pour que l'écran derrière reste utilisable. */
+  --largeur-discussion: 400px; --largeur-panneau: clamp(360px, var(--largeur-discussion), calc(100vw - var(--largeur-nav) - 26rem));
 }
 @media (prefers-color-scheme: dark) {
   :root { --fond: #121416; --surface: #1E2124; --texte: #E8EAED; --doux: #A0A6AD; --bord: #33373B;
@@ -235,7 +237,7 @@ a { color: var(--accent); }
 .kv dt { color: var(--doux); } .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 640px) { .pastille .nom { display: inline; } .pastille { padding: 0 .75rem; } .etapes { justify-content: flex-start; flex-wrap: wrap; } .etapes li { flex: none; } }
 
-/* Discussion avec l'IA : icône dans la barre, panneau de 400 px à droite dès 1000 px, plein écran en dessous (R36 à R46). */
+/* Discussion avec l'IA : icône dans la barre, panneau à droite dès 1000 px (400 px, réglable à la poignée), plein écran en dessous (R36 à R46). */
 .bouton.discuter { flex: none; width: var(--bouton); padding: 0; }
 .discussion { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
 .discussion[hidden] { display: none; }
@@ -249,7 +251,7 @@ a { color: var(--accent); }
 .disc-tete .plein { display: inline-flex; align-items: center; gap: 6px; }
 .disc-tete .lateral { display: none; }
 .disc-fil { flex: 1; min-height: 0; overflow: auto; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
-.bulle { align-self: flex-start; max-width: 92%; padding: .5625rem .8125rem; border-radius: var(--rayon); background: var(--gris-fond); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bulle { align-self: flex-start; max-width: min(92%, 44rem); padding: .5625rem .8125rem; border-radius: var(--rayon); background: var(--gris-fond); white-space: pre-wrap; overflow-wrap: anywhere; }
 .bulle.moi { align-self: flex-end; background: var(--accent-doux); }
 .bulle .petit { display: block; margin-bottom: 2px; color: var(--doux); font-weight: 600; }
 .bulle.ia { border-top-left-radius: 4px; }
@@ -293,14 +295,19 @@ a { color: var(--accent); }
 .joindre { cursor: pointer; padding: 0; }
 .joindre input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .joindre:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-#disc-cv { display: none; }
+#disc-cv, .disc-poignee { display: none; }
 .discussion.depot::after { content: "Déposez le PDF ici"; position: absolute; inset: 8px; z-index: 5; display: flex; align-items: center; justify-content: center;
   border: 3px dashed var(--accent); border-radius: var(--rayon); background: var(--accent-doux); color: var(--texte); font-weight: 700; pointer-events: none; }
 @media (min-width: 1000px) {
-  .discussion { inset: 0 0 0 auto; width: 400px; z-index: 4; border-left: 1px solid var(--bord); }
-  html[data-discussion="ouverte"] .principal { margin-right: 400px; }
+  .discussion { inset: 0 0 0 auto; width: var(--largeur-panneau); z-index: 4; border-left: 1px solid var(--bord); }
+  html[data-discussion="ouverte"] .principal { margin-right: var(--largeur-panneau); }
   .disc-tete .plein { display: none; } .disc-tete .lateral { display: inline; }
   .disc-tete .fermer { order: 3; }
+  /* Poignée à cheval sur le bord gauche : 12 px à saisir, un trait court toujours visible. */
+  .disc-poignee { display: flex; align-items: center; justify-content: center; position: absolute; z-index: 6; top: 0; bottom: 0; left: -6px; width: 12px; cursor: col-resize; touch-action: none; }
+  .disc-poignee::before { content: ""; width: 4px; height: 2.5rem; border-radius: 2px; background: var(--doux); }
+  .disc-poignee:hover::before, .disc-poignee:focus-visible::before, .disc-poignee:active::before { height: 100%; border-radius: 0; background: var(--accent); }
+  .disc-poignee:focus-visible { outline: none; }
 }
 
 /* Action longue (R48) : roue sur le bouton, notification en bas à droite. */
@@ -331,7 +338,7 @@ a { color: var(--accent); }
 @media (max-width: 640px) {
   .actions-en-cours { left: 8px; right: 8px; width: auto; bottom: calc(var(--hauteur-nav) + env(safe-area-inset-bottom) + 8px); }
 }
-@media (min-width: 1000px) { html[data-discussion="ouverte"] .actions-en-cours { right: 416px; } }
+@media (min-width: 1000px) { html[data-discussion="ouverte"] .actions-en-cours { right: calc(var(--largeur-panneau) + 16px); } }
 @media (prefers-reduced-motion: reduce) { .roue svg { animation: none; } .action-notif[data-etat="sortie"] { transform: none; } }
 /* Tirer pour actualiser (app installée) */
 .tirer-actualiser { position: fixed; top: env(safe-area-inset-top); left: 50%; z-index: 60; display: flex; align-items: center; gap: 8px;

@@ -56,6 +56,10 @@
         {# Panneau de discussion (R36) : permanent, il reste ouvert pendant la navigation ; son contenu ne se charge qu'à la première ouverture. #}
         <aside id="panneau-discussion" class="discussion" role="dialog" aria-labelledby="disc-titre" data-turbo-permanent
                data-controller="discussion" data-discussion-url-value="{{ path('discussion') }}" hidden>
+            <div class="disc-poignee" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="panneau-discussion"
+                 aria-label="Largeur de la discussion" aria-valuenow="400" title="Glisser pour changer la largeur, double-clic pour revenir à celle d'origine"
+                 data-controller="largeur-panneau"
+                 data-action="pointerdown->largeur-panneau#debut pointermove->largeur-panneau#bouger lostpointercapture->largeur-panneau#fin keydown->largeur-panneau#touche focus->largeur-panneau#annoncer dblclick->largeur-panneau#origine"></div>
             <turbo-frame id="discussion" data-discussion-target="cadre" aria-busy="false"></turbo-frame>
         </aside>
     </body>
