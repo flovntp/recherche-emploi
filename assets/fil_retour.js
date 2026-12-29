@@ -93,8 +93,12 @@ export function brancherFilRetour() {
         event.preventDefault();
         history.go(Number(pas));
     }, true);
-    document.addEventListener('turbo:submit-start', () => {
-        envoi = { position: positionActuelle(), chemin: window.location.pathname };
+    document.addEventListener('turbo:submit-start', ({ target }) => {
+        // Envoyé dans un cadre (« Postuler » dans la carte d'une offre) : seul le cadre change, l'écran reste une étape où revenir.
+        // De même pour un formulaire qui vise un cadre sans être dedans (« En discuter avec l'IA »).
+        const vise = target.dataset.turboFrame;
+        const dansUnCadre = Boolean((vise && vise !== '_top') || target.closest('turbo-frame:not([target="_top"])'));
+        envoi = dansUnCadre ? null : { position: positionActuelle(), chemin: window.location.pathname };
     });
     document.addEventListener('turbo:submit-end', ({ detail }) => {
         const reponse = detail.fetchResponse;

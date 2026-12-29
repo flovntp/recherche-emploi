@@ -112,6 +112,8 @@ a { color: var(--accent); }
 .pile { display: flex; flex-direction: column; gap: .75rem; }
 .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; }
 .plein { flex: 1; min-width: 0; }
+.rangee > .champ.plein:has(> select) { min-width: 14rem; }
+.insecable { white-space: nowrap; }
 .depliant summary { min-height: var(--cible); display: flex; align-items: center; font-weight: 600; cursor: pointer; color: var(--accent); }
 .experience { border: 1px solid var(--bord); border-radius: var(--rayon); padding: .6875rem; display: flex; flex-direction: column; gap: .75rem; }
 .experience > div { display: flex; flex-direction: column; gap: .75rem; }
@@ -173,11 +175,20 @@ a { color: var(--accent); }
 .ligne-rouge { background: var(--rouge-fond); color: var(--rouge-texte); }
 .ligne-jaune { background: var(--jaune-fond); color: var(--jaune-texte); }
 .ligne-vert a, .ligne-rouge a, .ligne-jaune a { color: inherit; }
-.defile { overflow-x: auto; border: 1px solid var(--bord); border-radius: var(--rayon); }
+.defile { overflow-x: auto; border: 1px solid var(--bord); border-radius: var(--rayon); isolation: isolate; } /* ses z-index restent sous la barre d'écran */
 .tableau { border-collapse: collapse; width: 100%; font-size: .8125rem; }
 .tableau th, .tableau td { padding: .5625rem .6875rem; text-align: left; border-bottom: 1px solid var(--bord); white-space: nowrap; vertical-align: top; }
-.tableau th { font-size: .6875rem; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); background: var(--surface); position: sticky; top: 0; }
+.tableau th { font-size: .6875rem; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); background: var(--surface); position: sticky; top: 0; z-index: 2; }
+/* Ligne entière cliquable : le lien de l'entreprise s'étend sur la ligne (sur la carte, sous 640 px) ; « annonce » passe au-dessus. */
+.tableau tbody tr { position: relative; }
+.lien-ligne::after { content: ""; position: absolute; inset: 0; z-index: 1; } /* au-dessus des libellés des cartes, translucides */
+.lien-ligne:focus-visible { outline: none; }
+.lien-ligne:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lien-annonce { position: relative; z-index: 1; display: inline-block; }
+.lien-annonce::after { content: ""; position: absolute; inset: -13px -10px; }
+@media (min-width: 641px) { .tableau tbody tr:hover td { box-shadow: inset 0 2px var(--accent), inset 0 -2px var(--accent); } }
 @media (max-width: 640px) {
+  .tableau tbody tr:hover { border-color: var(--accent); }
   .defile { border: 0; overflow: visible; }
   .tableau, .tableau tbody, .tableau tr, .tableau td { display: block; width: 100%; }
   .tableau thead { display: none; }
@@ -211,7 +222,7 @@ a { color: var(--accent); }
 .titre-etape { font-size: 1.0625rem; }
 .titre-etape:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
 /* Source visée par un lien (« Connecter France Travail ») : sa carte s'entoure, sous la barre d'écran collante. */
-.titre-source, #notifications { scroll-margin-top: 5.5rem; }
+.titre-source, #notifications, [data-postuler-messages], [data-discussion-pose] { scroll-margin-top: 5.5rem; }
 .titre-source:focus { outline: none; }
 .carte:has(.titre-source:focus) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .copie { display: flex; gap: 8px; align-items: center; background: var(--gris-fond); border-radius: 8px; padding: 4px 4px 4px .75rem; }
@@ -269,6 +280,12 @@ a { color: var(--accent); }
 .disc-pied .petit, .disc-annonce { margin: 0; }
 .disc-pied #disc-aide { font-size: .6875rem; }
 .disc-annonce:empty { display: none; }
+/* Offre dont on parle : une seule ligne, coupée proprement ; la croix garde une cible de 44 px. */
+.disc-contexte { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: .6875rem; border: 1px solid var(--bord); border-radius: 8px; background: var(--accent-doux); }
+.disc-contexte p { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; }
+.disc-contexte form { flex: none; }
+.disc-contexte .bouton.icone { width: var(--cible); min-height: var(--cible); padding: 0; border-color: transparent; }
+[data-discussion-pose]:disabled, [data-discussion-retirer]:disabled { opacity: .5; cursor: default; }
 .disc-saisie { display: flex; gap: 8px; align-items: flex-end; }
 .disc-saisie textarea { flex: 1; min-width: 0; min-height: 4.25rem; max-height: 10rem; resize: none; padding: .6875rem; line-height: 1.5; border: 1px solid var(--bord); border-radius: 8px;
   background: var(--surface); color: var(--texte); font: 16px var(--police); }
@@ -446,3 +463,25 @@ fieldset.carte legend { font-weight: 700; padding: 0 6px; }
 .exports-filtres:has(option[value="perso"]:checked) .exports-dates { display: flex; }
 .exports-dates > .champ { flex-basis: 9rem; }
 .exports-lien { display: flex; align-items: center; min-height: var(--cible); color: inherit; }
+
+/* Postuler, sous les actions d'une offre ou sur sa page : des parties séparées par un filet, pas de cartes dans la carte. */
+.cadre-postuler { display: block; }
+.cadre-postuler[hidden] { display: none; }
+.offre .cadre-postuler { margin-top: .75rem; border-top: 1px solid var(--bord); padding-top: .75rem; }
+.cadre-postuler [data-postuler-echec] { margin-bottom: .75rem; }
+.postuler { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.postuler > * { min-width: 0; }
+.postuler > .rangee > .bouton { max-width: 100%; min-width: 0; }
+.postuler .bouton { min-height: var(--cible); }
+.postuler [inert] { opacity: .5; }
+@media (scripting: enabled) { .postuler .sans-script { display: none; } }
+.titre-champ { font-weight: 600; font-size: .9722rem; }
+.instructions { display: flex; flex-direction: column; gap: 4px; }
+.consignes summary { min-height: var(--cible); display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
+.consignes ul { margin: 0 0 8px; padding-left: 1.25rem; }
+.compteur { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; }
+.instructions-donnees { white-space: pre-line; overflow-wrap: anywhere; }
+.resultat { align-items: start; }
+.partie { display: flex; flex-direction: column; gap: 8px; min-width: 0; border-top: 1px solid var(--bord); padding-top: .75rem; }
+.apercu-cv { display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+.apercu-cv ul { margin: 0; padding-left: 1.25rem; }

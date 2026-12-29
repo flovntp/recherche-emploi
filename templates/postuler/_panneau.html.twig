@@ -1,0 +1,27 @@
+{# « Postuler », dans la carte comme dans la page complète. Variables : offre, metiers, metier, variante, instructions,
+   instructionsMax, libelleMetier, lettre, consignes, messages, candidature, figee, manque (null, 'ia' ou 'profil'). #}
+{% embed 'postuler/_cadre.html.twig' %}
+    {% block contenu %}
+        <div class="postuler">
+            {% if messages %}
+                <div class="pile" tabindex="-1" data-postuler-messages>
+                    {% for message in messages %}<twig:Bandeau :type="message.type" :message="message.texte" />{% endfor %}
+                </div>
+            {% endif %}
+
+            {% if figee %}
+                <p class="bandeau info">Voici ce qui a été envoyé : ce CV et cette lettre ne se modifient plus.</p>
+                {% if instructions %}<p class="instructions-donnees"><strong>Instructions données à l'IA :</strong> {{ instructions }}</p>{% endif %}
+            {% else %}
+                {% if manque %}{{ include('postuler/_manque.html.twig') }}{% endif %}
+                {% if metiers is not empty %}{{ include('postuler/_choix_cv.html.twig') }}{% endif %}
+                {% if not manque %}
+                    {{ include('postuler/_creation_cv.html.twig') }}
+                    {{ include('postuler/_generation.html.twig') }}
+                {% endif %}
+            {% endif %}
+
+            {% if variante %}{{ include('postuler/_resultat.html.twig') }}{% endif %}
+        </div>
+    {% endblock %}
+{% endembed %}

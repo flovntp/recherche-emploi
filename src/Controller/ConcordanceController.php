@@ -9,6 +9,7 @@ use App\Offre\Concordance\AjouteurCompetence;
 use App\Offre\Concordance\AnalyseConcordance;
 use App\Offre\Concordance\EvaluateurConcordanceIa;
 use App\Offre\Offre;
+use App\Offre\RetourCarte;
 use App\Recherche\FiltresRecherche;
 use App\Recherche\RechercheRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,7 +22,7 @@ use Symfony\UX\Turbo\TurboBundle;
 /**
  * Actions de la concordance sur l'écran /offres : calcul à la demande et ajout d'une compétence au profil. Depuis la page
  * (Turbo), la réponse est un Turbo Stream : seule l'offre concernée change, la page garde sa position et ses offres
- * dépliées, en cas d'erreur aussi. Sans Turbo : message flash et retour à la liste.
+ * dépliées, en cas d'erreur aussi. Sans Turbo : message flash et retour à la liste, ou à l'écran nommé par « depuis ».
  */
 final class ConcordanceController extends AbstractController
 {
@@ -32,6 +33,7 @@ final class ConcordanceController extends AbstractController
         private readonly AjouteurCompetence $ajouteur,
         private readonly RechercheRepository $recherches,
         private readonly FiltresRecherche $filtres,
+        private readonly RetourCarte $retourCarte,
     ) {
     }
 
@@ -69,7 +71,7 @@ final class ConcordanceController extends AbstractController
             return $this->erreur($request, $offre, 'Indiquez la compétence à ajouter.', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
         if ($this->attendUnFlux($request)) {
-            return $this->render('offre/_competence_ajoutee.stream.html.twig', ['libelle' => $libelle]);
+            return $this->render('offre/_competence_ajoutee.stream.html.twig', ['libelle' => $libelle, 'depuis' => RetourCarte::depuis($request)]);
         }
         $this->addFlash('succes', sprintf('« %s » ajoutée à votre profil.', $libelle));
 
@@ -98,13 +100,16 @@ final class ConcordanceController extends AbstractController
             'sous_seuil' => $this->filtres->sousLeSeuil($recherche?->getSeuilConcordance(), $analyse->getScore()),
             'actionsConcordance' => true,
             'recalculee' => true,
+            'depuis' => RetourCarte::depuis($request),
         ]);
     }
 
     private function erreur(Request $request, ?int $offre, string $message, int $statut): Response
     {
         if (null !== $offre && $this->attendUnFlux($request)) {
-            return $this->render('offre/_concordance_erreur.stream.html.twig', ['offreId' => $offre, 'message' => $message], new Response(status: $statut));
+            $variables = ['offreId' => $offre, 'message' => $message, 'depuis' => RetourCarte::depuis($request)];
+
+            return $this->render('offre/_concordance_erreur.stream.html.twig', $variables, new Response(status: $statut));
         }
         $this->addFlash('erreur', $message);
 
@@ -113,6 +118,10 @@ final class ConcordanceController extends AbstractController
 
     private function retour(Request $request, ?int $offre): RedirectResponse
     {
+        $ailleurs = $this->retourCarte->adresse($request, $offre);
+        if (null !== $ailleurs) {
+            return $this->redirect($ailleurs);
+        }
         $recherche = $this->rechercheAffichee($request);
         $parametres = $recherche > 0 ? ['recherche' => $recherche] : [];
 

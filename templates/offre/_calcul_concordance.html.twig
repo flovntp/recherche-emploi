@@ -2,5 +2,6 @@
 {% import 'components/action_longue.html.twig' as al %}
 <form method="post" action="{{ path('offre_concordance_calculer', {id: offre.id}) }}" {{ al.attributs('{fournisseur} calcule la concordance avec votre profil', 'quelques dizaines de secondes', 'Calcul…', 'sparkles', fin: 'Concordance à jour.') }}>
     <input type="hidden" name="_token" value="{{ csrf_token('concordance' ~ offre.id) }}">
+    {{ include('offre/_depuis.html.twig') }}
     <button type="submit" class="bouton lien">{{ libelle }}</button>
 </form>

@@ -10,6 +10,7 @@ use App\Offre\Concordance\AnalyseConcordanceRepository;
 use App\Offre\Offre;
 use App\Offre\OffreRepository;
 use App\Offre\RegistreSources;
+use App\Offre\RetourCarte;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -29,6 +30,7 @@ final class FavoriController extends AbstractController
         private readonly OffreRepository $offres,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
+        private readonly RetourCarte $retourCarte,
     ) {
     }
 
@@ -52,7 +54,7 @@ final class FavoriController extends AbstractController
         if (!$this->isCsrfTokenValid('offre-'.$offre->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('erreur', 'Jeton de sécurité invalide, réessayez.');
 
-            return $this->redirectToRoute('offres');
+            return $this->redirect($this->retourCarte->adresse($request, $offre->getId()) ?? $this->generateUrl('offres'));
         }
         if ($request->request->getBoolean('favori')) {
             $offre->mettreEnFavori($this->horloge->now());
@@ -64,9 +66,13 @@ final class FavoriController extends AbstractController
         if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-            return $this->render('offre/_favori.stream.html.twig', ['offre' => $offre, 'nombreFavoris' => $this->offres->nombreFavoris()]);
+            return $this->render('offre/_favori.stream.html.twig', [
+                'offre' => $offre,
+                'nombreFavoris' => $this->offres->nombreFavoris(),
+                'depuis' => RetourCarte::depuis($request),
+            ]);
         }
 
-        return $this->redirect($this->generateUrl('offres').'#offre-'.$offre->getId());
+        return $this->redirect($this->retourCarte->adresse($request, $offre->getId()) ?? $this->generateUrl('offres').'#offre-'.$offre->getId());
     }
 }

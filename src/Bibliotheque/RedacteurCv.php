@@ -36,9 +36,9 @@ class RedacteurCv
      * @throws ErreurFournisseur
      * @throws ErreurBibliotheque profil vide
      */
-    public function variante(string $metier, ContenuCv $base, Offre $offre): VarianteGeneree
+    public function variante(string $metier, ContenuCv $base, Offre $offre, string $instructions = ''): VarianteGeneree
     {
-        $prompt = PromptsCv::variante($metier, $base->versTableau(), $this->decrire($offre), $this->profil());
+        $prompt = PromptsCv::variante($metier, $base->versTableau(), $this->decrire($offre), $this->profil(), $instructions);
         $reponse = $this->ia->actif()->demander($prompt, SchemasCv::variante());
         $lettre = Normalisation::chaine($reponse['lettre'] ?? null) ?? throw new ErreurFournisseur('L\'IA n\'a pas rédigé de lettre : réessayez.');
 
@@ -49,7 +49,7 @@ class RedacteurCv
     private function profil(): array
     {
         $profil = $this->stockProfil->charger();
-        if ($profil->getExperiences()->isEmpty() && null === $profil->getResume()) {
+        if ($profil->sansMatierePourUnCv()) {
             throw new ErreurBibliotheque('Votre profil est vide : déposez votre CV dans « Profil » avant de générer un CV.');
         }
 

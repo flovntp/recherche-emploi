@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Candidature\CandidatureRepository;
 use App\Controller\ConcordanceController;
 use App\Ia\FournisseurIa;
 use App\Offre\Concordance\AjouteurCompetence;
 use App\Offre\Concordance\AnalyseConcordance;
 use App\Offre\Offre;
+use App\Offre\OffreRepository;
+use App\Offre\RetourCarte;
 use App\Profil\Profil;
 use App\Recherche\FiltresRecherche;
 use App\Recherche\Recherche;
@@ -68,11 +71,13 @@ final class ConcordanceControllerTest extends BaseDeDonneesTestCase
         $conteneur->set('router', new UrlGenerator($routes, new RequestContext()));
         $conteneur->set('twig', static::getContainer()->get('twig'));
         $stock = Montage::stockProfil($this->profil);
+        $doctrine = static::getContainer()->get('doctrine');
         $controleur = new ConcordanceController(
             $this->evaluateurIa($fournisseur, $this->profil),
             new AjouteurCompetence($stock, $this->analyses(), $this->em),
             $this->recherches(),
             new FiltresRecherche(new ConvertisseurFixe()),
+            new RetourCarte(new CandidatureRepository($doctrine), new OffreRepository($doctrine), new UrlGenerator($routes, new RequestContext())),
         );
         $controleur->setContainer($conteneur);
 

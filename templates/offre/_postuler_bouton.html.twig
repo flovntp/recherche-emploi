@@ -1,0 +1,13 @@
+{# Bouton qui ouvre « Postuler » sous les actions de la carte (contrôleur « postuler »). Vrai lien : sans JavaScript, la page
+   s'ouvre. Variables : offre, candidature (nulle possible). Aucun bouton si la candidature est partie sans CV joint. #}
+{% set envoyee = candidature and candidature.statut.estEnvoyee %}
+{% set libelle = not envoyee ? 'Postuler' : (candidature.variante ? 'Revoir la candidature' : null) %}
+{% if libelle %}
+    {% if offre.expiree and not envoyee %}
+        <span class="bouton" aria-disabled="true">{{ libelle }}</span>
+    {% else %}
+        <a class="bouton" href="{{ path('postuler', envoyee ? {id: offre.id, metier: candidature.variante.metier.id} : {id: offre.id}) }}"
+           data-turbo-frame="postuler-{{ offre.id }}" data-turbo-prefetch="false" aria-expanded="false" aria-controls="postuler-{{ offre.id }}"
+           data-postuler-target="bouton" data-action="postuler#basculer">{{ libelle }}</a>
+    {% endif %}
+{% endif %}

@@ -1,0 +1,17 @@
+{# Le CV et la lettre dans le suivi : les joindre, ou dire pourquoi c'est impossible. Variables : offre, variante, candidature. #}
+{% set jointe = candidature ? candidature.variante : null %}
+{% set envoyee = candidature and candidature.statut.estEnvoyee %}
+{% if not candidature or (not envoyee and not jointe) %}
+    <form method="post" action="{{ path('postuler_suivi', {id: offre.id}) }}" data-postuler-verrou>
+        <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
+        <input type="hidden" name="metier" value="{{ variante.metier.id }}">
+        <button type="submit" class="bouton">{{ candidature ? 'Joindre à ma candidature' : 'Ajouter au suivi' }}</button>
+    </form>
+{% else %}
+    <p>
+        {% if jointe and jointe.id == variante.id %}Joints à votre candidature.
+        {% elseif envoyee %}Cette candidature est déjà envoyée : ce CV et cette lettre ne peuvent pas y être joints.
+        {% else %}Un autre CV est déjà joint à votre candidature : celui-ci ne le remplace pas.{% endif %}
+        <a href="{{ path('suivi_detail', {id: candidature.id}) }}" data-turbo-frame="_top">Voir la candidature</a>
+    </p>
+{% endif %}

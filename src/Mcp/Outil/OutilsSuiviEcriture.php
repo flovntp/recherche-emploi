@@ -78,7 +78,7 @@ class OutilsSuiviEcriture implements OutilMcp
      * @param int|null               $remuneration_mensuelle rémunération mensuelle, en euros
      * @param string|null            $notes                  nouvelles notes (remplacent les actuelles)
      */
-    #[McpTool(name: 'proposer_mise_a_jour_candidature', description: 'Propose de modifier des champs ou le statut d\'une candidature. Ne modifie RIEN : dépose une proposition que l\'utilisateur doit confirmer dans l\'appli. Les champs non fournis restent inchangés.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false))]
+    #[McpTool(name: 'proposer_mise_a_jour_candidature', description: 'Propose de modifier des champs ou le statut d\'une candidature. Ne modifie RIEN : dépose une proposition que l\'utilisateur doit confirmer dans l\'appli. Les champs non fournis restent inchangés. Si la candidature est liée à une offre de la veille, entreprise, poste, lien_offre, source et localisation viennent de l\'annonce : ne les fournissez pas, ils sont refusés.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false))]
     public function proposerMiseAJourCandidature(
         int $id,
         ?string $entreprise = null,

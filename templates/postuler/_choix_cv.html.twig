@@ -1,0 +1,11 @@
+{# Choix du CV de base : changer de métier recharge le cadre (GET). Variables : offre, metiers, metier. #}
+<form method="get" action="{{ path('postuler', {id: offre.id}) }}" class="pile" data-controller="soumission-auto" data-postuler-verrou>
+    <label class="champ">CV de base
+        <select name="metier" id="postuler-metier-{{ offre.id }}" data-action="change->soumission-auto#soumettre">
+            {% for m in metiers %}
+                <option value="{{ m.id }}"{% if metier and m.id == metier.id %} selected{% endif %}>{{ m.libelle }}{% if not m.aUnCvDeBase %} (sans CV de base){% endif %}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <button type="submit" class="bouton secondaire sans-script">Choisir ce CV</button>
+</form>

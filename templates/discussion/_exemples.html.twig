@@ -1,0 +1,7 @@
+{# Puces d'exemples : un clic remplit la saisie, sans envoyer. Variables : libelle (nom du groupe), titre, exemples ([puce, texte]). #}
+<div class="exemples-disc" role="group" aria-label="{{ libelle }}">
+    <p class="doux petit">{{ titre }}</p>
+    {% for exemple in exemples %}
+        <button class="puce" type="button" data-action="discussion#exemple" data-texte="{{ exemple[1] }}">{{ ux_icon('lucide:sparkles', {'aria-hidden': 'true'}) }}<span>{{ exemple[0] }}</span></button>
+    {% endfor %}
+</div>

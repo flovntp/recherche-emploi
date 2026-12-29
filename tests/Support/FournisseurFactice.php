@@ -10,7 +10,7 @@ use App\Ia\ResultatTest;
 use App\Ia\ValidateurSchema;
 
 /** Faux fournisseur d'IA : renvoie des réponses préparées, dans l'ordre, et garde les prompts reçus. */
-final class FournisseurFactice implements FournisseurIa
+class FournisseurFactice implements FournisseurIa
 {
     /** @var list<string> */
     public array $prompts = [];
@@ -18,6 +18,12 @@ final class FournisseurFactice implements FournisseurIa
     /** @param list<array<mixed>|ErreurFournisseur> $reponses */
     public function __construct(private array $reponses = [], private readonly string $identifiant = 'factice')
     {
+    }
+
+    /** Ajoute des réponses à servir, après celles qui restent. @param list<array<mixed>|ErreurFournisseur> $reponses */
+    public function preparer(array $reponses): void
+    {
+        $this->reponses = [...$this->reponses, ...$reponses];
     }
 
     public function identifiant(): string

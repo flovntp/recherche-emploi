@@ -10,6 +10,7 @@ use App\Candidature\CandidatureType;
 use App\Candidature\DonneesCandidature;
 use App\Candidature\ExportCsvSuivi;
 use App\Candidature\MiseAJourCandidature;
+use App\Candidature\OffreDuSuivi;
 use App\Candidature\RedacteurRelance;
 use App\Candidature\SelectionSuivi;
 use App\Candidature\StatutCandidature;
@@ -77,9 +78,10 @@ final class SuiviController extends AbstractController
     }
 
     #[Route('/suivi/{id}', name: 'suivi_detail', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function detail(Request $request, Candidature $candidature): Response
+    public function detail(Request $request, Candidature $candidature, OffreDuSuivi $offreLiee): Response
     {
-        $formulaire = $this->createForm(CandidatureType::class, DonneesCandidature::depuis($candidature));
+        $options = ['offre_liee' => null !== $candidature->getOffre()];
+        $formulaire = $this->createForm(CandidatureType::class, DonneesCandidature::depuis($candidature), $options);
         $formulaire->handleRequest($request);
         if ($formulaire->isSubmitted() && $formulaire->isValid()) {
             $this->miseAJour->modifier($candidature, $formulaire->getData());
@@ -94,7 +96,7 @@ final class SuiviController extends AbstractController
             'formulaire' => $formulaire,
             'brouillon' => $session->remove(self::CLE_BROUILLON.$candidature->getId()),
             'maintenant' => $this->horloge->now(),
-        ], $this->statutReponse($formulaire));
+        ] + $offreLiee->variables($candidature), $this->statutReponse($formulaire));
     }
 
     #[Route('/suivi/{id}/echange', name: 'suivi_echange', requirements: ['id' => '\d+'], methods: ['POST'])]

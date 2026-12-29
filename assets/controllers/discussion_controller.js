@@ -14,11 +14,14 @@ export default class extends Controller {
             const bouton = ev.target.closest('[data-discussion-ouvrir]');
             if (bouton) {
                 ev.preventDefault();
-                this.ouvert ? this.fermer() : this.ouvrir();
+                this.ouvert ? this.fermer() : this.ouvrir({ origine: bouton });
             }
         };
+        this.surEnvoiContexte = (ev) => this.poserContexte(ev);
+        this.surEnvoi = (ev) => this.suivreEnvoi(ev);
+        this.surCadreCharge = () => this.marquerOccupation();
         this.surTouche = (ev) => ev.key === 'Escape' && this.ouvert && this.echap(ev);
-        this.surRendu = () => { this.marquerBoutons(); this.majInertie(); };
+        this.surRendu = () => { this.marquerBoutons(); this.marquerOccupation(); this.majInertie(); };
         this.surChargement = () => this.apresChargement();
         this.surAvantRendu = (ev) => ev.target === this.cadreTarget && this.garderBrouillon();
         this.surCadreRendu = (ev) => ev.target === this.cadreTarget && this.rendreBrouillon();
@@ -34,9 +37,16 @@ export default class extends Controller {
         this.element.addEventListener('dragover', this.surGlisser);
         this.element.addEventListener('dragleave', this.surGlisser);
         this.element.addEventListener('drop', this.surDepot);
+        // En capture : « En discuter avec l'IA » est intercepté avant que le cadre Turbo qui le contient ne le prenne.
+        document.addEventListener('submit', this.surEnvoiContexte, true);
+        document.addEventListener('turbo:frame-load', this.surCadreCharge);
+        this.element.addEventListener('turbo:submit-start', this.surEnvoi);
     }
 
     disconnect() {
+        document.removeEventListener('submit', this.surEnvoiContexte, true);
+        document.removeEventListener('turbo:frame-load', this.surCadreCharge);
+        this.element.removeEventListener('turbo:submit-start', this.surEnvoi);
         document.removeEventListener('click', this.surClic);
         document.removeEventListener('keydown', this.surTouche);
         document.removeEventListener('turbo:render', this.surRendu);
@@ -57,27 +67,75 @@ export default class extends Controller {
         return document.querySelectorAll('[data-discussion-ouvrir]');
     }
 
-    // Ouverture : le focus entre dans la saisie (R37) ; le contenu est chargé à la première ouverture, rechargé ensuite.
-    ouvrir() {
+    // Ouverture : le focus entre dans la saisie (R37) ; le contenu est chargé à la première ouverture, rechargé ensuite,
+    // sauf si un envoi apporte déjà le sien (charger: false) ou est encore en cours.
+    ouvrir({ charger = true, origine = null } = {}) {
+        if (!this.ouvert) this.origine = origine;
         this.element.hidden = false;
         document.documentElement.dataset.discussion = 'ouverte';
         this.marquerBoutons();
         this.majInertie();
+        if (charger && !this.occupe) this.chargerCadre();
+        if (this.hasSaisieTarget) this.saisieTarget.focus();
+    }
+
+    chargerCadre() {
         if (this.cadreTarget.src) {
             this.cadreTarget.reload();
         } else {
             this.cadreTarget.src = this.urlValue;
         }
-        if (this.hasSaisieTarget) this.saisieTarget.focus();
     }
 
-    // Fermeture (Retour, Fermer, Échap, ou « Discuter » à nouveau) : le focus revient au bouton « Discuter » (R37).
+    // Fermeture (Retour, Fermer, Échap, ou « Discuter » à nouveau) : le focus revient au bouton qui a ouvert, sinon à « Discuter » (R37).
     fermer() {
         this.element.hidden = true;
         delete document.documentElement.dataset.discussion;
         this.marquerBoutons();
         this.majInertie();
-        this.boutons[0]?.focus();
+        const { origine } = this;
+        const visible = origine?.isConnected && !origine.disabled && origine.getClientRects().length > 0;
+        (visible ? origine : this.boutons[0])?.focus();
+    }
+
+    // « En discuter avec l'IA » : le panneau s'ouvre ou reste ouvert, et le formulaire part depuis le panneau, hors du cadre
+    // « Postuler » : ni l'attente, ni l'échec, ni le verrou de ce cadre ne s'en mêlent.
+    poserContexte(ev) {
+        const formulaire = ev.target.closest('form[data-discussion-contexte]');
+        if (!formulaire || this.element.contains(formulaire)) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        this.ouvrir({ charger: false, origine: ev.submitter });
+        if (this.occupe) return;
+        this.occuper(true);
+        const relais = formulaire.cloneNode(true);
+        relais.hidden = true;
+        relais.addEventListener('turbo:submit-end', (fin) => this.finContexte(fin, relais), { once: true });
+        this.element.append(relais);
+        relais.requestSubmit();
+    }
+
+    finContexte(ev, relais) {
+        relais.remove();
+        if (ev.detail.success) return;
+        if (this.hasSaisieTarget) this.annoncer('L’offre n’a pas pu être ajoutée à la discussion. Réessayez.');
+        else this.chargerCadre();
+    }
+
+    // Tant qu'un envoi court (l'IA peut mettre 2 minutes), poser ou retirer le contexte ferait perdre la réponse affichée ensuite.
+    // L'écoute est posée sur le formulaire lui-même : elle entend la fin même s'il a déjà quitté la page.
+    suivreEnvoi(ev) {
+        this.occuper(true);
+        ev.target.addEventListener('turbo:submit-end', () => this.occuper(false), { once: true });
+    }
+
+    occuper(occupe) {
+        this.occupe = occupe;
+        this.marquerOccupation();
+    }
+
+    marquerOccupation() {
+        document.querySelectorAll('[data-discussion-pose], [data-discussion-retirer]').forEach((bouton) => { bouton.disabled = Boolean(this.occupe); });
     }
 
     echap(ev) {
@@ -100,6 +158,7 @@ export default class extends Controller {
     }
 
     apresChargement() {
+        this.marquerOccupation();
         if (this.hasFilTarget) this.filTarget.scrollTop = this.filTarget.scrollHeight;
         if (this.ouvert && this.hasSaisieTarget && !this.element.contains(document.activeElement)) this.saisieTarget.focus();
     }

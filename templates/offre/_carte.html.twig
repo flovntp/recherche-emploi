@@ -1,6 +1,8 @@
 {# Une offre dans une liste (Offres, Favoris). Variables : offre, analyse, sous_seuil, recherche (nulle possible), actionsConcordance,
-   salaires (en euros, par offre), sources, nouvelle (badge) et ecartable (bouton Écarter ou Rétablir). #}
-<article class="carte offre" id="offre-{{ offre.id }}"{% if nouvelle %} data-nouvelle{% endif %}>
+   salaires (en euros, par offre), sources, nouvelle (badge), ecartable (bouton Écarter ou Rétablir) ; facultatives : depuis
+   (écran d'origine, voir _depuis) et candidature (celle de cette offre, sur la page du suivi). #}
+{% set candidature = candidature|default(null) %}
+<article class="carte offre" id="offre-{{ offre.id }}" data-controller="postuler"{% if nouvelle %} data-nouvelle{% endif %}>
     <div class="titre-offre">
         <h2>{{ offre.intitule }}</h2>
         <div class="etiquettes" id="concordance-etiquettes-{{ offre.id }}">{{ include('offre/_concordance_etiquettes.html.twig') }}</div>
@@ -21,11 +23,7 @@
     {{ include('offre/_concordance.html.twig', {offre: offre, analyse: analyse, sous_seuil: sous_seuil, recherche: recherche, actionsConcordance: actionsConcordance}) }}
     <div id="offre-resume-{{ offre.id }}">{{ include('offre/_resume.html.twig') }}</div>
     <div class="rangee actions">
-        {% if offre.expiree %}
-            <span class="bouton" aria-disabled="true">Postuler</span>
-        {% else %}
-            <a class="bouton" href="/offres/{{ offre.id }}/postuler">Postuler</a>
-        {% endif %}
+        {{ include('offre/_postuler_bouton.html.twig') }}
         {# Adzuna, Remotive et Jobicy exigent d'être cités : leur nom est sur le bouton ; Himalayas demande seulement le lien. #}
         {% for lien in offre.liens %}
             {% if lien.url %}
@@ -39,4 +37,5 @@
             </form>
         {% endif %}
     </div>
+    {{ include('postuler/_cadre.html.twig', {replie: true}) }}
 </article>

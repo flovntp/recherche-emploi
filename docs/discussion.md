@@ -10,6 +10,16 @@ La discussion utilise un serveur MCP interne à l'appli, lancé par elle : il n'
 - La discussion reprend par `--resume <session_id>` (identifiant lu dans l'enveloppe JSON, gardé en base). « Nouvelle discussion » efface le fil et la session ; ce qui est déjà noté reste noté.
 - **Codex, Gemini, Mistral Vibe** reçoivent les derniers échanges dans le prompt, sans MCP : ils répondent mais ne peuvent proposer aucune écriture. Le panneau le dit.
 
+## Parler d'une offre
+
+Depuis « Postuler », une fois le CV adapté et la lettre générés, **En discuter avec l'IA** ouvre le même panneau, même fil, avec l'étiquette « À propos de : intitulé · entreprise », que l'on peut retirer. Poser ou retirer ce contexte n'appelle pas l'IA : rien ne part avant votre message.
+
+L'IA reçoit alors l'annonce, la concordance, le CV adapté, la lettre et les instructions données (ni les notes, ni le contact, ni les échanges du suivi). Ce bloc n'apparaît pas dans le fil et n'y est pas conservé. Claude ne le reçoit qu'une fois par session, puis de nouveau s'il change (autre offre, CV ou lettre régénérés) ; les fournisseurs sans MCP le reçoivent à chaque message.
+
+Pour retoucher la lettre ou le CV, l'IA donne le nouveau texte dans la discussion : copiez-le vous-même, l'appli ne le remplace pas.
+
+« Nouvelle discussion » retire aussi le contexte, tout comme la suppression de l'offre.
+
 ## Confirmation
 
 Les outils `proposer_*` ne modifient rien : ils déposent une `PropositionEcriture`. Le fil l'affiche en carte « Je vais noter… » (ancienne → nouvelle valeur, une case par écriture quand il y en a plusieurs). Seul le clic sur **Confirmer** appelle `AppliqueurPropositions::appliquer()` (`DecisionProposition`) ; **Annuler** ne change rien. Une proposition ne se traite qu'une fois, et seules celles affichées dans le fil peuvent l'être ici.
@@ -26,4 +36,4 @@ Un PDF (5 Mo au plus) glissé ou joint par le trombone est lu par `LecteurPdf`, 
 
 ## Fichiers
 
-`src/Discussion/` (historique, tour de parole, décision, vues), `src/Controller/DiscussionController.php`, `templates/discussion/`, `assets/controllers/discussion_controller.js`, migration `Version20261229090000`.
+`src/Discussion/` (historique, tour de parole, décision, vues), `src/Controller/DiscussionController.php`, `templates/discussion/`, `assets/controllers/discussion_controller.js`.

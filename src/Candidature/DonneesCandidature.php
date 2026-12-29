@@ -9,6 +9,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 /** Champs saisis d'une candidature (formulaire, mise à jour par l'IA) : seuls entreprise et intitulé sont obligatoires. */
 final class DonneesCandidature
 {
+    /** Contraintes des seuls champs saisissables quand une offre est liée ; le groupe par défaut les garde toutes. */
+    public const GROUPE_OFFRE_LIEE = 'offre_liee';
+    private const GROUPES_SAISIS = ['Default', self::GROUPE_OFFRE_LIEE];
+
     #[Assert\NotBlank(message: 'Indiquez l\'entreprise.')]
     #[Assert\Length(max: 200)]
     public ?string $entreprise = null;
@@ -32,16 +36,16 @@ final class DonneesCandidature
 
     public ?\DateTimeImmutable $dateEntretien = null;
 
-    #[Assert\Length(max: 200)]
+    #[Assert\Length(max: 200, groups: self::GROUPES_SAISIS)]
     public ?string $contact = null;
 
     #[Assert\Length(max: 200)]
     public ?string $localisation = null;
 
-    #[Assert\PositiveOrZero]
+    #[Assert\PositiveOrZero(groups: self::GROUPES_SAISIS)]
     public ?int $remunerationMensuelle = null;
 
-    #[Assert\Length(max: 300)]
+    #[Assert\Length(max: 300, groups: self::GROUPES_SAISIS)]
     public ?string $cvFichier = null;
 
     public ?string $notes = null;

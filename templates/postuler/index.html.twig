@@ -1,5 +1,4 @@
 {% extends 'base.html.twig' %}
-{% import 'components/action_longue.html.twig' as al %}
 
 {% set titre_ecran = 'Postuler' %}
 {% set retour_ecran = {chemin: path('offres'), nom: 'Offres'} %}
@@ -13,69 +12,5 @@
         {% if lien and lien.url %}<p><a href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Voir l'annonce</a></p>{% endif %}
     </twig:Carte>
 
-    {% if metiers is empty %}
-        <twig:Etat titre="Aucun CV de base pour l'instant." message="Créez d'abord un métier : l'IA en tire un CV de base, qu'elle adapte ensuite à chaque offre.">
-            <a class="bouton" href="{{ path('bibliotheque') }}">Créer un métier</a>
-        </twig:Etat>
-    {% else %}
-        <twig:Carte titre="Métier">
-            <form method="get" action="{{ path('postuler', {id: offre.id}) }}" class="pile">
-                <label class="champ">Métier du CV à adapter
-                    <select name="metier">
-                        {% for m in metiers %}
-                            <option value="{{ m.id }}"{% if metier and m.id == metier.id %} selected{% endif %}{% if not m.aUnCvDeBase %} disabled{% endif %}>{{ m.libelle }}{% if not m.aUnCvDeBase %} (CV de base à générer){% endif %}</option>
-                        {% endfor %}
-                    </select>
-                </label>
-                <button type="submit" class="bouton secondaire">Choisir ce métier</button>
-            </form>
-        </twig:Carte>
-
-        {% if metier and metier.aUnCvDeBase %}
-            <form method="post" action="{{ path('postuler_generer', {id: offre.id}) }}" class="pile" {{ al.attributs('{fournisseur} rédige votre CV et votre lettre', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
-                <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
-                <input type="hidden" name="metier" value="{{ metier.id }}">
-                {% if variante %}
-                    <p class="bandeau info">Une variante existe déjà pour ce métier et cette offre : la regénérer la remplace, lettre comprise.</p>
-                {% endif %}
-                <button type="submit" class="bouton">{{ variante ? 'Régénérer le CV adapté et la lettre' : 'Générer le CV adapté et la lettre' }}</button>
-                <p class="doux petit">L'IA adapte le CV de base « {{ metier.libelle }} » à l'offre et écrit la lettre dans la langue de l'annonce. Cela peut prendre une minute ; en cas d'erreur, relancez simplement la génération.</p>
-            </form>
-        {% elseif metier %}
-            <twig:Etat type="erreur" titre="Ce métier n'a pas de CV de base." message="Générez-le d'abord dans la bibliothèque.">
-                <a class="bouton" href="{{ path('bibliotheque') }}">Ouvrir la bibliothèque</a>
-            </twig:Etat>
-        {% endif %}
-
-        {% if variante %}
-            <div class="cartes">
-                <twig:Carte titre="CV adapté" class="apercu">
-                    {% include 'bibliotheque/_cv_corps.html.twig' with {contenu: variante.contenu, libelles: variante.libelles} only %}
-                </twig:Carte>
-
-                <twig:Carte titre="Lettre de motivation" class="apercu">
-                    {% import 'components/action_longue.html.twig' as al %}
-                    <form method="post" action="{{ path('postuler_lettre', {id: offre.id}) }}" class="pile" {{ al.attributs('', '', 'Génération du PDF…') }}>
-                        <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
-                        <input type="hidden" name="metier" value="{{ metier.id }}">
-                        <label class="champ">Texte de la lettre
-                            <textarea name="lettre" rows="16" required>{{ variante.lettre }}</textarea>
-                        </label>
-                        <button type="submit" class="bouton secondaire">Enregistrer la lettre</button>
-                    </form>
-                </twig:Carte>
-            </div>
-
-            <div class="rangee">
-                <twig:FichierTelechargeable :nom="variante.cvFichier|split('/')|last" :url="path('telecharger_cv_variante', {id: variante.id})" />
-                <twig:FichierTelechargeable :nom="variante.lettreFichier|split('/')|last" :url="path('telecharger_lettre', {id: variante.id})" />
-                {# R14 : actif seulement ici, une fois la variante générée. #}
-                <form method="post" action="{{ path('postuler_suivi', {id: offre.id}) }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
-                    <input type="hidden" name="metier" value="{{ metier.id }}">
-                    <button type="submit" class="bouton secondaire">Ajouter au suivi</button>
-                </form>
-            </div>
-        {% endif %}
-    {% endif %}
+    <div class="carte">{{ include('postuler/_panneau.html.twig') }}</div>
 {% endblock %}

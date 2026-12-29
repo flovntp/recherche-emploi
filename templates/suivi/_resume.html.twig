@@ -1,0 +1,17 @@
+{# Où en est la candidature, sous la carte de son offre. Variables : candidature, offre, maintenant. #}
+<section class="carte pile resume-suivi" aria-labelledby="resume-suivi">
+    <div class="rangee entre">
+        <h2 id="resume-suivi">Votre suivi</h2>
+        <twig:BadgeStatut :statut="candidature.statut.value" :relanceDue="candidature.relanceDue(maintenant)" />
+    </div>
+    <dl class="kv">
+        <dt>Relance prévue</dt><dd>{{ candidature.relancePrevue ? candidature.relancePrevue|date('d/m/Y') : '—' }}</dd>
+        <dt>Entretien</dt><dd>{{ candidature.dateEntretien ? candidature.dateEntretien|date('d/m/Y H:i') : '—' }}</dd>
+        <dt>Date d'envoi</dt><dd>{{ candidature.dateEnvoi ? candidature.dateEnvoi|date('d/m/Y') : '—' }}</dd>
+    </dl>
+    {# Les champs repris de l'offre ne se modifient plus : ce que le suivi avait noté d'autre reste visible. #}
+    {% set ecarts = [] %}
+    {% if candidature.entreprise != (offre.entreprise ?? 'Entreprise non indiquée') %}{% set ecarts = ecarts|merge([candidature.entreprise]) %}{% endif %}
+    {% if candidature.intitule != offre.intitule %}{% set ecarts = ecarts|merge([candidature.intitule]) %}{% endif %}
+    {% if ecarts %}<p class="petit doux">Dans votre suivi : {{ ecarts|join(' · ') }}</p>{% endif %}
+</section>

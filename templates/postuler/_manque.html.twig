@@ -1,0 +1,8 @@
+{# Ce qui empêche de générer, avec le bouton qui mène au bon formulaire. Variable : manque ('ia' ou 'profil'). #}
+{% set cas = manque == 'profil'
+    ? {texte: 'Votre profil est vide : l\'IA n\'a rien à partir de quoi rédiger.', bouton: 'Compléter mon profil', chemin: path('profil')}
+    : {texte: 'Aucune IA n\'est choisie : sans elle, ni CV ni lettre ne peuvent être rédigés.', bouton: 'Choisir une IA dans Réglages', chemin: path('reglages')} %}
+<div class="pile">
+    <p class="bandeau">{{ cas.texte }}</p>
+    <a class="bouton" href="{{ cas.chemin }}" data-turbo-frame="_top">{{ cas.bouton }}</a>
+</div>

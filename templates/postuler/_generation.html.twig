@@ -1,0 +1,32 @@
+{# Instructions libres et génération du CV adapté et de la lettre. Variables : offre, metier, variante, instructions,
+   instructionsMax, consignes. #}
+{% import 'components/action_longue.html.twig' as al %}
+{% set pret = metier and metier.aUnCvDeBase %}
+<form method="post" action="{{ path('postuler_generer', {id: offre.id}) }}" class="pile" data-postuler-verrou {{ al.attributs('{fournisseur} rédige votre CV et votre lettre', '1 à 2 minutes', 'Génération…', 'sparkles') }}>
+    <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
+    {% if metier %}<input type="hidden" name="metier" value="{{ metier.id }}">{% endif %}
+
+    <div class="instructions">
+        <label class="titre-champ" for="instructions-{{ offre.id }}">Instructions pour l'IA</label>
+        <p class="petit doux" id="instructions-aide-{{ offre.id }}">Facultatif. L'IA écrit déjà dans un ton naturel, sans phrases toutes faites, et n'invente rien.</p>
+        <details class="consignes petit">
+            <summary>Voir les consignes</summary>
+            <ul>{% for consigne in consignes %}<li>{{ consigne }}</li>{% endfor %}</ul>
+        </details>
+        <div class="champ">
+            <textarea name="instructions" id="instructions-{{ offre.id }}" rows="3" maxlength="{{ instructionsMax }}"
+                      aria-describedby="instructions-aide-{{ offre.id }} instructions-max-{{ offre.id }}">{{ instructions }}</textarea>
+        </div>
+        <p class="petit doux compteur">
+            <span id="instructions-max-{{ offre.id }}">{{ instructionsMax }} caractères au plus</span>
+            <span aria-hidden="true" data-postuler-compteur>{{ instructions|length }} / {{ instructionsMax }}</span>
+        </p>
+    </div>
+
+    {% if variante %}<p class="bandeau info">Une variante existe déjà pour ce CV et cette offre : la régénérer la remplace, lettre comprise.</p>{% endif %}
+    <button type="submit" class="bouton"{% if not pret %} disabled{% endif %}>{{ variante ? 'Régénérer le CV adapté et la lettre' : 'Générer le CV adapté et la lettre' }}</button>
+    <p class="doux petit">
+        {% if pret %}L'IA adapte le CV de base « {{ metier.libelle }} » à l'offre et écrit la lettre dans la langue de l'annonce.
+        {% else %}Choisissez ou créez d'abord un CV de base.{% endif %}
+    </p>
+</form>

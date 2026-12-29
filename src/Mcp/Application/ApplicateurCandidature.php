@@ -54,7 +54,10 @@ class ApplicateurCandidature implements ApplicateurAction
     {
         $candidature = $this->candidature($donnees);
         $formulaire = DonneesCandidature::depuis($candidature);
-        ChampsCandidature::appliquer($formulaire, (array) ($donnees['champs'] ?? []));
+        $champs = (array) ($donnees['champs'] ?? []);
+        // Une proposition déposée avant que l'offre soit liée ne contourne pas le verrou.
+        ChampsCandidature::refuserVerrouilles($candidature, $champs);
+        ChampsCandidature::appliquer($formulaire, $champs);
         $this->miseAJour->modifier($candidature, $formulaire);
 
         return sprintf('Candidature n°%d mise à jour.', (int) $candidature->getId());

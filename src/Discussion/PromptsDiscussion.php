@@ -32,10 +32,14 @@ final class PromptsDiscussion
     /** @var array<string, mixed> */
     public const SCHEMA_REPONSE = ['type' => 'object', 'required' => ['reponse'], 'properties' => ['reponse' => ['type' => 'string']]];
 
-    /** Prompt d'un fournisseur sans MCP : les derniers échanges, puis le nouveau message. @param list<MessageDiscussion> $recents */
-    public static function avecHistorique(array $recents, string $message): string
+    /**
+     * Prompt d'un fournisseur sans MCP : l'offre dont on parle s'il y en a une, les derniers échanges, puis le nouveau message.
+     *
+     * @param list<MessageDiscussion> $recents
+     */
+    public static function avecHistorique(array $recents, string $message, string $contexte = ''): string
     {
-        $lignes = [self::CONSIGNES_SANS_OUTILS, '', 'Échanges précédents :'];
+        $lignes = [self::CONSIGNES_SANS_OUTILS, '', ...('' === $contexte ? [] : [$contexte, '']), 'Échanges précédents :'];
         foreach ($recents as $precedent) {
             $lignes[] = (RoleMessage::Assistant === $precedent->getRole() ? 'Assistant : ' : 'Utilisateur : ').$precedent->getTexte();
         }

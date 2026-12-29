@@ -58,6 +58,20 @@ final class DiscussionController extends AbstractController
         return $this->agir($request, fn () => $this->discussion->deposerCv($fichier instanceof UploadedFile ? $fichier : null));
     }
 
+    #[Route('/discussion/contexte', name: 'discussion_contexte', methods: ['POST'])]
+    public function contexte(Request $request): RedirectResponse
+    {
+        $variante = (int) $request->request->get('variante');
+
+        return $this->agir($request, fn () => $this->discussion->poserContexte($variante));
+    }
+
+    #[Route('/discussion/contexte/retirer', name: 'discussion_contexte_retirer', methods: ['POST'])]
+    public function retirerContexte(Request $request): RedirectResponse
+    {
+        return $this->agir($request, fn () => $this->discussion->retirerContexte());
+    }
+
     #[Route('/discussion/nouvelle', name: 'discussion_nouvelle', methods: ['POST'])]
     public function nouvelle(Request $request): RedirectResponse
     {

@@ -25,6 +25,7 @@ class TourIa
         private readonly HistoriqueDiscussion $historique,
         private readonly ConfigMcpTemporaire $configMcp,
         private readonly PropositionRepository $propositions,
+        private readonly ContexteOffre $contexte,
     ) {
     }
 
@@ -41,6 +42,7 @@ class TourIa
     public function jouer(string $message): void
     {
         $repere = $this->propositions->plusGrandId();
+        $this->historique->marquerContexteUtilise();
         try {
             $fournisseur = $this->registre->actif();
             $texte = $fournisseur instanceof FournisseurAvecMcp ? $this->tourMcp($fournisseur, $message) : $this->tourTexte($fournisseur, $message);
@@ -59,22 +61,50 @@ class TourIa
 
     private function tourMcp(FournisseurAvecMcp $fournisseur, string $message): string
     {
+        $session = $this->historique->session();
+        $bloc = $this->blocContexte();
+        $empreinte = '' === $bloc ? null : hash('sha256', $bloc);
+        $envoi = $this->avecContexte($message, $bloc, $empreinte, $session);
         $reponse = $this->configMcp->avec(fn (string $fichier) => $fournisseur->discuter(
-            $message,
-            $this->historique->session(),
+            $envoi,
+            $session,
             $fichier,
             PromptsDiscussion::CONSIGNES_MCP,
         ));
         $this->historique->definirSession($reponse->session);
+        // Seulement après une réponse : un envoi qui échoue sera refait avec le bloc.
+        $this->historique->definirContexteEnvoye($empreinte);
 
         return $reponse->texte;
+    }
+
+    /** La session de Claude garde ce qu'elle a reçu : le bloc n'est joint que s'il n'y est pas, son retrait dit une seule fois. */
+    private function avecContexte(string $message, string $bloc, ?string $empreinte, ?string $session): string
+    {
+        $envoye = $this->historique->contexteEnvoye();
+        $ajout = match (true) {
+            null !== $empreinte => null === $session || $empreinte !== $envoye ? $bloc : '',
+            null !== $envoye => ContexteOffre::RETIRE,
+            default => '',
+        };
+
+        return '' === $ajout ? $message : $ajout."\n\n".$message;
+    }
+
+    /** Vide quand la discussion ne porte sur aucune offre. */
+    private function blocContexte(): string
+    {
+        $variante = $this->historique->varianteEnContexte();
+
+        return null === $variante ? '' : $this->contexte->bloc($variante);
     }
 
     private function tourTexte(FournisseurIa $fournisseur, string $message): string
     {
         // Le nouveau message est déjà dans le fil : il est exclu de l'historique envoyé pour ne pas figurer deux fois.
         $recents = array_slice($this->historique->recents(self::ECHANGES_RECENTS + 1), 0, -1);
-        $reponse = $fournisseur->demander(PromptsDiscussion::avecHistorique($recents, $message), PromptsDiscussion::SCHEMA_REPONSE);
+        $prompt = PromptsDiscussion::avecHistorique($recents, $message, $this->blocContexte());
+        $reponse = $fournisseur->demander($prompt, PromptsDiscussion::SCHEMA_REPONSE);
 
         return (string) ($reponse['reponse'] ?? '');
     }

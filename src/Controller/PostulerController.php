@@ -6,19 +6,26 @@ namespace App\Controller;
 
 use App\Bibliotheque\BibliothequeCv;
 use App\Bibliotheque\ErreurBibliotheque;
+use App\Bibliotheque\GenerationEnCours;
+use App\Bibliotheque\MessagePostuler;
 use App\Bibliotheque\Metier;
 use App\Bibliotheque\MetierRepository;
+use App\Bibliotheque\PanneauPostuler;
+use App\Bibliotheque\VarianteCv;
 use App\Bibliotheque\VarianteRepository;
+use App\Bibliotheque\VerrouGeneration;
 use App\Candidature\AjouteurAuSuivi;
 use App\Ia\ErreurFournisseur;
 use App\Offre\Offre;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-/** Écran /offres/{id}/postuler : choix du métier, CV adapté et lettre générés par l'IA, relecture, téléchargement. */
+/**
+ * « Postuler » : le cadre Turbo de la carte d'offre et la page /offres/{id}/postuler. Une action réussie redirige vers
+ * la page ; une action refusée la rend directement, avec la saisie gardée.
+ */
 final class PostulerController extends AbstractController
 {
     public function __construct(
@@ -26,100 +33,143 @@ final class PostulerController extends AbstractController
         private readonly MetierRepository $metiers,
         private readonly VarianteRepository $variantes,
         private readonly AjouteurAuSuivi $suivi,
+        private readonly PanneauPostuler $panneau,
+        private readonly VerrouGeneration $verrou,
     ) {
     }
 
     #[Route('/offres/{id}/postuler', name: 'postuler', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function index(Request $request, Offre $offre): Response
     {
-        $metiers = $this->metiers->tous();
-        $choisi = $this->metierChoisi($request, $offre, $metiers);
+        $messages = $request->getSession()->getFlashBag()->get(MessagePostuler::TYPE_FLASH);
 
-        return $this->render('postuler/index.html.twig', [
-            'offre' => $offre,
-            'metiers' => $metiers,
-            'metier' => $choisi,
-            'variante' => null === $choisi ? null : $this->variantes->trouver($choisi, $offre),
-        ]);
+        return $this->page($request, $offre, $messages);
+    }
+
+    #[Route('/offres/{id}/postuler/metier', name: 'postuler_metier', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function creerMetier(Request $request, Offre $offre): Response
+    {
+        $libelle = (string) $request->request->get('libelle');
+
+        return $this->agir($request, $offre, fn (): array => $this->generation($request, $offre, fn (): array => $this->metierAvecCv($libelle)));
     }
 
     #[Route('/offres/{id}/postuler', name: 'postuler_generer', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function generer(Request $request, Offre $offre): Response
     {
-        $metier = $this->metiers->find($request->request->getInt('metier'));
-        if (!$this->jetonValide($request, $offre) || null === $metier) {
-            $this->addFlash('erreur', 'Choisissez un métier, puis réessayez.');
+        return $this->agir($request, $offre, function () use ($request, $offre): array {
+            $metier = $this->metierDemande($request);
+            $instructions = (string) $request->request->get('instructions');
+            $this->generation($request, $offre, fn (): VarianteCv => $this->bibliotheque->postuler($metier, $offre, $instructions));
 
-            return $this->redirectToRoute('postuler', ['id' => $offre->getId()]);
-        }
-        set_time_limit(0);
-        try {
-            $this->bibliotheque->postuler($metier, $offre);
-            $this->addFlash('succes', 'CV adapté et lettre générés.');
-        } catch (ErreurBibliotheque|ErreurFournisseur $e) {
-            $this->addFlash('erreur', $e->getMessage());
-        }
-
-        return $this->retour($offre, $metier);
+            return [$metier, MessagePostuler::succes('CV adapté et lettre générés.')];
+        });
     }
 
     #[Route('/offres/{id}/postuler/lettre', name: 'postuler_lettre', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function enregistrerLettre(Request $request, Offre $offre): RedirectResponse
+    public function enregistrerLettre(Request $request, Offre $offre): Response
     {
-        $metier = $this->metiers->find($request->request->getInt('metier'));
-        $variante = null === $metier ? null : $this->variantes->trouver($metier, $offre);
-        if (!$this->jetonValide($request, $offre) || null === $metier || null === $variante) {
-            $this->addFlash('erreur', 'Lettre introuvable ou jeton invalide : réessayez.');
+        return $this->agir($request, $offre, function () use ($request, $offre): array {
+            $metier = $this->metierDemande($request);
+            $this->bibliotheque->enregistrerLettre($this->variante($metier, $offre), (string) $request->request->get('lettre'));
 
-            return $this->redirectToRoute('postuler', ['id' => $offre->getId()]);
+            return [$metier, MessagePostuler::succes('Lettre enregistrée, PDF régénéré.')];
+        });
+    }
+
+    /** R14 : créée à « À envoyer » une fois la variante générée ; une offre déjà suivie n'est pas ajoutée deux fois. */
+    #[Route('/offres/{id}/postuler/suivi', name: 'postuler_suivi', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function ajouterAuSuivi(Request $request, Offre $offre): Response
+    {
+        return $this->agir($request, $offre, function () use ($request, $offre): array {
+            $metier = $this->metierDemande($request);
+            $variante = $this->variante($metier, $offre);
+            [$candidature, $creee] = $this->suivi->ajouter($offre, $variante);
+            $message = $this->suivi->message($candidature, $variante, $creee);
+
+            return [$metier, $creee ? MessagePostuler::succes($message) : MessagePostuler::info($message)];
+        });
+    }
+
+    /** @param list<MessagePostuler> $messages */
+    private function page(Request $request, Offre $offre, array $messages, int $statut = Response::HTTP_OK): Response
+    {
+        return $this->render('postuler/index.html.twig', $this->panneau->variables($request, $offre, $messages), new Response(status: $statut));
+    }
+
+    /**
+     * Jeton, erreurs et retour communs aux envois.
+     *
+     * @param callable(): array{0: Metier, 1: MessagePostuler} $action
+     */
+    private function agir(Request $request, Offre $offre, callable $action): Response
+    {
+        if (!$this->isCsrfTokenValid('postuler-'.$offre->getId(), (string) $request->request->get('_token'))) {
+            return $this->page($request, $offre, [MessagePostuler::erreur('Jeton de sécurité invalide, réessayez.')], Response::HTTP_FORBIDDEN);
         }
         try {
-            $this->bibliotheque->enregistrerLettre($variante, (string) $request->request->get('lettre'));
-            $this->addFlash('succes', 'Lettre enregistrée, PDF régénéré.');
-        } catch (ErreurBibliotheque $e) {
-            $this->addFlash('erreur', $e->getMessage());
+            [$metier, $message] = $action();
+        } catch (GenerationEnCours|ErreurBibliotheque|ErreurFournisseur $e) {
+            $statut = match (true) {
+                $e instanceof GenerationEnCours => Response::HTTP_CONFLICT,
+                $e instanceof ErreurFournisseur => Response::HTTP_BAD_GATEWAY,
+                default => Response::HTTP_UNPROCESSABLE_ENTITY,
+            };
+
+            return $this->page($request, $offre, [MessagePostuler::erreur($e->getMessage())], $statut);
         }
+        $this->addFlash(MessagePostuler::TYPE_FLASH, $message);
 
-        return $this->retour($offre, $metier);
+        return $this->redirectToRoute('postuler', ['id' => $offre->getId(), 'metier' => $metier->getId()], Response::HTTP_SEE_OTHER);
     }
 
-    /** R14 : créée à « À envoyer » une fois la variante générée ; si l'offre est déjà suivie, on ouvre la candidature existante. */
-    #[Route('/offres/{id}/postuler/suivi', name: 'postuler_suivi', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function ajouterAuSuivi(Request $request, Offre $offre): RedirectResponse
+    /**
+     * Un appel à l'IA : un seul à la fois pour l'offre, session libérée pour que les autres pages restent utilisables.
+     *
+     * @template T
+     *
+     * @param callable(): T $action
+     *
+     * @return T
+     */
+    private function generation(Request $request, Offre $offre, callable $action): mixed
     {
-        $metier = $this->metiers->find($request->request->getInt('metier'));
-        $variante = null === $metier ? null : $this->variantes->trouver($metier, $offre);
-        if (!$this->jetonValide($request, $offre) || null === $metier || null === $variante) {
-            $this->addFlash('erreur', 'Générez d\'abord le CV adapté et la lettre, puis ajoutez au suivi.');
+        return $this->verrou->pendant((int) $offre->getId(), function () use ($request, $action): mixed {
+            $request->getSession()->save();
+            set_time_limit(0);
 
-            return $this->redirectToRoute('postuler', ['id' => $offre->getId()]);
+            return $action();
+        });
+    }
+
+    /** @return array{0: Metier, 1: MessagePostuler} le métier demandé, créé ou complété ; rien n'est écrasé */
+    private function metierAvecCv(string $libelle): array
+    {
+        $metier = $this->bibliotheque->metierDeLibelle($libelle);
+        if (null === $metier) {
+            $metier = $this->bibliotheque->creerMetier($libelle);
+
+            return [$metier, MessagePostuler::succes(sprintf('Métier « %s » créé, avec son CV de base.', $metier->getLibelle()))];
         }
-        [$candidature, $creee] = $this->suivi->ajouter($offre, $variante);
-        $this->addFlash($creee ? 'succes' : 'info', $this->suivi->message($candidature, $variante, $creee));
-
-        return $this->redirectToRoute('suivi_detail', ['id' => $candidature->getId()]);
-    }
-
-    /** @param list<Metier> $metiers */
-    private function metierChoisi(Request $request, Offre $offre, array $metiers): ?Metier
-    {
-        $demande = $request->query->getInt('metier');
-        foreach ($metiers as $metier) {
-            if ($metier->getId() === $demande) {
-                return $metier;
-            }
+        if ($metier->aUnCvDeBase()) {
+            return [$metier, MessagePostuler::info(sprintf('Le métier « %s » existe déjà : il est sélectionné, son CV de base est inchangé.', $metier->getLibelle()))];
         }
+        $this->bibliotheque->genererBase($metier, false);
 
-        return $this->bibliotheque->metierCorrespondant($offre, $metiers);
+        return [$metier, MessagePostuler::succes(sprintf('CV de base généré pour « %s ».', $metier->getLibelle()))];
     }
 
-    private function jetonValide(Request $request, Offre $offre): bool
+    /** @throws ErreurBibliotheque */
+    private function metierDemande(Request $request): Metier
     {
-        return $this->isCsrfTokenValid('postuler-'.$offre->getId(), (string) $request->request->get('_token'));
+        return $this->metiers->find($request->request->getInt('metier'))
+            ?? throw new ErreurBibliotheque('Choisissez un métier, puis réessayez.');
     }
 
-    private function retour(Offre $offre, Metier $metier): RedirectResponse
+    /** @throws ErreurBibliotheque */
+    private function variante(Metier $metier, Offre $offre): VarianteCv
     {
-        return $this->redirectToRoute('postuler', ['id' => $offre->getId(), 'metier' => $metier->getId()]);
+        return $this->variantes->trouver($metier, $offre)
+            ?? throw new ErreurBibliotheque('Générez d\'abord le CV adapté et la lettre.');
     }
 }

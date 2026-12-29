@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Discussion;
 
+use App\Bibliotheque\VarianteCv;
 use App\Configuration\CoffreSecrets;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
-/** Le fil de la discussion et la session de Claude, en base. Tout texte est masqué (secrets connus) avant d'être conservé. */
+/** Le fil de la discussion, la session de Claude et l'offre dont on parle, en base. Tout texte est masqué (secrets connus) avant d'être conservé. */
 class HistoriqueDiscussion
 {
     public function __construct(
@@ -76,19 +77,93 @@ class HistoriqueDiscussion
 
     public function definirSession(?string $session): void
     {
-        $etat = $this->em->find(SessionDiscussion::class, SessionDiscussion::ID_UNIQUE);
+        $this->etat()->setSessionClaude($session);
+        $this->em->flush();
+    }
+
+    /** Faux : ce CV adapté (ou son offre) n'existe plus, rien n'est changé. */
+    public function poserContexte(int $varianteId): bool
+    {
+        $variante = $this->chercherVariante('v.id = :id', ['id' => $varianteId]);
+        if (null === $variante) {
+            return false;
+        }
+        $this->etat()->poserContexte($variante);
+        $this->em->flush();
+
+        return true;
+    }
+
+    public function retirerContexte(): void
+    {
+        $this->etat()->retirerContexte();
+        $this->em->flush();
+    }
+
+    /** Le CV adapté dont on parle ; null s'il n'y en a pas, ou s'il a été supprimé entre-temps. */
+    public function varianteEnContexte(): ?VarianteCv
+    {
+        return $this->chercherVariante('s.variante = v AND s.id = :id', ['id' => SessionDiscussion::ID_UNIQUE], ', '.SessionDiscussion::class.' s');
+    }
+
+    public function contexteNeuf(): bool
+    {
+        return $this->etatEnregistre()?->isContexteNeuf() ?? false;
+    }
+
+    public function marquerContexteUtilise(): void
+    {
+        $this->etatEnregistre()?->marquerContexteUtilise();
+        $this->em->flush();
+    }
+
+    public function contexteEnvoye(): ?string
+    {
+        return $this->etatEnregistre()?->getContexteEnvoye();
+    }
+
+    public function definirContexteEnvoye(?string $empreinte): void
+    {
+        $this->etat()->setContexteEnvoye($empreinte);
+        $this->em->flush();
+    }
+
+    /** Nouvelle discussion : fil, session et contexte sont effacés ; ce qui est déjà noté (propositions appliquées) reste noté. */
+    public function vider(): void
+    {
+        $this->em->createQuery('DELETE FROM '.MessageDiscussion::class.' m')->execute();
+        $etat = $this->etat();
+        $etat->setSessionClaude(null);
+        $etat->retirerContexte();
+        $etat->setContexteEnvoye(null);
+        $this->em->flush();
+    }
+
+    private function etatEnregistre(): ?SessionDiscussion
+    {
+        return $this->em->find(SessionDiscussion::class, SessionDiscussion::ID_UNIQUE);
+    }
+
+    private function etat(): SessionDiscussion
+    {
+        $etat = $this->etatEnregistre();
         if (null === $etat) {
             $etat = new SessionDiscussion();
             $this->em->persist($etat);
         }
-        $etat->setSessionClaude($session);
-        $this->em->flush();
+
+        return $etat;
     }
 
-    /** Nouvelle discussion : le fil et la session sont effacés ; ce qui est déjà noté (propositions appliquées) reste noté. */
-    public function vider(): void
+    /**
+     * La jointure sur l'offre écarte une variante dont l'offre a disparu (SQLite n'applique pas toujours les cascades).
+     *
+     * @param array<string, int> $parametres
+     */
+    private function chercherVariante(string $condition, array $parametres, string $autresTables = ''): ?VarianteCv
     {
-        $this->em->createQuery('DELETE FROM '.MessageDiscussion::class.' m')->execute();
-        $this->definirSession(null);
+        return $this->em->createQuery('SELECT v, o FROM '.VarianteCv::class.' v JOIN v.offre o'.$autresTables.' WHERE '.$condition)
+            ->setParameters($parametres)
+            ->getOneOrNullResult();
     }
 }

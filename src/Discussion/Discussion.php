@@ -17,6 +17,7 @@ class Discussion
     public const CV_TAILLE_MAX = 5 * 1024 * 1024;
     public const MESSAGE_MASQUE = 'Message masqué : il ressemblait à une clé ou à un jeton. Il n\'est pas conservé.';
     public const REFUS_SECRET = 'Je ne traite jamais de clé ni de jeton ici. Les clés se saisissent dans Réglages, qui les garde chiffrées.';
+    public const VARIANTE_INCONNUE = 'Ce CV adapté n\'existe plus : générez-le de nouveau avec « Postuler », puis revenez en discuter.';
     private const NOM_FICHIER_MAX = 80;
 
     public function __construct(
@@ -70,7 +71,20 @@ class Discussion
         $this->tour->jouer(PromptsDiscussion::analyseCv($texte));
     }
 
-    /** « Nouvelle discussion » : efface le fil et la session, rien de ce qui est noté n'est défait. */
+    /** La discussion porte désormais sur l'offre de ce CV adapté. Rien ne part vers l'IA. */
+    public function poserContexte(int $varianteId): void
+    {
+        if (!$this->historique->poserContexte($varianteId)) {
+            $this->historique->ajouter(RoleMessage::Information, self::VARIANTE_INCONNUE);
+        }
+    }
+
+    public function retirerContexte(): void
+    {
+        $this->historique->retirerContexte();
+    }
+
+    /** « Nouvelle discussion » : efface le fil, la session et le contexte, rien de ce qui est noté n'est défait. */
     public function nouvelle(): void
     {
         $this->historique->vider();

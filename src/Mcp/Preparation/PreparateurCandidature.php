@@ -59,11 +59,12 @@ class PreparateurCandidature
         $actuelles = DonneesCandidature::depuis($candidature);
         $champs = ChampsCandidature::normaliser($bruts);
         ChampsValides::aucunChamp($champs, 'Indiquez au moins un champ à modifier (statut, date_envoi, notes…).');
+        ChampsCandidature::refuserVerrouilles($candidature, $champs);
         $champs = ChampsCandidature::differences($actuelles, $champs);
         ChampsValides::aucunChamp($champs, sprintf('Aucun changement : ces valeurs sont déjà celles de la candidature n°%d.', $id));
         $futures = DonneesCandidature::depuis($candidature);
         ChampsCandidature::appliquer($futures, $champs);
-        $this->verifier($futures);
+        $this->verifier($futures, null === $candidature->getOffre() ? null : [DonneesCandidature::GROUPE_OFFRE_LIEE]);
 
         return new ElementProposition(
             Action::CANDIDATURE_MODIFIER,
@@ -108,11 +109,15 @@ class PreparateurCandidature
         return $offre;
     }
 
-    /** @throws ErreurMcp */
-    private function verifier(DonneesCandidature $donnees): void
+    /**
+     * @param list<string>|null $groupes groupes de validation ; null : toutes les contraintes
+     *
+     * @throws ErreurMcp
+     */
+    private function verifier(DonneesCandidature $donnees, ?array $groupes = null): void
     {
         $messages = [];
-        foreach ($this->validateur->validate($donnees) as $violation) {
+        foreach ($this->validateur->validate($donnees, groups: $groupes) as $violation) {
             $messages[] = (string) $violation->getMessage();
         }
         if ([] !== $messages) {

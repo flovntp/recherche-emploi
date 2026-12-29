@@ -15,6 +15,8 @@ use Symfony\Component\Clock\ClockInterface;
 class BibliothequeCv
 {
     public const LIBELLE_MAX = 200;
+    public const INSTRUCTIONS_MAX = 1000;
+    private const MESSAGE_FIGEE = 'Cette candidature est déjà envoyée : son CV et sa lettre ne se modifient plus, ils gardent la trace de ce qui a été envoyé.';
 
     public function __construct(
         private readonly RedacteurCv $redacteur,
@@ -53,7 +55,7 @@ class BibliothequeCv
      */
     public function libelleValide(string $libelle): string
     {
-        $libelle = trim((string) preg_replace('/\s+/u', ' ', $libelle));
+        $libelle = self::reduireEspaces($libelle);
         if ('' === $libelle || mb_strlen($libelle) > self::LIBELLE_MAX) {
             throw new ErreurBibliotheque(sprintf('Saisissez un métier de 1 à %d caractères.', self::LIBELLE_MAX));
         }
@@ -85,28 +87,42 @@ class BibliothequeCv
     /**
      * Adapte le CV de base à l'offre et rédige la lettre. Postuler de nouveau avec le même métier remplace la variante.
      *
-     * @throws ErreurBibliotheque métier sans CV de base, profil vide
+     * @throws ErreurBibliotheque instructions trop longues, métier sans CV de base, variante déjà envoyée, profil vide
      * @throws ErreurFournisseur
      */
-    public function postuler(Metier $metier, Offre $offre): VarianteCv
+    public function postuler(Metier $metier, Offre $offre, string $instructions = ''): VarianteCv
     {
+        $instructions = self::nettoyerTexte($instructions);
+        if (mb_strlen($instructions) > self::INSTRUCTIONS_MAX) {
+            throw new ErreurBibliotheque(sprintf('Les instructions ne doivent pas dépasser %d caractères.', self::INSTRUCTIONS_MAX));
+        }
         $base = $metier->getContenu();
         if (null === $base || !$metier->aUnCvDeBase()) {
             throw new ErreurBibliotheque('Ce métier n\'a pas encore de CV de base : générez-le d\'abord dans la bibliothèque.');
         }
-        $generee = $this->redacteur->variante($metier->getLibelle(), $base, $offre);
-        $variante = $this->variantes->trouver($metier, $offre) ?? new VarianteCv($metier, $offre, $this->horloge->now());
-        $variante->remplacer($generee->contenu, self::nettoyerLettre($generee->lettre), $generee->langue, $this->horloge->now());
+        $variante = $this->variantes->trouver($metier, $offre);
+        if (null !== $variante) {
+            $this->refuserSiFigee($variante);
+        }
+        $generee = $this->redacteur->variante($metier->getLibelle(), $base, $offre, $instructions);
+        $variante ??= new VarianteCv($metier, $offre, $this->horloge->now());
+        $variante->remplacer($generee->contenu, self::nettoyerTexte($generee->lettre), $generee->langue, $this->horloge->now());
+        $variante->definirInstructions($instructions);
         $this->em->persist($variante);
         $this->ecrireFichiers($variante);
 
         return $variante;
     }
 
-    /** Enregistre la lettre modifiée sur place et refait son PDF. */
+    /**
+     * Enregistre la lettre modifiée sur place et refait son PDF.
+     *
+     * @throws ErreurBibliotheque lettre vide, ou variante déjà envoyée
+     */
     public function enregistrerLettre(VarianteCv $variante, string $texte): void
     {
-        $texte = self::nettoyerLettre($texte);
+        $this->refuserSiFigee($variante);
+        $texte = self::nettoyerTexte($texte);
         if ('' === $texte) {
             throw new ErreurBibliotheque('La lettre ne peut pas être vide.');
         }
@@ -135,14 +151,30 @@ class BibliothequeCv
         return $trouve;
     }
 
-    /** Le doublon se juge sur le libellé normalisé, pas sur le dossier tronqué. */
-    private function refuserDoublon(string $libelle): void
+    /** Le métier de même nom, espaces et casse mis à part ; le nom se juge entier, pas sur le dossier tronqué. */
+    public function metierDeLibelle(string $libelle): ?Metier
     {
-        $cle = NomsFichiers::cle($libelle);
+        $cle = NomsFichiers::cle(self::reduireEspaces($libelle));
         foreach ($this->metiers->tous() as $existant) {
             if (NomsFichiers::cle($existant->getLibelle()) === $cle) {
-                throw new ErreurBibliotheque('Ce métier existe déjà dans la bibliothèque.');
+                return $existant;
             }
+        }
+
+        return null;
+    }
+
+    private function refuserDoublon(string $libelle): void
+    {
+        if (null !== $this->metierDeLibelle($libelle)) {
+            throw new ErreurBibliotheque('Ce métier existe déjà dans la bibliothèque.');
+        }
+    }
+
+    private function refuserSiFigee(VarianteCv $variante): void
+    {
+        if ($this->variantes->estFigee($variante)) {
+            throw new ErreurBibliotheque(self::MESSAGE_FIGEE);
         }
     }
 
@@ -158,7 +190,12 @@ class BibliothequeCv
         return $slug;
     }
 
-    private static function nettoyerLettre(string $texte): string
+    private static function reduireEspaces(string $texte): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $texte));
+    }
+
+    private static function nettoyerTexte(string $texte): string
     {
         return trim(str_replace(["\r\n", "\r"], "\n", $texte));
     }

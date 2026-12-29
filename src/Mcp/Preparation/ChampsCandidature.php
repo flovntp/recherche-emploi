@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Preparation;
 
+use App\Candidature\Candidature;
 use App\Candidature\DonneesCandidature;
 use App\Candidature\StatutCandidature;
 use App\Mcp\ErreurMcp;
@@ -31,6 +32,8 @@ final class ChampsCandidature
     ];
     private const LONGUEURS = ['entreprise' => 200, 'poste' => 300, 'lien_offre' => 500, 'source' => 100, 'contact' => 200, 'localisation' => 200, 'notes' => 10000];
     private const REMUNERATION_MAX = 1_000_000;
+    /** Repris de l'annonce : non modifiables quand une offre est liée à la candidature. */
+    private const VERROUILLES = ['entreprise', 'poste', 'lien_offre', 'source', 'localisation'];
 
     /**
      * @param array<string, mixed> $bruts valeurs reçues par l'outil, null pour un champ non fourni
@@ -63,6 +66,24 @@ final class ChampsCandidature
         }
 
         return $statut;
+    }
+
+    /**
+     * @param array<string, mixed> $champs champs d'une modification
+     *
+     * @throws ErreurMcp un champ repris de l'offre liée est demandé
+     */
+    public static function refuserVerrouilles(Candidature $candidature, array $champs): void
+    {
+        $refuses = array_intersect(self::VERROUILLES, array_keys($champs));
+        if (null !== $candidature->getOffre() && [] !== $refuses) {
+            throw new ErreurMcp(sprintf(
+                'La candidature n°%d est liée à une offre : %s viennent de l\'annonce et ne se modifient pas. Retirez : %s.',
+                (int) $candidature->getId(),
+                implode(', ', self::VERROUILLES),
+                implode(', ', $refuses),
+            ));
+        }
     }
 
     /** @param array<string, string|int> $champs */

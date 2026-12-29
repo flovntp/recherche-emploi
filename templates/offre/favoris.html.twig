@@ -13,7 +13,7 @@
         <p class="doux">{{ offres|length }} offre{{ offres|length > 1 ? 's' : '' }} en favori</p>
         <div class="pile" id="liste-offres">
             {% for offre in offres %}
-                {{ include('offre/_carte.html.twig', {analyse: analyses[offre.id] ?? null, sous_seuil: false, recherche: null, actionsConcordance: true, nouvelle: false, ecartable: false}) }}
+                {{ include('offre/_carte.html.twig', {analyse: analyses[offre.id] ?? null, sous_seuil: false, recherche: null, actionsConcordance: true, nouvelle: false, ecartable: false, depuis: 'favoris'}) }}
             {% endfor %}
         </div>
     {% endif %}

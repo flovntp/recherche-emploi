@@ -1,4 +1,5 @@
-{# Tableau de suivi (R15) : une seule boucle ; le CSS le transforme en cartes sous 640 px (data-label). Lignes vertes, rouges ou jaunes, toujours avec le libellé du statut. #}
+{# Tableau de suivi (R15) : une seule boucle ; le CSS le transforme en cartes sous 640 px (data-label). Lignes vertes, rouges ou jaunes, toujours avec le libellé du statut.
+   Toute la ligne ouvre la candidature : le lien de l'entreprise s'étend sur elle (.lien-ligne), « annonce » reste au-dessus. #}
 {% props candidatures, maintenant %}
 <div class="defile">
     <table class="tableau">
@@ -13,13 +14,13 @@
             {% for c in candidatures %}
                 {% set due = c.relanceDue(maintenant) %}
                 <tr class="{{ c.classeLigne(maintenant) }}">
-                    <td data-label="Entreprise" class="titre-carte"><a href="{{ path('suivi_detail', {id: c.id}) }}">{{ c.entreprise }}</a></td>
+                    <td data-label="Entreprise" class="titre-carte"><a class="lien-ligne" href="{{ path('suivi_detail', {id: c.id}) }}">{{ c.entreprise }}</a></td>
                     <td data-label="Intitulé">{{ c.intitule }}</td>
                     <td data-label="Statut"><twig:BadgeStatut :statut="c.statut.value" :relanceDue="due" /></td>
                     <td data-label="Relance prévue">{% if c.relancePrevue %}<strong>{{ c.relancePrevue|date('d/m/Y') }}{{ due ? ' · à relancer' : '' }}</strong>{% else %}—{% endif %}</td>
                     <td data-label="Date d'entretien">{{ c.dateEntretien ? c.dateEntretien|date('d/m/Y H:i') : '—' }}</td>
                     <td data-label="Date d'envoi" class="sec">{{ c.dateEnvoi ? c.dateEnvoi|date('d/m/Y') : '—' }}</td>
-                    <td data-label="Lien" class="sec">{% if c.lien %}<a href="{{ c.lien }}" target="_blank" rel="noopener noreferrer">annonce</a>{% else %}—{% endif %}</td>
+                    <td data-label="Lien" class="sec">{% if c.lien %}<a class="lien-annonce" href="{{ c.lien }}" target="_blank" rel="noopener noreferrer">annonce</a>{% else %}—{% endif %}</td>
                     <td data-label="Source" class="sec">{{ c.source ?: '—' }}</td>
                     <td data-label="Contact" class="sec">{{ c.contact ?: '—' }}</td>
                     <td data-label="Localisation" class="sec">{{ c.localisation ?: '—' }}</td>

@@ -1,0 +1,31 @@
+{# CV adapté, lettre, téléchargements et suivi. Variables : offre, variante, lettre, figee, candidature. #}
+{% import 'components/action_longue.html.twig' as al %}
+<div class="cartes resultat">
+    <section class="partie">
+        <h3>CV adapté</h3>
+        <div class="apercu-cv">{% include 'bibliotheque/_cv_corps.html.twig' with {contenu: variante.contenu, libelles: variante.libelles, niveau: 4} only %}</div>
+    </section>
+    <section class="partie">
+        <h3>Lettre de motivation</h3>
+        <form method="post" action="{{ path('postuler_lettre', {id: offre.id}) }}" class="pile" data-postuler-verrou {{ al.attributs('', '', 'Génération du PDF…') }}>
+            <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
+            <input type="hidden" name="metier" value="{{ variante.metier.id }}">
+            <div class="champ">
+                <textarea name="lettre" rows="16" required aria-label="Texte de la lettre"{% if figee %} readonly{% endif %}>{{ lettre ?? variante.lettre }}</textarea>
+            </div>
+            {% if not figee %}<button type="submit" class="bouton secondaire">Enregistrer la lettre</button>{% endif %}
+        </form>
+    </section>
+</div>
+
+<div class="rangee">
+    <twig:FichierTelechargeable :nom="variante.cvFichier|split('/')|last" :url="path('telecharger_cv_variante', {id: variante.id})" />
+    <twig:FichierTelechargeable :nom="variante.lettreFichier|split('/')|last" :url="path('telecharger_lettre', {id: variante.id})" />
+    {# Ouvre la discussion à propos de cette offre ; rien ne part vers l'IA. discussion_controller.js l'envoie hors du cadre « Postuler ». #}
+    <form method="post" action="{{ path('discussion_contexte') }}" data-turbo-frame="discussion" data-discussion-contexte>
+        <input type="hidden" name="_token" value="{{ csrf_token('discussion') }}">
+        <input type="hidden" name="variante" value="{{ variante.id }}">
+        <button type="submit" class="bouton secondaire" data-discussion-pose>{{ ux_icon('lucide:message-circle', {'aria-hidden': 'true'}) }} En discuter avec l'IA</button>
+    </form>
+</div>
+{{ include('postuler/_suivi.html.twig') }}

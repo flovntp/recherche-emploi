@@ -9,30 +9,36 @@
 
 {% block body %}
     {% set jeton = csrf_token('suivi' ~ candidature.id) %}
-    <div class="rangee entre">
-        <twig:BadgeStatut :statut="candidature.statut.value" :relanceDue="candidature.relanceDue(maintenant)" />
-    </div>
-    <h2>{{ candidature.entreprise }} · {{ candidature.intitule }}</h2>
+    {# Sous la carte de l'offre (h2), les autres cartes sont au même niveau ; sans offre, sous le titre de la page. #}
+    {% set niveau = offre ? 2 : 3 %}
+    {% if offre %}
+        {{ include('offre/_carte.html.twig', {sous_seuil: false, recherche: null, actionsConcordance: true, nouvelle: false, ecartable: false, depuis: 'suivi', candidature: candidature}) }}
+        {{ include('suivi/_resume.html.twig') }}
+    {% else %}
+        <div class="rangee entre">
+            <twig:BadgeStatut :statut="candidature.statut.value" :relanceDue="candidature.relanceDue(maintenant)" />
+        </div>
+        <h2>{{ candidature.entreprise }} · {{ candidature.intitule }}</h2>
+    {% endif %}
 
     <div class="cartes">
-        <twig:Carte titre="Informations" niveau="3">
+        <twig:Carte titre="Informations" :niveau="niveau">
             {{ form_start(formulaire, {attr: {class: 'pile'}}) }}
                 {{ form_errors(formulaire) }}
                 {{ form_rest(formulaire) }}
                 <button type="submit" class="bouton">Enregistrer</button>
             {{ form_end(formulaire, {render_rest: false}) }}
             {% if candidature.variante %}
-                <p class="petit">
-                    CV et lettre liés : <a href="{{ path('telecharger_cv_variante', {id: candidature.variante.id}) }}">{{ candidature.nomCv }}</a>
-                    {% if candidature.offre %} · <a href="{{ path('postuler', {id: candidature.offre.id, metier: candidature.variante.metier.id}) }}">Revoir la candidature</a>{% endif %}
-                </p>
-            {% elseif candidature.offre and candidature.statut.value == 'À envoyer' %}
-                <p class="petit"><a href="{{ path('postuler', {id: candidature.offre.id}) }}">Préparer le CV et la lettre</a></p>
+                <p class="petit">CV et lettre liés : <a href="{{ path('telecharger_cv_variante', {id: candidature.variante.id}) }}">{{ candidature.nomCv }}</a></p>
+            {% endif %}
+            {# La carte de l'offre propose Postuler ou Revoir ; seule une offre expirée, pas encore envoyée, garde un lien ici. #}
+            {% if offre and offre.expiree and not candidature.statut.estEnvoyee %}
+                <p class="petit"><a href="{{ path('postuler', {id: offre.id}) }}">{{ candidature.variante ? 'Revoir la candidature' : 'Préparer le CV et la lettre' }}</a></p>
             {% endif %}
         </twig:Carte>
 
         <div class="pile">
-            <twig:Carte titre="Historique des échanges" niveau="3">
+            <twig:Carte titre="Historique des échanges" :niveau="niveau">
                 <form method="post" action="{{ path('suivi_echange', {id: candidature.id}) }}" class="pile">
                     <input type="hidden" name="_token" value="{{ jeton }}">
                     <label class="champ">Ajouter un échange
@@ -43,7 +49,7 @@
                 <twig:HistoriqueEchanges :echanges="candidature.echanges" />
             </twig:Carte>
 
-            <twig:Carte titre="Brouillon de relance par l'IA" niveau="3">
+            <twig:Carte titre="Brouillon de relance par l'IA" :niveau="niveau">
                 {% import 'components/action_longue.html.twig' as al %}
                 <p class="doux petit">L'IA rédige un texte à relire : il n'est jamais envoyé ni enregistré.</p>
                 <form method="post" action="{{ path('suivi_brouillon', {id: candidature.id}) }}" {{ al.attributs('{fournisseur} rédige votre relance', 'quelques dizaines de secondes', 'Rédaction…', 'sparkles') }}>

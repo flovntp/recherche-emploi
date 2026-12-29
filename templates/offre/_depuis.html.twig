@@ -1,0 +1,2 @@
+{# Écran d'où part l'action (« suivi » ou « favoris »), pour y revenir sans Turbo ; absent sur /offres. Variable : depuis. #}
+{% if depuis|default(null) %}<input type="hidden" name="depuis" value="{{ depuis }}">{% endif %}

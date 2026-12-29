@@ -1,0 +1,14 @@
+{# Créer un CV de base sur place. Variables : offre, metiers, metier, libelleMetier. #}
+{% import 'components/action_longue.html.twig' as al %}
+{% set refuse = app.request.request.has('libelle') %}
+{% set sans_cv = metier and not metier.aUnCvDeBase %}
+<details class="depliant" data-postuler-verrou{% if metiers is empty or sans_cv or refuse %} open{% endif %}>
+    <summary>Créer un CV de base pour ce poste</summary>
+    <form method="post" action="{{ path('postuler_metier', {id: offre.id}) }}" class="pile" {{ al.attributs('{fournisseur} rédige votre CV de base', '1 à 2 minutes', 'Création…', 'briefcase') }}>
+        <input type="hidden" name="_token" value="{{ csrf_token('postuler-' ~ offre.id) }}">
+        <label class="champ">Nom du métier
+            <input type="text" name="libelle" id="postuler-libelle-{{ offre.id }}" maxlength="200" required value="{{ sans_cv and not refuse ? metier.libelle : libelleMetier }}">
+        </label>
+        <button type="submit" class="bouton {{ metier and metier.aUnCvDeBase ? 'secondaire' }}">Créer ce CV de base</button>
+    </form>
+</details>

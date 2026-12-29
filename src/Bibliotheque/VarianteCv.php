@@ -39,6 +39,10 @@ class VarianteCv
     #[ORM\Column(type: Types::STRING, length: 50, nullable: true)]
     private ?string $langue = null;
 
+    /** Instructions libres du candidat pour la dernière génération. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $instructions = null;
+
     #[ORM\Column(type: Types::STRING, length: 300)]
     private string $cvFichier = '';
 
@@ -83,6 +87,16 @@ class VarianteCv
     public function getLangue(): ?string
     {
         return $this->langue;
+    }
+
+    public function getInstructions(): ?string
+    {
+        return $this->instructions;
+    }
+
+    public function definirInstructions(string $instructions): void
+    {
+        $this->instructions = '' === $instructions ? null : $instructions;
     }
 
     /** @return array<string, string> intitulés des rubriques, dans la langue de l'annonce */

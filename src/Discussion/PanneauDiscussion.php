@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Discussion;
 
+use App\Bibliotheque\VarianteCv;
 use App\Ia\ErreurFournisseur;
 use App\Ia\RegistreFournisseurs;
 use App\Mcp\Proposition\PropositionEcriture;
+use App\Offre\Offre;
 use Doctrine\ORM\EntityManagerInterface;
 
 /** Tout ce que le gabarit du panneau affiche : fil, cartes des propositions, nom du fournisseur et ses limites. */
@@ -22,14 +24,17 @@ class PanneauDiscussion
     ) {
     }
 
-    /** @return array{lignes: list<array{message: MessageDiscussion, vue: ?VueProposition}>, fournisseur: string, sansMcp: bool, reessayable: bool} */
+    /** @return array{lignes: list<array{message: MessageDiscussion, vue: ?VueProposition}>, fournisseur: string, sansMcp: bool, reessayable: bool, contexte: ?array{offre: Offre, variante: VarianteCv}, contexteNeuf: bool} */
     public function donnees(): array
     {
         $messages = $this->historique->messages();
         $dernier = [] === $messages ? null : $messages[array_key_last($messages)];
         $envoye = $this->historique->dernierMessageUtilisateur();
+        $variante = $this->historique->varianteEnContexte();
 
         return [
+            'contexte' => null === $variante ? null : ['offre' => $variante->getOffre(), 'variante' => $variante],
+            'contexteNeuf' => null !== $variante && $this->historique->contexteNeuf(),
             'lignes' => array_map(fn (MessageDiscussion $m): array => ['message' => $m, 'vue' => $this->vue($m)], $messages),
             'fournisseur' => $this->nomFournisseur(),
             'sansMcp' => $this->fournisseurSansMcp(),

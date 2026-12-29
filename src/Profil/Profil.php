@@ -78,6 +78,12 @@ class Profil
         $this->questions = new ArrayCollection();
     }
 
+    /** Sans expérience ni résumé, il n'y a rien à mettre dans un CV. */
+    public function sansMatierePourUnCv(): bool
+    {
+        return $this->experiences->isEmpty() && null === $this->resume;
+    }
+
     public function getNomComplet(): ?string
     {
         return $this->nomComplet;
