@@ -11,7 +11,10 @@
   --largeur-nav: 13rem; --hauteur-nav: 58px; --cible: 44px; --bouton: 36px;
   /* Panneau de discussion sur ordinateur : largeur choisie à la poignée, bornée pour que l'écran derrière reste utilisable. */
   --largeur-discussion: 400px; --largeur-panneau: clamp(360px, var(--largeur-discussion), calc(100vw - var(--largeur-nav) - 26rem));
+  /* Place de l'heure et de la batterie ; nulle tant que la page ne couvre pas tout l'écran (haut_ecran.js). */
+  --marge-haut: 0px;
 }
+html[data-plein-ecran] { --marge-haut: env(safe-area-inset-top); }
 @media (prefers-color-scheme: dark) {
   :root { --fond: #121416; --surface: #1E2124; --texte: #E8EAED; --doux: #A0A6AD; --bord: #33373B;
           --accent: #5FC2B0; --accent-texte: #0B1715; --accent-doux: #17302B; --alerte: #F2B8B5; --ok: #7FD49A;
@@ -30,7 +33,7 @@ a { color: var(--accent); }
 
 /* Mise en page : barre d'onglets en bas jusqu'à 640 px, barre latérale au-delà. */
 .principal { min-height: 100vh; min-width: 0; padding-bottom: calc(var(--hauteur-nav) + env(safe-area-inset-bottom)); }
-.barre { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: 0 1rem; background: var(--surface);
+.barre { display: flex; align-items: center; gap: .75rem; min-height: calc(3.25rem + var(--marge-haut)); padding: var(--marge-haut) 1rem 0; background: var(--surface);
          border-bottom: 1px solid var(--bord); position: sticky; top: 0; z-index: 2; }
 /* Chevron de retour : rapproché du bord, à la place habituelle sur téléphone. */
 .barre .bouton.retour { flex: none; width: var(--bouton); padding: 0; margin-left: -.375rem; border-color: transparent; }
@@ -270,7 +273,7 @@ a { color: var(--accent); }
 .titre-etape { font-size: 1.0625rem; }
 .titre-etape:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
 /* Source visée par un lien (« Connecter France Travail ») : sa carte s'entoure, sous la barre d'écran collante. */
-.titre-source, #notifications, [data-postuler-messages], [data-discussion-pose] { scroll-margin-top: 5.5rem; }
+.titre-source, #notifications, [data-postuler-messages], [data-discussion-pose] { scroll-margin-top: calc(5.5rem + var(--marge-haut)); }
 .titre-source:focus { outline: none; }
 .carte:has(.titre-source:focus) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .copie { display: flex; gap: 8px; align-items: center; background: var(--gris-fond); border-radius: 8px; padding: 4px 4px 4px .75rem; }
@@ -288,7 +291,7 @@ a { color: var(--accent); }
 .discussion { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
 .discussion[hidden] { display: none; }
 .discussion turbo-frame { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.disc-tete { display: flex; align-items: center; gap: 8px; min-height: 3.5rem; padding: 8px .6875rem; border-bottom: 1px solid var(--bord); flex: none; }
+.disc-tete { display: flex; align-items: center; gap: 8px; min-height: calc(3.5rem + var(--marge-haut)); padding: calc(8px + var(--marge-haut)) .6875rem 8px; border-bottom: 1px solid var(--bord); flex: none; }
 .disc-titres { flex: 1; min-width: 0; }
 .disc-titres h2 { margin: 0; font-size: 1.0625rem; line-height: 1.2; }
 .disc-titres p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

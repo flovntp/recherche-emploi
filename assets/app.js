@@ -8,12 +8,14 @@ import './stimulus_bootstrap.js';
 import './styles/app.css';
 import { cache } from '@hotwired/turbo';
 import { brancherFilRetour } from './fil_retour.js';
+import { brancherHautEcran } from './haut_ecran.js';
 import { brancherHauteursOffres } from './hauteurs_offres.js';
 import { brancherLiensSafari } from './liens_safari.js';
 import { brancherRetraitOffre } from './retrait_offre.js';
 
 console.log('This log comes from assets/app.js - welcome to AssetMapper! 🎉');
 
+brancherHautEcran();
 brancherLiensSafari();
 brancherFilRetour();
 brancherRetraitOffre();
