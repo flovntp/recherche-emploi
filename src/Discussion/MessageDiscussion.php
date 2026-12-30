@@ -10,12 +10,17 @@ use Doctrine\ORM\Mapping as ORM;
 /** Une ligne du fil de discussion, conservée en base. Le texte a toujours été passé par le masquage des secrets. */
 #[ORM\Entity]
 #[ORM\Table(name: 'discussion_message')]
+#[ORM\Index(name: 'idx_discussion_message_conversation', columns: ['conversation_id'])]
 class MessageDiscussion
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: Types::INTEGER)]
     private ?int $id = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?SessionDiscussion $conversation = null;
 
     #[ORM\Column(type: Types::STRING, length: 20, enumType: RoleMessage::class)]
     private RoleMessage $role;
@@ -41,6 +46,11 @@ class MessageDiscussion
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function ranger(SessionDiscussion $conversation): void
+    {
+        $this->conversation = $conversation;
     }
 
     public function getRole(): RoleMessage

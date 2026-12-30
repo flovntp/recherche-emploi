@@ -7,6 +7,7 @@ namespace App\Tests\Discussion;
 use App\Bibliotheque\Metier;
 use App\Bibliotheque\VarianteCv;
 use App\Configuration\CoffreSecrets;
+use App\Discussion\Conversations;
 use App\Discussion\HistoriqueDiscussion;
 use App\Offre\Concordance\AnalyseConcordance;
 use App\Offre\EnregistreurOffres;
@@ -16,6 +17,7 @@ use App\Tests\Bibliotheque\BibliothequeCvTest;
 use App\Tests\Support\FournisseurFactice;
 use App\Tests\Support\FournisseurMcpFactice;
 use App\Tests\Support\NavigateurTestCase;
+use Doctrine\DBAL\Connection;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -25,6 +27,8 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 abstract class BaseContexteOffreTestCase extends NavigateurTestCase
 {
+    use LitConversations;
+
     protected const OUVERTURE = '<contexte_offre>';
     protected const FERMETURE = '</contexte_offre>';
     protected const LETTRE = "Madame, Monsieur,\n\nMa lettre fictive pour Acme.\n\nCordialement,";
@@ -128,13 +132,29 @@ abstract class BaseContexteOffreTestCase extends NavigateurTestCase
 
     protected function historique(): HistoriqueDiscussion
     {
-        return new HistoriqueDiscussion($this->em(), new MockClock('2026-12-27 10:00:00'), static::getContainer()->get(CoffreSecrets::class));
+        return new HistoriqueDiscussion($this->em(), new MockClock('2026-12-27 10:00:00'), static::getContainer()->get(CoffreSecrets::class), new Conversations($this->em()));
     }
 
-    /** @return array{variante_id: ?string, contexte_envoye: ?string} l'état du contexte en base (tout à null sans session) */
+    protected function connexionDiscussion(): Connection
+    {
+        return $this->em()->getConnection();
+    }
+
+    /** Ouvre cette conversation (elle devient la courante). */
+    protected function ouvrirConversation(int $id, ?string $jeton = null): void
+    {
+        $this->envoyerADiscussion('/conversations/'.$id.'/ouvrir', [], $jeton);
+    }
+
+    protected function supprimerConversation(int $id, ?string $jeton = null): void
+    {
+        $this->envoyerADiscussion('/conversations/'.$id.'/supprimer', [], $jeton);
+    }
+
+    /** @return array{variante_id: ?string, contexte_envoye: ?string} l'état du contexte de la conversation courante en base (tout à null sans session) */
     protected function etatContexte(): array
     {
-        $ligne = $this->em()->getConnection()->fetchAssociative('SELECT variante_id, contexte_envoye FROM discussion_session WHERE id = 1');
+        $ligne = $this->em()->getConnection()->fetchAssociative('SELECT variante_id, contexte_envoye FROM discussion_session ORDER BY rang DESC, id DESC LIMIT 1');
 
         return false === $ligne ? ['variante_id' => null, 'contexte_envoye' => null] : $ligne;
     }
@@ -147,7 +167,7 @@ abstract class BaseContexteOffreTestCase extends NavigateurTestCase
     /** Le sujet en base (null sans session ou sans sujet). */
     protected function sujetEnBase(): ?string
     {
-        $sujet = $this->em()->getConnection()->fetchOne('SELECT sujet FROM discussion_session WHERE id = 1');
+        $sujet = $this->em()->getConnection()->fetchOne('SELECT sujet FROM discussion_session ORDER BY rang DESC, id DESC LIMIT 1');
 
         return false === $sujet ? null : $sujet;
     }

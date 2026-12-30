@@ -12,7 +12,7 @@ final readonly class SujetDiscussion
 {
     public const OFFRE = 'offre';
     public const CANDIDATURE = 'candidature';
-    private const PAGE = 'page';
+    public const PAGE = 'page';
     /** Neuf chiffres au plus : l'identifiant tient dans un entier de la base. */
     private const FORME = '/\A(?:(offre|candidature):([1-9][0-9]{0,8})|page:([a-z-]+))\z/';
 

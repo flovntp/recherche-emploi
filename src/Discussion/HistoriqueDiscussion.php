@@ -11,19 +11,21 @@ use App\Offre\Offre;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
-/** Le fil de la discussion, la session de Claude et le sujet dont on parle, en base. Tout texte est masqué (secrets connus) avant d'être conservé. */
+/** Le fil de la conversation courante (Conversations), sa session de Claude et le sujet dont on y parle. Tout texte est masqué (secrets connus) avant d'être conservé. */
 class HistoriqueDiscussion
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
         private readonly CoffreSecrets $coffre,
+        private readonly Conversations $conversations,
     ) {
     }
 
     public function ajouter(RoleMessage $role, string $texte, ?int $propositionId = null): MessageDiscussion
     {
         $message = new MessageDiscussion($role, $this->coffre->masquer($texte), $this->horloge->now(), $propositionId);
+        $message->ranger($this->conversations->courante());
         $this->em->persist($message);
         $this->em->flush();
 
@@ -33,7 +35,7 @@ class HistoriqueDiscussion
     /** @return list<MessageDiscussion> du plus ancien au plus récent */
     public function messages(): array
     {
-        return array_values($this->em->getRepository(MessageDiscussion::class)->findBy([], ['id' => 'ASC']));
+        return array_values($this->em->getRepository(MessageDiscussion::class)->findBy(['conversation' => $this->conversations->courante()], ['id' => 'ASC']));
     }
 
     /** @return list<MessageDiscussion> les $nombre derniers échanges (utilisateur, CV, assistant), du plus ancien au plus récent */
@@ -55,6 +57,7 @@ class HistoriqueDiscussion
         return null;
     }
 
+    /** Cherche dans toutes les conversations. */
     public function afficheProposition(int $id): bool
     {
         return null !== $this->em->getRepository(MessageDiscussion::class)->findOneBy(['role' => RoleMessage::Proposition, 'propositionId' => $id]);
@@ -74,23 +77,27 @@ class HistoriqueDiscussion
 
     public function session(): ?string
     {
-        return $this->em->find(SessionDiscussion::class, SessionDiscussion::ID_UNIQUE)?->getSessionClaude();
+        return $this->conversations->courante()->getSessionClaude();
     }
 
     public function definirSession(?string $session): void
     {
-        $this->etat()->setSessionClaude($session);
+        $this->conversations->courante()->setSessionClaude($session);
         $this->em->flush();
     }
 
-    /** Faux : ce CV adapté (ou son offre) n'existe plus, rien n'est changé. */
+    /** Ouvre la conversation de l'offre de ce CV. Faux : ce CV adapté (ou son offre) n'existe plus, rien n'est changé. */
     public function poserContexte(int $varianteId): bool
     {
-        $variante = $this->chercherVariante('v.id = :id', ['id' => $varianteId]);
+        $variante = $this->em->createQuery('SELECT v, o FROM '.VarianteCv::class.' v JOIN v.offre o WHERE v.id = :id')
+            ->setParameter('id', $varianteId)
+            ->getOneOrNullResult();
         if (null === $variante) {
             return false;
         }
-        $this->etat()->poserContexte($variante);
+        $offre = $variante->getOffre();
+        $this->conversations->ouvrirSujet(SujetDiscussion::offre((int) $offre->getId()), ContexteResolu::offre($offre, $variante)->libelle())
+            ->poserContexte($variante);
         $this->em->flush();
 
         return true;
@@ -104,14 +111,9 @@ class HistoriqueDiscussion
         if (null === $contexte) {
             return false;
         }
-        $offre = $contexte->offre?->getId();
-        // La même offre que celle du CV adapté en contexte : on garde le CV choisi.
-        if (null !== $offre && $this->varianteEnContexte()?->getOffre()->getId() === $offre) {
-            return true;
-        }
         // Une candidature liée à une offre revient à parler de l'offre.
-        $this->etat()->poserSujet(null === $offre ? $sujet : SujetDiscussion::offre($offre));
-        $this->em->flush();
+        $offre = $contexte->offre?->getId();
+        $this->conversations->ouvrirSujet(null === $offre ? $sujet : SujetDiscussion::offre($offre), $contexte->libelle());
 
         return true;
     }
@@ -123,54 +125,52 @@ class HistoriqueDiscussion
         if (null !== $variante) {
             return ContexteResolu::offre($variante->getOffre(), $variante);
         }
-        $sujet = SujetDiscussion::lire($this->etatEnregistre()?->getSujet() ?? '');
+        $sujet = SujetDiscussion::lire($this->conversations->courante()->getSujet() ?? '');
 
         return null === $sujet ? null : $this->resoudre($sujet);
     }
 
     public function retirerContexte(): void
     {
-        $this->etat()->retirerContexte();
-        $this->em->flush();
+        $this->conversations->quitterSujet();
     }
 
     /** Le CV adapté dont on parle ; null s'il n'y en a pas, ou s'il a été supprimé entre-temps. */
     public function varianteEnContexte(): ?VarianteCv
     {
-        return $this->chercherVariante('s.variante = v AND s.id = :id', ['id' => SessionDiscussion::ID_UNIQUE], ', '.SessionDiscussion::class.' s');
+        return $this->conversations->varianteDe($this->conversations->courante());
     }
 
     public function contexteNeuf(): bool
     {
-        return $this->etatEnregistre()?->isContexteNeuf() ?? false;
+        return $this->conversations->courante()->isContexteNeuf();
     }
 
     public function marquerContexteUtilise(): void
     {
-        $this->etatEnregistre()?->marquerContexteUtilise();
+        $this->conversations->courante()->marquerContexteUtilise();
         $this->em->flush();
     }
 
     public function contexteEnvoye(): ?string
     {
-        return $this->etatEnregistre()?->getContexteEnvoye();
+        return $this->conversations->courante()->getContexteEnvoye();
     }
 
     public function definirContexteEnvoye(?string $empreinte): void
     {
-        $this->etat()->setContexteEnvoye($empreinte);
+        $this->conversations->courante()->setContexteEnvoye($empreinte);
         $this->em->flush();
     }
 
-    /** Nouvelle discussion : fil, session et contexte sont effacés ; ce qui est déjà noté (propositions appliquées) reste noté. */
-    public function vider(): void
+    /** Titre proposé par l'IA : nettoyé, et ignoré s'il n'en reste rien. */
+    public function definirTitre(string $titre): void
     {
-        $this->em->createQuery('DELETE FROM '.MessageDiscussion::class.' m')->execute();
-        $etat = $this->etat();
-        $etat->setSessionClaude(null);
-        $etat->retirerContexte();
-        $etat->setContexteEnvoye(null);
-        $this->em->flush();
+        $propre = TitreIa::nettoyer($titre, $this->coffre);
+        if (null !== $propre) {
+            $this->conversations->courante()->setTitre($propre);
+            $this->em->flush();
+        }
     }
 
     /** findOneBy interroge la base : une ligne supprimée n'est pas reprise de la mémoire de Doctrine. */
@@ -197,33 +197,5 @@ class HistoriqueDiscussion
     private function surOffre(Offre $offre): ContexteResolu
     {
         return ContexteResolu::offre($offre, $this->em->getRepository(VarianteCv::class)->derniere($offre));
-    }
-
-    private function etatEnregistre(): ?SessionDiscussion
-    {
-        return $this->em->find(SessionDiscussion::class, SessionDiscussion::ID_UNIQUE);
-    }
-
-    private function etat(): SessionDiscussion
-    {
-        $etat = $this->etatEnregistre();
-        if (null === $etat) {
-            $etat = new SessionDiscussion();
-            $this->em->persist($etat);
-        }
-
-        return $etat;
-    }
-
-    /**
-     * La jointure sur l'offre écarte une variante dont l'offre a disparu (SQLite n'applique pas toujours les cascades).
-     *
-     * @param array<string, int> $parametres
-     */
-    private function chercherVariante(string $condition, array $parametres, string $autresTables = ''): ?VarianteCv
-    {
-        return $this->em->createQuery('SELECT v, o FROM '.VarianteCv::class.' v JOIN v.offre o'.$autresTables.' WHERE '.$condition)
-            ->setParameters($parametres)
-            ->getOneOrNullResult();
     }
 }

@@ -19,6 +19,9 @@ final class ReferencesExtension extends AbstractExtension
     /** Neuf chiffres au plus : le numéro tient dans un entier de la base. */
     private const FORME = '/\b((offre|candidature|suivi)s?[\s\x{00A0}\x{202F}]+n[°º][\s\x{00A0}\x{202F}]*([1-9][0-9]{0,8}))(?![0-9])/iu';
 
+    /** « **texte** » sur une seule ligne ; des étoiles non fermées restent du texte. */
+    private const GRAS = '/\*\*(?=[^\s*])((?:(?!\*\*)[^\n])+?)(?<!\s)\*\*/u';
+
     public function __construct(private readonly EntityManagerInterface $em)
     {
     }
@@ -28,8 +31,24 @@ final class ReferencesExtension extends AbstractExtension
         return [new TwigFilter('references', $this->morceaux(...))];
     }
 
-    /** @return list<array{texte: string, route: ?string, id: ?int}> */
+    /** @return list<array{texte: string, route: ?string, id: ?int, gras: bool}> */
     public function morceaux(string $texte): array
+    {
+        $morceaux = [];
+        // Les parties de rang impair sont celles que les étoiles entouraient.
+        foreach (preg_split(self::GRAS, $texte, -1, \PREG_SPLIT_DELIM_CAPTURE) ?: [$texte] as $rang => $partie) {
+            foreach ($this->liens($partie) as $morceau) {
+                if ('' !== $morceau['texte']) {
+                    $morceaux[] = [...$morceau, 'gras' => 1 === $rang % 2];
+                }
+            }
+        }
+
+        return $morceaux;
+    }
+
+    /** @return list<array{texte: string, route: ?string, id: ?int}> */
+    private function liens(string $texte): array
     {
         $morceaux = [];
         $position = 0;

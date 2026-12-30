@@ -40,7 +40,7 @@ final readonly class ContexteResolu
     {
         return match (true) {
             null !== $this->offre => implode(' · ', array_filter([$this->offre->getIntitule(), $this->offre->getEntreprise()])),
-            null !== $this->candidature => $this->candidature->getEntreprise().' · '.$this->candidature->getIntitule(),
+            null !== $this->candidature => $this->candidature->getIntitule().' · '.$this->candidature->getEntreprise(),
             default => 'page '.$this->page?->libelle(),
         };
     }

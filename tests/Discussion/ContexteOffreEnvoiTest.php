@@ -128,7 +128,7 @@ final class ContexteOffreEnvoiTest extends BaseContexteOffreTestCase
         self::assertFalse($this->contientLeBloc(2));
     }
 
-    public function testApresUnRetraitLeMessageSuivantPrevientUneSeuleFoisQueLOffreNEstPlusLeSujet(): void
+    public function testApresUnRetraitLaConversationGeneraleEstNeuveSansSessionNiPhraseDeRetrait(): void
     {
         $this->poserContexte();
         $this->ecrire();
@@ -137,10 +137,11 @@ final class ContexteOffreEnvoiTest extends BaseContexteOffreTestCase
         $this->ecrire('Parlons d\'autre chose.');
         $this->ecrire('Encore une question.');
 
-        self::assertStringStartsWith(self::FIN_DU_CONTEXTE, $this->recu(1));
-        self::assertStringContainsString('Parlons d\'autre chose.', $this->recu(1));
+        self::assertSame('Parlons d\'autre chose.', $this->recu(1), 'la conversation de l\'offre est rangée : rien à retirer dans la nouvelle');
+        self::assertNull($this->claude()->sessions[1], 'la session de Claude de l\'offre n\'est pas reprise');
         self::assertFalse($this->contientLeBloc(1));
         self::assertSame('Encore une question.', $this->recu(2));
+        self::assertSame(FournisseurMcpFactice::SESSION, $this->claude()->sessions[2]);
     }
 
     public function testUneAnnoncePiegeeNeFermePasLaBalise(): void
@@ -184,13 +185,12 @@ final class ContexteOffreEnvoiTest extends BaseContexteOffreTestCase
         self::assertSame((string) $this->variante->getId(), (string) $this->etatContexte()['variante_id']);
     }
 
-    public function testNouvelleDiscussionPuisNouveauContexteRenvoieLeBlocSansReprendreLaSession(): void
+    public function testNouvelleDiscussionRenvoieLeBlocDuMemeCvSansReprendreLaSession(): void
     {
         $this->poserContexte();
         $this->ecrire();
 
         $this->nouvelleDiscussion();
-        $this->poserContexte();
         $this->ecrire('On recommence.');
 
         self::assertTrue($this->contientLeBloc(1));

@@ -21,22 +21,24 @@
         </button>
         <div class="disc-titres">
             <h2 id="disc-titre" aria-label="Discussion avec {{ fournisseur }}">Discussion</h2>
-            <p class="doux petit" aria-hidden="true">avec {{ fournisseur }}</p>
+            {% if conversation.vide %}
+                <p class="doux petit" aria-hidden="true">avec {{ fournisseur }}</p>
+            {% else %}
+                <p class="doux petit" title="{{ conversation.titre }}">{{ conversation.titre }}</p>
+            {% endif %}
         </div>
-        <button class="bouton secondaire icone nouvelle" type="button" data-action="discussion#demanderNouvelle" aria-controls="disc-confirmation" aria-label="Nouvelle discussion" title="Nouvelle discussion">
-            {{ ux_icon('lucide:square-pen', {'aria-hidden': 'true'}) }}
-        </button>
-    </div>
-
-    <div class="bandeau alerte pile disc-bandeau" id="disc-confirmation" role="group" aria-label="Confirmer la nouvelle discussion" data-discussion-target="confirmation" hidden>
-        <span>Repartir de zéro ? L'historique de la discussion sera effacé. Ce qui est déjà noté reste noté.</span>
-        <div class="actions-carte">
-            <form method="post" action="{{ path('discussion_nouvelle') }}" data-discussion-nouvelle>
-                <input type="hidden" name="_token" value="{{ jeton }}">
-                <button class="bouton danger" type="submit">Effacer l'historique</button>
-            </form>
-            <button class="bouton secondaire" type="button" data-action="discussion#garderHistorique">Garder</button>
-        </div>
+        <form method="get" action="{{ path('discussion_historique') }}">
+            <button class="bouton secondaire icone" type="submit" aria-label="Historique des discussions" title="Historique des discussions" data-discussion-verrou>
+                {{ ux_icon('lucide:history', {'aria-hidden': 'true'}) }}
+            </button>
+        </form>
+        <form method="post" action="{{ path('discussion_nouvelle') }}" data-discussion-choix>
+            {{ include('discussion/_champs.html.twig') }}
+            <button class="bouton secondaire icone nouvelle" type="submit" aria-label="Nouvelle discussion" title="Nouvelle discussion"
+                    {{ conversation.vide ? 'disabled' : 'data-discussion-verrou' }}>
+                {{ ux_icon('lucide:square-pen', {'aria-hidden': 'true'}) }}
+            </button>
+        </form>
     </div>
 
     {% if sansMcp %}
@@ -64,9 +66,9 @@
     <div class="disc-pied">
         <div class="retour disc-annonce" id="disc-attente" role="status" data-discussion-target="attente" data-texte="{{ fournisseur }} réfléchit…"></div>
         {% if contexte %}{{ include('discussion/_contexte.html.twig', {contexte: contexte, jeton: jeton}) }}{% endif %}
-        <form id="disc-formulaire" method="post" action="{{ path('discussion_message') }}" data-discussion-target="formulaire"
+        <form id="disc-formulaire" method="post" action="{{ path('discussion_message') }}" data-discussion-target="formulaire" data-conversation="{{ conversation.id }}"
               data-action="submit->discussion#verifier turbo:submit-start->discussion#debutEnvoi turbo:submit-end->discussion#finEnvoi keydown->discussion#touche">
-            <input type="hidden" name="_token" value="{{ jeton }}">
+            {{ include('discussion/_champs.html.twig') }}
             <div class="disc-saisie">
                 <label class="bouton secondaire joindre" title="Joindre un CV (PDF, 5 Mo au plus)">
                     {{ ux_icon('lucide:paperclip', {'aria-hidden': 'true'}) }}<span class="sr-only">Joindre un CV en PDF (5 Mo au plus)</span>
@@ -78,7 +80,7 @@
         </form>
         <form id="disc-cv" method="post" action="{{ path('discussion_cv') }}" enctype="multipart/form-data" data-discussion-target="formulaireCv"
               data-action="turbo:submit-start->discussion#debutCv turbo:submit-end->discussion#finEnvoi">
-            <input type="hidden" name="_token" value="{{ jeton }}">
+            {{ include('discussion/_champs.html.twig') }}
         </form>
         <p class="doux petit" id="disc-aide">Entrée envoie · Maj+Entrée : nouvelle ligne · ne collez pas de clé ici (Réglages).</p>
     </div>

@@ -120,7 +120,7 @@ final class SujetDiscussionTest extends BaseContexteOffreTestCase
         $this->poserSujet('offre:abc');
 
         self::assertSame((string) $this->variante->getId(), (string) $this->etatContexte()['variante_id']);
-        self::assertNull($this->sujetEnBase());
+        self::assertSame('offre:'.$this->offre->getId(), $this->sujetEnBase(), 'le sujet de l\'offre du CV adapté est inchangé');
     }
 
     public function testUnJetonFauxNePoseAucunSujet(): void
@@ -131,35 +131,42 @@ final class SujetDiscussionTest extends BaseContexteOffreTestCase
         self::assertSame([], $this->claude()->messages);
     }
 
-    public function testPoserUneOffreRemplaceLaVarianteParLeSujet(): void
+    public function testPoserUneAutreOffreOuvreUneConversationSansLeCvAdapteDeLaPremiere(): void
     {
         $globex = $this->offreGlobex();
         $this->poserContexte();
+        $premiere = $this->idCourante();
+        // Sans message, elle serait effacée en changeant d'offre.
+        $this->insererMessage($premiere, 'utilisateur', 'Question de Camille');
 
         $this->poserSujet('offre:'.$globex->getId());
 
-        self::assertNull($this->etatContexte()['variante_id'], 'variante et sujet s\'excluent');
+        self::assertNotSame($premiere, $this->idCourante());
+        self::assertNull($this->etatContexte()['variante_id'], 'le CV adapté reste à la conversation de la première offre');
         self::assertSame('offre:'.$globex->getId(), $this->sujetEnBase());
+        self::assertSame('offre:'.$this->offre->getId(), $this->sujetDe($premiere));
     }
 
-    public function testPoserUneVarianteEffaceLeSujet(): void
+    public function testPoserUneVarianteDonneLeSujetDeSonOffre(): void
     {
         $this->poserSujet('page:profil');
 
         $this->poserContexte();
 
-        self::assertNull($this->sujetEnBase());
+        self::assertSame('offre:'.$this->offre->getId(), $this->sujetEnBase());
         self::assertSame((string) $this->variante->getId(), (string) $this->etatContexte()['variante_id']);
     }
 
     public function testPoserLOffreDeLaVarianteEnContexteGardeLaVariante(): void
     {
         $this->poserContexte();
+        $conversation = $this->idCourante();
 
         $this->poserSujet('offre:'.$this->offre->getId());
 
+        self::assertSame($conversation, $this->idCourante());
         self::assertSame((string) $this->variante->getId(), (string) $this->etatContexte()['variante_id']);
-        self::assertNull($this->sujetEnBase());
+        self::assertSame('offre:'.$this->offre->getId(), $this->sujetEnBase());
     }
 
     public function testReposerLeMemeSujetNeLeRendPasNeuf(): void
@@ -184,13 +191,15 @@ final class SujetDiscussionTest extends BaseContexteOffreTestCase
         self::assertSame(['assistant'], array_map(static fn ($m): string => $m->getRole()->value, $this->historique()->messages()));
     }
 
-    public function testNouvelleDiscussionVideLeSujet(): void
+    public function testNouvelleDiscussionGardeLeSujetDeLaPage(): void
     {
         $this->poserSujet('page:profil');
+        $this->ecrire();
 
         $this->nouvelleDiscussion();
 
-        self::assertNull($this->sujetEnBase());
+        self::assertSame('page:profil', $this->sujetEnBase());
+        self::assertSame([], $this->historique()->messages());
     }
 
     public function testUneOffreSupprimeeFaitDisparaitreLeSujetSansErreur(): void

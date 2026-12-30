@@ -144,15 +144,17 @@ final class DiscussionPropositionsTest extends BaseDiscussionTestCase
         self::assertSame(EtatProposition::EnAttente, $this->etat($id));
     }
 
-    public function testNouvelleDiscussionEffaceLeFilMaisPasCeQuiEstNote(): void
+    public function testNouvelleDiscussionOuvreUnFilVideEtNeDefaitPasCeQuiEstNote(): void
     {
         $this->proposerAcme();
         $this->decision->confirmer($this->numeroProposition(), []);
+        $ancienne = $this->idCourante();
 
         $this->discussion->nouvelle();
 
         self::assertSame([], $this->historique->messages());
         self::assertNull($this->historique->session());
         self::assertSame(1, $this->nombreCandidatures());
+        self::assertContains('proposition', $this->rolesDe($ancienne), 'l\'ancien fil est gardé');
     }
 }

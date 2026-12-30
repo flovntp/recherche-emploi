@@ -22,13 +22,15 @@ class PanneauDiscussion
         private readonly RegistreFournisseurs $registre,
         private readonly TourIa $tour,
         private readonly EntityManagerInterface $em,
+        private readonly Conversations $conversations,
     ) {
     }
 
-    /** @return array{lignes: list<array{message: MessageDiscussion, vue: ?VueProposition}>, fournisseur: string, sansMcp: bool, reessayable: bool, contexte: ?array{libelle: string, offre: ?Offre, variante: ?VarianteCv}, contexteNeuf: bool} */
+    /** @return array{lignes: list<array{message: MessageDiscussion, vue: ?VueProposition}>, fournisseur: string, sansMcp: bool, reessayable: bool, contexte: ?array{libelle: string, offre: ?Offre, variante: ?VarianteCv}, contexteNeuf: bool, conversation: array{id: int, titre: string, generale: bool, vide: bool}} */
     public function donnees(?string $information = null): array
     {
         $messages = $this->historique->messages();
+        $conversation = $this->conversation($messages);
         if (null !== $information) {
             // Dernière ligne du fil pour cet affichage seulement : ce message n'est jamais enregistré.
             $messages[] = new MessageDiscussion(RoleMessage::Information, $information, Clock::get()->now());
@@ -38,6 +40,7 @@ class PanneauDiscussion
         $contexte = $this->historique->contexte();
 
         return [
+            'conversation' => $conversation,
             'contexte' => null === $contexte ? null : ['libelle' => $contexte->libelle(), 'offre' => $contexte->offre, 'variante' => $contexte->variante],
             'contexteNeuf' => null !== $contexte && $this->historique->contexteNeuf(),
             'lignes' => array_map(fn (MessageDiscussion $m): array => ['message' => $m, 'vue' => $this->vue($m)], $messages),
@@ -45,6 +48,25 @@ class PanneauDiscussion
             'sansMcp' => $this->fournisseurSansMcp(),
             'reessayable' => null !== $dernier && $dernier->getRole()->estErreur() && RoleMessage::Utilisateur === $envoye?->getRole(),
         ];
+    }
+
+    /**
+     * @param list<MessageDiscussion> $messages
+     *
+     * @return array{id: int, titre: string, generale: bool, vide: bool}
+     */
+    private function conversation(array $messages): array
+    {
+        $courante = $this->conversations->courante();
+        $premier = null;
+        foreach ($messages as $message) {
+            if (RoleMessage::Utilisateur === $message->getRole()) {
+                $premier = $message->getTexte();
+                break;
+            }
+        }
+
+        return ['id' => (int) $courante->getId(), 'titre' => $courante->titreAffiche($premier), 'generale' => $courante->estGenerale(), 'vide' => [] === $messages];
     }
 
     public function nomFournisseur(): string

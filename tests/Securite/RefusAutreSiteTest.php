@@ -99,6 +99,20 @@ final class RefusAutreSiteTest extends NavigateurTestCase
         self::assertSame(0, $this->em()->getRepository(MessageDiscussion::class)->count([]));
     }
 
+    public function testUneSuppressionDeConversationDUnAutreSiteNeSupprimeRien(): void
+    {
+        $connexion = $this->em()->getConnection();
+        $connexion->executeStatement('INSERT INTO discussion_session (id, titre, rang, contexte_neuf) VALUES (7, ?, 1, 0)', ['Relances Acme Exemple']);
+        $connexion->executeStatement('INSERT INTO discussion_message (role, texte, cree_le, conversation_id) VALUES (?, ?, ?, 7)', ['utilisateur', 'Bonjour', '2026-12-27 10:00:00']);
+
+        $this->client->request('POST', '/discussion/conversations/7/supprimer', ['_token' => 'faux'], [], self::CROSS_SITE + self::NAVIGATION + ['HTTP_ORIGIN' => self::AUTRE_SITE]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(RefusAutreSite::MESSAGE, $this->contenu());
+        self::assertSame(1, $this->em()->getRepository(MessageDiscussion::class)->count([]));
+        self::assertSame(1, (int) $connexion->fetchOne('SELECT COUNT(*) FROM discussion_session'));
+    }
+
     /** @param array<string, string> $entetes */
     private function evenement(string $methode, string $url, array $entetes): RequestEvent
     {

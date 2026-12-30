@@ -30,7 +30,8 @@ final class ReferencesDiscussionTest extends NavigateurTestCase
             ['/suivi/'.$candidature, '/offres/'.$offre, '/suivi/'.$candidature],
             $bulle->filter('a[data-turbo-frame="_top"]')->each(static fn (Crawler $lien): string => (string) $lien->attr('href')),
         );
-        self::assertStringContainsString(sprintf('**Candidature n°%d**, liée à l\'offre n° %d (suivi n°%1$d).', $candidature, $offre), $bulle->text(null, false));
+        self::assertStringContainsString(sprintf('Candidature n°%d, liée à l\'offre n° %d (suivi n°%1$d).', $candidature, $offre), $bulle->text(null, false), 'les étoiles du gras ne sont plus affichées');
+        self::assertStringNotContainsString('**', $bulle->text(null, false));
     }
 
     public function testUnNumeroInconnuOuTropLongResteDuTexte(): void

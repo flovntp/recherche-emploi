@@ -26,13 +26,17 @@ final class ContexteOffrePoseTest extends BaseContexteOffreTestCase
         self::assertNull($this->etatContexte()['contexte_envoye'], 'rien n\'est encore parti vers l\'IA');
     }
 
-    public function testPoserLeContexteGardeLeFil(): void
+    public function testPoserLeContexteOuvreLaConversationDeLOffreEtGardeLAncienFilAilleurs(): void
     {
         $this->historique()->ajouter(RoleMessage::Assistant, 'Bonjour Camille, voici le fil.');
+        $ancienne = $this->idCourante();
 
         $this->poserContexte();
 
-        self::assertSame(['assistant'], array_map(static fn ($m): string => $m->getRole()->value, $this->historique()->messages()));
+        self::assertSame([], $this->historique()->messages(), 'la conversation de l\'offre est vide');
+        self::assertNotSame($ancienne, $this->idCourante());
+        self::assertSame(['Bonjour Camille, voici le fil.'], $this->textesDe($ancienne));
+        self::assertSame('offre:'.$this->offre->getId(), $this->sujetEnBase(), 'le CV adapté garde le sujet de l\'offre');
     }
 
     public function testUneVarianteInconnuePoseRienEtLaisseUneLigneDInformation(): void
@@ -57,17 +61,21 @@ final class ContexteOffrePoseTest extends BaseContexteOffreTestCase
         self::assertSame(0, $this->etiquette());
     }
 
-    public function testRetirerLeContexteLeSupprimeEtGardeLeFil(): void
+    public function testRetirerLeContexteDUneOffreAvecDesMessagesRangeLaConversationEtOuvreUneGeneraleVide(): void
     {
         $this->poserContexte();
         $this->historique()->ajouter(RoleMessage::Assistant, 'Bonjour Camille.');
+        $rangee = $this->idCourante();
 
         $this->retirerContexte();
 
         self::assertResponseStatusCodeSame(303);
         self::assertSame('/discussion', $this->cheminRedirige());
+        self::assertNotSame($rangee, $this->idCourante());
         self::assertNull($this->etatContexte()['variante_id']);
-        self::assertSame(['assistant'], array_map(static fn ($m): string => $m->getRole()->value, $this->historique()->messages()));
+        self::assertNull($this->sujetEnBase());
+        self::assertSame([], $this->historique()->messages());
+        self::assertSame(['Bonjour Camille.'], $this->textesDe($rangee), 'l\'ancienne conversation est gardée avec son fil');
         self::assertSame([], $this->claude()->messages, 'retirer n\'appelle pas l\'IA');
     }
 
@@ -126,19 +134,25 @@ final class ContexteOffrePoseTest extends BaseContexteOffreTestCase
         self::assertCount(0, $this->panneau()->filter('.exemples-disc'));
     }
 
-    public function testNouvelleDiscussionEffaceLeContexteEtLEmpreinte(): void
+    public function testNouvelleDiscussionGardeLeCvAdapteMaisPasLEmpreinteNiLeFil(): void
     {
         $this->poserContexte();
         $this->ecrire();
         self::assertNotNull($this->etatContexte()['contexte_envoye']);
+        $rangee = $this->idCourante();
 
         $this->nouvelleDiscussion();
 
-        self::assertSame(['variante_id' => null, 'contexte_envoye' => null], $this->etatContexte());
-        self::assertSame(0, $this->etiquette());
+        self::assertNotSame($rangee, $this->idCourante());
+        self::assertSame((string) $this->variante->getId(), (string) $this->etatContexte()['variante_id'], 'même CV adapté');
+        self::assertSame('offre:'.$this->offre->getId(), $this->sujetEnBase(), 'même sujet');
+        self::assertNull($this->etatContexte()['contexte_envoye']);
+        self::assertSame([], $this->historique()->messages());
+        self::assertNotSame([], $this->textesDe($rangee), 'rien n\'est effacé');
+        self::assertSame(1, $this->etiquette());
     }
 
-    public function testUneVarianteSupprimeeFaitDisparaitreLeContexteSansErreur(): void
+    public function testUneVarianteSupprimeeLaisseLOffreEnSujetSansLeCvNiErreur(): void
     {
         $this->poserContexte();
         $connexion = $this->em()->getConnection();
@@ -149,9 +163,9 @@ final class ContexteOffrePoseTest extends BaseContexteOffreTestCase
         $this->panneau();
 
         self::assertResponseIsSuccessful();
-        self::assertSame(0, $this->etiquette());
+        self::assertSame(1, $this->etiquette(), 'le sujet « offre:ID » reste : seule la variante a disparu');
         $this->ecrire();
-        self::assertFalse($this->contientLeBloc(0));
+        self::assertStringNotContainsString('Ma lettre fictive pour Acme.', $this->recu(0));
     }
 
     public function testUneOffreSupprimeeFaitDisparaitreLeContexteSansErreur(): void

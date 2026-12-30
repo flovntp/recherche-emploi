@@ -6,7 +6,7 @@
     {% if vue.statut == 'annule' %}<p class="doux">Annulé : rien n'a été modifié.</p>{% endif %}
 
     <form method="post" action="{{ path('discussion_confirmer', {id: vue.id}) }}" class="pile">
-        <input type="hidden" name="_token" value="{{ jeton }}">
+        {{ include('discussion/_champs.html.twig') }}
         {% for element in vue.elements %}
             <div class="{{ vue.groupee ? 'sous' : 'pile' }}">
                 {% set entete %}

@@ -1,0 +1,27 @@
+{# Une ligne de l'historique. Variables : conversation (id, titre, quand, courante, lien), jeton. #}
+{% set mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+{% set quand = conversation.quand %}
+{% set jour = quand|date('Y-m-d') %}
+<li class="carte disc-conversation">
+    <form method="post" action="{{ path('discussion_ouvrir', {id: conversation.id}) }}" data-discussion-choix>
+        <input type="hidden" name="_token" value="{{ jeton }}">
+        <button class="disc-ouvrir" type="submit" data-discussion-verrou>
+            <span class="disc-nom" title="{{ conversation.titre }}">{{ conversation.titre }}</span>
+            <span class="doux petit">
+                <time datetime="{{ quand|date('c') }}">
+                    {%- if jour == 'now'|date('Y-m-d') %}aujourd'hui, {{ quand|date('H:i') }}
+                    {%- elseif jour == 'yesterday'|date('Y-m-d') %}hier
+                    {%- else %}{{ quand|date('j') == '1' ? '1er' : quand|date('j') }} {{ mois[quand|date('n') - 1] }}{% if quand|date('Y') != 'now'|date('Y') %} {{ quand|date('Y') }}{% endif %}
+                    {%- endif -%}
+                </time>
+                {% if conversation.courante %}<span class="badge vert">En cours</span>{% endif %}
+            </span>
+        </button>
+    </form>
+    <twig:Confirmation declencheur="" titre="Supprimer cette discussion ?" message="Ce qui est déjà noté reste noté." confirmer="Supprimer"
+        :action="path('discussion_supprimer', {id: conversation.id})" jeton="discussion" classe_declencheur="bouton secondaire icone" icone="lucide:trash-2"
+        bouton:aria-label="Supprimer la discussion : {{ conversation.titre }}" bouton:title="Supprimer" bouton:data-discussion-verrou boite:data-discussion-choix />
+    {% if conversation.lien %}
+        <a class="voir" href="{{ path(conversation.lien[0], {id: conversation.lien[1]}) }}" data-turbo-frame="_top">{{ conversation.lien[0] == 'offre' ? 'Voir l\'offre' : 'Voir la candidature' }}</a>
+    {% endif %}
+</li>

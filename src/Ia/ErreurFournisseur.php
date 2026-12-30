@@ -30,6 +30,22 @@ final class ErreurFournisseur extends \RuntimeException
         return $this->delai;
     }
 
+    private bool $sessionPerdue = false;
+
+    public static function sessionPerdue(string $nom): self
+    {
+        $erreur = new self(sprintf('%s ne retrouve plus la session de cette discussion.', $nom));
+        $erreur->sessionPerdue = true;
+
+        return $erreur;
+    }
+
+    /** La session à reprendre n'existe plus : le tour peut être rejoué sans elle. */
+    public function estSessionPerdue(): bool
+    {
+        return $this->sessionPerdue;
+    }
+
     public static function nonConnecte(string $nom, string $detail): self
     {
         return new self(sprintf('%s a échoué (connexion ou jeton à vérifier) : %s', $nom, self::extrait($detail)));

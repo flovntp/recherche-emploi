@@ -18,6 +18,7 @@ class Discussion
     public const MESSAGE_MASQUE = 'Message masqué : il ressemblait à une clé ou à un jeton. Il n\'est pas conservé.';
     public const REFUS_SECRET = 'Je ne traite jamais de clé ni de jeton ici. Les clés se saisissent dans Réglages, qui les garde chiffrées.';
     public const VARIANTE_INCONNUE = 'Ce CV adapté n\'existe plus : générez-le de nouveau avec « Postuler », puis revenez en discuter.';
+    public const CONVERSATION_INCONNUE = 'Cette conversation n\'existe plus.';
     public const SUJET_INCONNU = 'Cette offre ou cette page n\'est plus disponible : la discussion continue sans elle.';
     private const NOM_FICHIER_MAX = 80;
 
@@ -26,6 +27,7 @@ class Discussion
         private readonly TourIa $tour,
         private readonly DetecteurSecret $detecteur,
         private readonly LecteurPdf $lecteur,
+        private readonly Conversations $conversations,
     ) {
     }
 
@@ -93,10 +95,10 @@ class Discussion
         $this->historique->retirerContexte();
     }
 
-    /** « Nouvelle discussion » : efface le fil, la session et le contexte, rien de ce qui est noté n'est défait. */
+    /** « Nouvelle discussion » : rien n'est effacé, le fil en cours est rangé dans l'historique. */
     public function nouvelle(): void
     {
-        $this->historique->vider();
+        $this->conversations->nouvelle();
     }
 
     /** @throws ErreurProfil */

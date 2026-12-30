@@ -33,6 +33,9 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
 
     private const OUTILS_WEB = 'WebSearch,WebFetch';
 
+    /** Ce que `claude --resume` répond quand il a effacé la session demandée. */
+    private const SESSION_INTROUVABLE = 'No conversation found';
+
     public function __construct(
         LanceurProcessus $lanceur,
         ReglagesIa $reglages,
@@ -75,6 +78,9 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
     /** En cas d'échec, `claude` écrit l'erreur lisible dans l'enveloppe JSON de la sortie standard. */
     protected function verifierSortie(SortieCommande $sortie): void
     {
+        if (!$sortie->reussie()) {
+            $this->signalerSessionPerdue($sortie->sortie.$sortie->erreurs);
+        }
         $enveloppe = $sortie->reussie() ? null : $this->decoderEnveloppe($sortie->sortie);
         if (is_string($enveloppe['result'] ?? null)) {
             throw ErreurFournisseur::nonConnecte($this->nom(), $this->sansSecret($enveloppe['result']));
@@ -103,7 +109,11 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
         }
         // Pas d'isolement : le serveur MCP de l'appli, lancé par Claude, a besoin de la base et de la clé de chiffrement,
         // et la reprise de session (--resume) dépend du dossier de travail. Claude n'a aucun outil pour lire l'environnement.
-        $enveloppe = $this->decoderEnveloppe($this->executer($arguments, $message, isole: false));
+        $sortie = $this->executer($arguments, $message, isole: false);
+        $enveloppe = $this->decoderEnveloppe($sortie);
+        if (!is_string($enveloppe['result'] ?? null) || true === ($enveloppe['is_error'] ?? false)) {
+            $this->signalerSessionPerdue($sortie);
+        }
         if (null === $enveloppe || !is_string($enveloppe['result'] ?? null)) {
             throw ErreurFournisseur::reponseInvalide('enveloppe JSON absente');
         }
@@ -113,6 +123,14 @@ final class ClaudeCode extends FournisseurCli implements FournisseurAvecMcp, Fou
         $nouvelle = $enveloppe['session_id'] ?? null;
 
         return new ReponseConversation($enveloppe['result'], is_string($nouvelle) && '' !== $nouvelle ? $nouvelle : $session);
+    }
+
+    /** À n'appeler que sur un échec : une réponse réussie peut citer cette phrase. @throws ErreurFournisseur */
+    private function signalerSessionPerdue(string $sortie): void
+    {
+        if (str_contains($sortie, self::SESSION_INTROUVABLE)) {
+            throw ErreurFournisseur::sessionPerdue($this->nom());
+        }
     }
 
     /**

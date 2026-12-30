@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Discussion;
 
 use App\Configuration\CoffreSecrets;
+use App\Discussion\Conversations;
 use App\Discussion\HistoriqueDiscussion;
 use App\Discussion\MessageDiscussion;
 use App\Discussion\RoleMessage;
@@ -39,7 +40,7 @@ final class DiscussionHttpTest extends WebTestCase
         $this->em = $conteneur->get('doctrine')->getManager();
         (new SchemaTool($this->em))->createSchema($this->em->getMetadataFactory()->getAllMetadata());
         $conteneur->set(RegistreFournisseurs::class, Montage::registre(new FournisseurFactice($reponses, 'codex')));
-        $this->historique = new HistoriqueDiscussion($this->em, new MockClock('2026-12-26 10:00:00'), $conteneur->get(CoffreSecrets::class));
+        $this->historique = new HistoriqueDiscussion($this->em, new MockClock('2026-12-26 10:00:00'), $conteneur->get(CoffreSecrets::class), new Conversations($this->em));
     }
 
     private function jeton(): string

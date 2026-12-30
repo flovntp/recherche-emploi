@@ -1,0 +1,42 @@
+{# Historique des discussions : remplace le panneau dans le même Turbo Frame. Les titres viennent de l'utilisateur ou de l'IA : toujours échappés. #}
+{% set jeton = csrf_token('discussion') %}
+{% set groupes = [
+    ['Offres et candidatures', conversations|filter(c => not c.generale)],
+    ['Autres sujets', conversations|filter(c => c.generale)],
+] %}
+<turbo-frame id="discussion" data-discussion-fournisseur="{{ fournisseur }}">
+    <div class="disc-tete">
+        <a class="bouton secondaire icone" href="{{ path('discussion') }}" title="Retour à la discussion" data-discussion-target="retour">
+            {{ ux_icon('lucide:chevron-left', {'aria-hidden': 'true'}) }}<span class="sr-only">Retour à la discussion</span>
+        </a>
+        <div class="disc-titres"><h2 id="disc-titre">Historique</h2></div>
+        <button class="bouton secondaire icone fermer" type="button" data-action="discussion#fermer" aria-label="Fermer la discussion" title="Fermer">
+            {{ ux_icon('lucide:x', {'aria-hidden': 'true'}) }}
+        </button>
+    </div>
+
+    {% if information %}
+        <p class="bandeau info disc-bandeau" role="status">{{ ux_icon('lucide:info', {'aria-hidden': 'true'}) }}<span>{{ information }}</span></p>
+    {% endif %}
+
+    <div class="disc-fil">
+        {% for groupe in groupes %}
+            {% if groupe[1] is not empty %}
+                <section class="disc-groupe">
+                    <h3>{{ groupe[0] }}</h3>
+                    <ul>
+                        {% for conversation in groupe[1] %}
+                            {{ include('discussion/_conversation.html.twig', {conversation: conversation, jeton: jeton}) }}
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        {% endfor %}
+        {% if conversations is empty %}
+            <div class="vide">
+                <p>Aucune discussion pour l'instant.</p>
+                <a class="bouton" href="{{ path('discussion') }}">Revenir à la discussion</a>
+            </div>
+        {% endif %}
+    </div>
+</turbo-frame>

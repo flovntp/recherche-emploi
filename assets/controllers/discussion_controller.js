@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import Brouillons from '../discussion_brouillons.js';
 
 // Panneau de discussion avec l'IA (R36 à R40, R44, R45). Le contenu est un Turbo Frame rechargé par le serveur après chaque action.
 // Le texte de l'utilisateur est inséré par textContent ; le texte de l'IA n'est jamais manipulé ici (il arrive rendu et échappé par Twig).
@@ -6,10 +7,11 @@ const LARGEUR_BUREAU = 1000;
 const TAILLE_CV_MAX = 5 * 1024 * 1024;
 
 export default class extends Controller {
-    static targets = ['cadre', 'fil', 'saisie', 'confirmation', 'attente', 'formulaire', 'formulaireCv', 'fichier', 'confirmer'];
+    static targets = ['cadre', 'fil', 'saisie', 'retour', 'attente', 'formulaire', 'formulaireCv', 'fichier', 'confirmer'];
     static values = { url: String };
 
     connect() {
+        this.brouillons = new Brouillons();
         this.surClic = (ev) => this.cliquer(ev);
         this.surEnvoiContexte = (ev) => this.poserContexte(ev);
         this.surEnvoi = (ev) => this.suivreEnvoi(ev);
@@ -98,7 +100,7 @@ export default class extends Controller {
         return true;
     }
 
-    // Sur le même écran, rouvrir le panneau garde le sujet choisi (ou retiré) ; un autre écran ou une nouvelle discussion l'oublie.
+    // Sur le même écran, rouvrir le panneau garde la conversation et le sujet choisis (ou retiré) ; un autre écran les oublie.
     oublierEcran() {
         if (this.sujetPage !== this.ecranPose) this.ecranPose = null;
     }
@@ -123,11 +125,14 @@ export default class extends Controller {
         if (this.hasSaisieTarget) this.saisieTarget.focus();
     }
 
+    // Le cadre repart toujours de la discussion, même s'il affichait l'historique (Turbo change alors son adresse).
     chargerCadre() {
-        if (this.cadreTarget.src) {
+        const adresse = new URL(this.urlValue, document.baseURI).href;
+        const { src } = this.cadreTarget;
+        if (src && new URL(src, document.baseURI).href === adresse) {
             this.cadreTarget.reload();
         } else {
-            this.cadreTarget.src = this.urlValue;
+            this.cadreTarget.src = adresse;
         }
     }
 
@@ -176,12 +181,18 @@ export default class extends Controller {
         else this.chargerCadre();
     }
 
-    // Tant qu'un envoi court (l'IA peut mettre 2 minutes), poser ou retirer le contexte ferait perdre la réponse affichée ensuite.
-    // L'écoute est posée sur le formulaire lui-même : elle entend la fin même s'il a déjà quitté la page.
+    // Tant qu'un envoi court (l'IA peut mettre 2 minutes), poser ou retirer le contexte, ou changer de conversation, ferait perdre
+    // la réponse affichée ensuite. L'écoute est posée sur le formulaire lui-même : elle entend la fin même s'il a déjà quitté la page.
+    // Après un choix de conversation réussi, rouvrir le panneau sur le même écran la garde.
     suivreEnvoi(ev) {
         this.occuper(true);
-        if (ev.target.matches('[data-discussion-nouvelle]')) this.ecranPose = null;
-        ev.target.addEventListener('turbo:submit-end', () => this.occuper(false), { once: true });
+        this.brouillons.oublierRefus();
+        const choix = ev.target.matches('[data-discussion-choix]');
+        const ecran = this.sujetPage;
+        ev.target.addEventListener('turbo:submit-end', (fin) => {
+            this.occuper(false);
+            if (choix && fin.detail.success) this.ecranPose = ecran;
+        }, { once: true });
     }
 
     occuper(occupe) {
@@ -190,16 +201,13 @@ export default class extends Controller {
     }
 
     marquerOccupation() {
-        document.querySelectorAll('[data-discussion-pose], [data-discussion-retirer]').forEach((bouton) => { bouton.disabled = Boolean(this.occupe); });
+        document.querySelectorAll('[data-discussion-pose], [data-discussion-retirer], [data-discussion-verrou]')
+            .forEach((bouton) => { bouton.disabled = Boolean(this.occupe); });
     }
 
     echap(ev) {
         ev.preventDefault();
-        if (this.hasConfirmationTarget && !this.confirmationTarget.hidden) {
-            this.garderHistorique();
-        } else {
-            this.fermer();
-        }
+        this.fermer();
     }
 
     marquerBoutons() {
@@ -215,25 +223,31 @@ export default class extends Controller {
     apresChargement() {
         this.marquerOccupation();
         this.allerALaFin();
-        if (this.ouvert && this.hasSaisieTarget && !this.element.contains(document.activeElement)) this.saisieTarget.focus();
+        if (!this.ouvert || this.element.contains(document.activeElement)) return;
+        // L'historique reçoit le focus sur son retour, la discussion dans la saisie.
+        if (this.hasRetourTarget) this.retourTarget.focus();
+        else if (this.hasSaisieTarget) this.saisieTarget.focus();
     }
 
     allerALaFin() {
         if (this.hasFilTarget) this.filTarget.scrollTop = this.filTarget.scrollHeight;
     }
 
+    // La conversation affichée, portée par le formulaire de saisie (absent de l'historique).
+    get conversation() {
+        return this.hasFormulaireTarget ? this.formulaireTarget.dataset.conversation : null;
+    }
+
     // Une réponse ou une carte qui arrive remplace tout le panneau : le message en cours de frappe et le curseur sont gardés.
     garderBrouillon() {
-        this.brouillon = null;
-        if (!this.hasSaisieTarget || '' === this.saisieTarget.value) return;
-        const { value, selectionStart, selectionEnd } = this.saisieTarget;
-        this.brouillon = { value, selectionStart, selectionEnd, actif: document.activeElement === this.saisieTarget };
+        this.brouillons.garder(this.hasSaisieTarget ? this.saisieTarget : null, this.conversation);
     }
 
     rendreBrouillon() {
-        if (!this.brouillon || !this.hasSaisieTarget) return;
-        const { value, selectionStart, selectionEnd, actif } = this.brouillon;
-        this.brouillon = null;
+        if (!this.hasSaisieTarget) return;
+        const brouillon = this.brouillons.reprendre(this.conversation);
+        if (!brouillon) return;
+        const { value, selectionStart, selectionEnd, actif } = brouillon;
         this.saisieTarget.value = value;
         this.saisieTarget.setSelectionRange(selectionStart, selectionEnd);
         this.ajuster();
@@ -282,6 +296,7 @@ export default class extends Controller {
 
     finEnvoi(ev) {
         this.annoncer('');
+        if (false === ev?.detail?.success) this.brouillons.refus = true;
         if (this.envoye && false === ev?.detail?.success && this.hasSaisieTarget && '' === this.saisieTarget.value) {
             this.saisieTarget.value = this.envoye;
             this.ajuster();
@@ -342,16 +357,5 @@ export default class extends Controller {
         const nombre = formulaire.querySelectorAll('input[name="ecritures[]"]:checked').length;
         bouton.textContent = `Confirmer (${nombre})`;
         bouton.disabled = 0 === nombre;
-    }
-
-    // « Nouvelle discussion » : confirmation légère en ligne (R45).
-    demanderNouvelle() {
-        this.confirmationTarget.hidden = false;
-        this.confirmationTarget.querySelector('button[type="button"]').focus();
-    }
-
-    garderHistorique() {
-        this.confirmationTarget.hidden = true;
-        this.element.querySelector('[aria-controls="disc-confirmation"]')?.focus();
     }
 }
