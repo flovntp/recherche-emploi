@@ -462,6 +462,9 @@ fieldset.carte legend { font-weight: 700; padding: 0 6px; }
 .titre-offre .etiquettes { flex: 0 1 auto; max-width: 50%; }
 /* Focus posé par le script sur l'offre qui prend la place d'une offre écartée : pas de cadre. */
 .offre[tabindex="-1"]:focus { outline: none; }
+/* Listes : les offres hors écran ne sont pas mises en page ; la hauteur est une estimation tant qu'une offre n'a pas été vue
+   (assets/hauteurs_offres.js la retient d'une page à l'autre). */
+#liste-offres > .offre { content-visibility: auto; contain-intrinsic-size: auto var(--hauteur-offre, 290px); }
 .tete-offre { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .infos-offre { flex: 1; min-width: 0; }
 /* Repère « déjà dans le suivi » : un lien souligné (icône et texte, pas la couleur seule), 44 px sous le doigt ; la marge
@@ -509,6 +512,9 @@ fieldset.carte legend { font-weight: 700; padding: 0 6px; }
 .detail-concordance { border-top: 1px solid var(--bord); }
 .detail-concordance > summary { min-height: var(--cible); display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: .875rem; color: var(--accent); cursor: pointer; }
 .detail-concordance .panneau { display: flex; flex-direction: column; gap: 1rem; padding-bottom: 8px; }
+/* Détail chargé à l'ouverture : l'attente pendant le chargement ([busy], posé par Turbo), sinon le lien qui le redemande. */
+turbo-frame:not([busy]) > .detail-attente, turbo-frame[busy] > .detail-relance { display: none; }
+.detail-relance { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--cible); }
 .panneau h3 { margin: 0 0 6px; }
 .preuves, .competences { list-style: none; margin: 0; padding: 0; }
 .preuves { display: flex; flex-direction: column; gap: 8px; }

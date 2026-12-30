@@ -12,6 +12,7 @@ use App\Profil\Profil;
 use App\Tests\Support\NavigateurTestCase;
 use App\Tests\Support\ReponsesConcordance;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 
 /** Où l'on revient après le calcul de concordance, l'ajout d'une compétence ou le favori : le champ « depuis » de la carte (sans Turbo). */
@@ -52,12 +53,26 @@ final class RetourDepuisTest extends NavigateurTestCase
             'favoris' => '/favoris',
             default => '/offres',
         };
-        $formulaire = $this->client->request('GET', $page)->filter($selecteur)->form();
+        $contenu = $this->client->request('GET', $page)->filter($selecteur);
+        if (0 === $contenu->count()) {
+            // La liste et les favoris chargent « Pourquoi ce score » à la demande : le formulaire est dans le panneau.
+            $contenu = $this->panneau($origine)->filter($selecteur);
+        }
+        $formulaire = $contenu->form();
         if ('inventee' === $origine) {
             $formulaire['depuis']->setValue(self::INVENTEE);
         }
 
         return $formulaire;
+    }
+
+    /** Le panneau tel que le cadre de la liste (ou des favoris) le demande. */
+    private function panneau(string $origine): Crawler
+    {
+        $id = (int) $this->offre->getId();
+        $depuis = 'favoris' === $origine ? '?depuis=favoris' : '';
+
+        return $this->client->request('GET', '/offres/'.$id.'/concordance'.$depuis, [], [], ['HTTP_TURBO_FRAME' => 'concordance-panneau-'.$id]);
     }
 
     /** @param array<string, string> $change @param array<string, string> $serveur */

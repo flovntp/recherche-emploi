@@ -40,6 +40,7 @@ final class FavoriController extends AbstractController
     public function index(AnalyseConcordanceRepository $analyses, SalaireAffiche $salaires, RegistreSources $sources, RapprochementSuivi $rapprochement): Response
     {
         $favoris = $this->offres->favoris();
+        $this->offres->chargerLiens($favoris);
 
         return $this->render('offre/favoris.html.twig', [
             'offres' => $favoris,

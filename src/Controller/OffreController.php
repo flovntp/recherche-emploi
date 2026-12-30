@@ -71,6 +71,7 @@ final class OffreController extends AbstractController
         if ($filtre->masquerSousSeuil) {
             $liste = $this->filtresRecherche->sansSousLeSeuil($liste, $analyses, $seuil);
         }
+        $this->offres->chargerLiens($liste);
 
         return $this->render('offre/index.html.twig', [
             'formulaire' => $formulaire,

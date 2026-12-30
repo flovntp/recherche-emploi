@@ -12,4 +12,9 @@ export default class extends Controller {
         bandeau.textContent = 'L’opération n’a pas abouti, réessayez.';
         this.messageTarget.replaceChildren(bandeau);
     }
+
+    // Un cadre intérieur (détail à la demande) a fini par se charger : l'échec affiché n'a plus lieu d'être.
+    oublier(event) {
+        if (event.target !== this.element) this.messageTarget.replaceChildren();
+    }
 }

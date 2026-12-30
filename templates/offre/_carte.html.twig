@@ -1,7 +1,8 @@
 {# Une offre dans une liste (Offres, Favoris) ou sur sa page. Variables : offre, analyse, sous_seuil, recherche (nulle possible), actionsConcordance,
    salaires (en euros, par offre), sources, nouvelle (badge), ecartable (bouton Écarter ou Rétablir) ; facultatives : depuis
    (écran d'origine, voir _depuis), candidature (celle de cette offre : toutes les listes, sa page et la page du suivi ; règle le
-   bouton Postuler et le repère _suivi_lien) et semblable (une autre candidature qui lui ressemble : listes et page de l'offre). #}
+   bouton Postuler et le repère _suivi_lien) et semblable (une autre candidature qui lui ressemble : listes et page de l'offre),
+   detail_a_la_demande (vrai dans les listes Offres et Favoris : « Pourquoi ce score » chargé à l'ouverture, voir _concordance_detail). #}
 {% set candidature = candidature|default(null) %}
 {% set semblable = semblable|default(null) %}
 <article class="carte offre" id="offre-{{ offre.id }}" data-controller="postuler"{% if nouvelle %} data-nouvelle{% endif %}>

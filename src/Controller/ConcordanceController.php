@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Ia\ErreurFournisseur;
 use App\Offre\Concordance\AjouteurCompetence;
 use App\Offre\Concordance\AnalyseConcordance;
+use App\Offre\Concordance\AnalyseConcordanceRepository;
 use App\Offre\Concordance\EvaluateurConcordanceIa;
 use App\Offre\Offre;
 use App\Offre\RetourCarte;
@@ -23,6 +24,7 @@ use Symfony\UX\Turbo\TurboBundle;
  * Actions de la concordance sur l'écran /offres : calcul à la demande et ajout d'une compétence au profil. Depuis la page
  * (Turbo), la réponse est un Turbo Stream : seule l'offre concernée change, la page garde sa position et ses offres
  * dépliées, en cas d'erreur aussi. Sans Turbo : message flash et retour à la liste, ou à l'écran nommé par « depuis ».
+ * Sert aussi le détail d'une concordance, chargé dans son cadre Turbo à l'ouverture du panneau.
  */
 final class ConcordanceController extends AbstractController
 {
@@ -56,6 +58,29 @@ final class ConcordanceController extends AbstractController
         $this->addFlash('succes', sprintf('Concordance calculée : %d %%.', $analyse->getScore()));
 
         return $this->retour($request, $offre->getId());
+    }
+
+    /** Lecture seule, et pas une visite de la liste. Hors d'un cadre Turbo, la page de l'offre affiche le détail en entier. */
+    #[Route('/offres/{id}/concordance', name: 'offre_concordance_detail', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function detail(Request $request, Offre $offre, AnalyseConcordanceRepository $analyses): Response
+    {
+        $id = $request->query->getInt('recherche');
+        $recherche = $id > 0 ? $this->recherches->find($id) : null;
+        if (!$request->headers->has('Turbo-Frame')) {
+            $parametres = null === $recherche ? [] : ['recherche' => $id];
+
+            return $this->redirectToRoute('offre', ['id' => $offre->getId()] + $parametres);
+        }
+        $analyse = $analyses->pourOffre($offre) ?? throw $this->createNotFoundException();
+
+        return $this->render('offre/_concordance_cadre.html.twig', [
+            'offre' => $offre,
+            'analyse' => $analyse,
+            'recherche' => $recherche,
+            'sous_seuil' => $this->filtres->sousLeSeuil($recherche?->getSeuilConcordance(), $analyse->getScore()),
+            'actionsConcordance' => true,
+            'depuis' => RetourCarte::ecran($request->query->all()['depuis'] ?? null),
+        ]);
     }
 
     /** En Turbo Stream, la compétence passe à « Ajoutée » sur chaque offre affichée. */

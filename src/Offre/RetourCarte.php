@@ -29,9 +29,13 @@ final class RetourCarte
     /** L'écran d'origine, « suivi », « favoris » ou « offre » ; null pour toute autre valeur. */
     public static function depuis(Request $request): ?string
     {
-        $depuis = $request->request->all()['depuis'] ?? null;
+        return self::ecran($request->request->all()['depuis'] ?? null);
+    }
 
-        return in_array($depuis, [self::SUIVI, self::FAVORIS, self::OFFRE], true) ? $depuis : null;
+    /** La liste blanche des écrans, pour une valeur venue du formulaire comme de l'adresse. */
+    public static function ecran(mixed $valeur): ?string
+    {
+        return in_array($valeur, [self::SUIVI, self::FAVORIS, self::OFFRE], true) ? $valeur : null;
     }
 
     /** L'adresse de retour, ou null si la demande vient de /offres : à l'appelant de faire comme d'habitude. */

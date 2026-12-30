@@ -1,0 +1,5 @@
+{# Réponse au chargement à la demande du détail (route offre_concordance_detail, en-tête Turbo-Frame) : le seul cadre attendu par
+   _concordance_detail.html.twig, sans mise en page de base. Variables : celles de _concordance.html.twig ; depuis (nulle possible). #}
+<turbo-frame id="concordance-panneau-{{ offre.id }}">
+    {{ include('offre/_concordance_panneau.html.twig') }}
+</turbo-frame>

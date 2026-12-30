@@ -1,7 +1,17 @@
-{# Offre dépliable : « Pourquoi ce score » et compétences. Variables : celles de _concordance.html.twig ; depuis (facultative) : dépliée d'office sur la page d'une candidature, pour y ajouter des compétences. #}
+{# Offre dépliable : « Pourquoi ce score » et compétences. Variables : celles de _concordance.html.twig ; depuis (facultative) : dépliée d'office sur la page d'une candidature, pour y ajouter des compétences ;
+   detail_a_la_demande (facultative, faux par défaut ; listes Offres et Favoris) : le panneau n'est chargé qu'à l'ouverture. Un cadre « lazy » dans un <details> fermé
+   n'est pas visible, Turbo ne le charge donc qu'alors. Ses formulaires visent le cadre extérieur (target) ; le lien vise le cadre intérieur, pour réessayer. #}
 <details class="detail-concordance"{% if depuis|default(null) == 'suivi' %} open{% endif %}>
     <summary>Pourquoi ce score et compétences demandées{{ ux_icon('lucide:chevron-left', {'aria-hidden': 'true'}) }}</summary>
-    <div class="panneau" id="concordance-panneau-{{ offre.id }}">
-        {{ include('offre/_concordance_panneau.html.twig') }}
-    </div>
+    {% if detail_a_la_demande|default(false) %}
+        {% set adresse = path('offre_concordance_detail', {id: offre.id}|merge(recherche|default(null) ? {recherche: recherche.id} : {})|merge(depuis|default(null) ? {depuis: depuis} : {})) %}
+        <turbo-frame id="concordance-panneau-{{ offre.id }}" class="panneau" loading="lazy" src="{{ adresse }}" target="concordance-{{ offre.id }}">
+            <p class="detail-attente petit doux" role="status">Chargement du détail…</p>
+            <a class="detail-relance petit" href="{{ adresse }}" data-turbo-frame="concordance-panneau-{{ offre.id }}" data-turbo-prefetch="false">Afficher le détail</a>
+        </turbo-frame>
+    {% else %}
+        <div class="panneau" id="concordance-panneau-{{ offre.id }}">
+            {{ include('offre/_concordance_panneau.html.twig') }}
+        </div>
+    {% endif %}
 </details>

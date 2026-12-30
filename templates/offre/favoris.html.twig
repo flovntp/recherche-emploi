@@ -15,7 +15,7 @@
         <p class="doux">{{ offres|length }} offre{{ offres|length > 1 ? 's' : '' }} en favori</p>
         <div class="pile" id="liste-offres">
             {% for offre in offres %}
-                {{ include('offre/_carte.html.twig', {analyse: analyses[offre.id] ?? null, sous_seuil: false, recherche: null, actionsConcordance: true, nouvelle: false, ecartable: false, depuis: 'favoris', candidature: candidatures[offre.id] ?? null, semblable: semblables[offre.id] ?? null}) }}
+                {{ include('offre/_carte.html.twig', {analyse: analyses[offre.id] ?? null, sous_seuil: false, recherche: null, actionsConcordance: true, nouvelle: false, ecartable: false, detail_a_la_demande: true, depuis: 'favoris', candidature: candidatures[offre.id] ?? null, semblable: semblables[offre.id] ?? null}) }}
             {% endfor %}
         </div>
     {% endif %}

@@ -56,6 +56,24 @@ class OffreRepository extends ServiceEntityRepository
         return array_values($qb->getQuery()->getResult());
     }
 
+    /**
+     * Lit en une seule requête les liens d'offres déjà chargées, au lieu d'une requête par offre affichée. Le résultat est
+     * ignoré : Doctrine remplit la collection des objets en mémoire. Pas de jointure dans rechercher() : setMaxResults y
+     * couperait des lignes, et non des offres.
+     *
+     * @param list<Offre> $offres
+     */
+    public function chargerLiens(array $offres): void
+    {
+        if ([] === $offres) {
+            return;
+        }
+        $this->createQueryBuilder('o')->select('o', 'l')
+            ->leftJoin('o.liens', 'l')
+            ->where('o IN (:offres)')->setParameter('offres', $offres)
+            ->getQuery()->getResult();
+    }
+
     /** L'ordre de la liste, qui décide aussi des offres gardées par LIMITE ; TriSalaire garde celui-ci à salaire égal. */
     private function trier(QueryBuilder $qb, TriOffres $tri): void
     {
