@@ -25,7 +25,7 @@ class PanneauDiscussion
     ) {
     }
 
-    /** @return array{lignes: list<array{message: MessageDiscussion, vue: ?VueProposition}>, fournisseur: string, sansMcp: bool, reessayable: bool, contexte: ?array{offre: Offre, variante: VarianteCv}, contexteNeuf: bool} */
+    /** @return array{lignes: list<array{message: MessageDiscussion, vue: ?VueProposition}>, fournisseur: string, sansMcp: bool, reessayable: bool, contexte: ?array{libelle: string, offre: ?Offre, variante: ?VarianteCv}, contexteNeuf: bool} */
     public function donnees(?string $information = null): array
     {
         $messages = $this->historique->messages();
@@ -35,11 +35,11 @@ class PanneauDiscussion
         }
         $dernier = [] === $messages ? null : $messages[array_key_last($messages)];
         $envoye = $this->historique->dernierMessageUtilisateur();
-        $variante = $this->historique->varianteEnContexte();
+        $contexte = $this->historique->contexte();
 
         return [
-            'contexte' => null === $variante ? null : ['offre' => $variante->getOffre(), 'variante' => $variante],
-            'contexteNeuf' => null !== $variante && $this->historique->contexteNeuf(),
+            'contexte' => null === $contexte ? null : ['libelle' => $contexte->libelle(), 'offre' => $contexte->offre, 'variante' => $contexte->variante],
+            'contexteNeuf' => null !== $contexte && $this->historique->contexteNeuf(),
             'lignes' => array_map(fn (MessageDiscussion $m): array => ['message' => $m, 'vue' => $this->vue($m)], $messages),
             'fournisseur' => $this->nomFournisseur(),
             'sansMcp' => $this->fournisseurSansMcp(),

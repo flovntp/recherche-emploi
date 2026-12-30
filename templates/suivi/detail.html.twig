@@ -3,6 +3,7 @@
 {% form_theme formulaire 'form/theme.html.twig' %}
 
 {% set titre_ecran = 'Candidature' %}
+{% set sujet_discussion = offre ? 'offre:' ~ offre.id : 'candidature:' ~ candidature.id %}
 {% set retour_ecran = {chemin: path('suivi'), nom: 'Suivi des candidatures'} %}
 
 {% block title %}{{ candidature.entreprise }} · Suivi · VNTP Emploi{% endblock %}

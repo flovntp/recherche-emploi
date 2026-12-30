@@ -3,6 +3,7 @@
 {% extends 'base.html.twig' %}
 
 {% set titre_ecran = 'Offre' %}
+{% set sujet_discussion = 'offre:' ~ offre.id %}
 {% set retour_ecran = recherche ? {chemin: path('offres', {recherche: recherche.id}), nom: 'Offres - ' ~ recherche.titre()} : {chemin: path('offres'), nom: 'Offres'} %}
 
 {% block title %}{{ offre.intitule }} · VNTP Emploi{% endblock %}

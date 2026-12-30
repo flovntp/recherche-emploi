@@ -53,6 +53,17 @@ final class RessemblanceTest extends TestCase
         self::assertSame(Ressemblance::entreprise('ACME'), Ressemblance::entreprise('Acme SAS'));
     }
 
+    public function testUnePrecisionEntreParenthesesNeChangePasLEntreprise(): void
+    {
+        self::assertSame(Ressemblance::entreprise('Acme Conseil'), Ressemblance::entreprise('Acme Conseil (pour un client du secteur bancaire)'));
+        self::assertSame(Ressemblance::entreprise('Acme'), Ressemblance::entreprise('Acme (groupe Umbrella) SAS'));
+    }
+
+    public function testUnNomEntierementEntreParenthesesEstGarde(): void
+    {
+        self::assertSame('acme', Ressemblance::entreprise('(Acme)'));
+    }
+
     public function testUneEntrepriseInconnueDonneUneChaineVide(): void
     {
         self::assertSame('', Ressemblance::entreprise(null));

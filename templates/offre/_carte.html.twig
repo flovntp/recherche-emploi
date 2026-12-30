@@ -2,7 +2,8 @@
    salaires (en euros, par offre), sources, nouvelle (badge), ecartable (bouton Écarter ou Rétablir) ; facultatives : depuis
    (écran d'origine, voir _depuis), candidature (celle de cette offre : toutes les listes, sa page et la page du suivi ; règle le
    bouton Postuler et le repère _suivi_lien) et semblable (une autre candidature qui lui ressemble : listes et page de l'offre),
-   detail_a_la_demande (vrai dans les listes Offres et Favoris : « Pourquoi ce score » chargé à l'ouverture, voir _concordance_detail). #}
+   detail_a_la_demande (vrai dans les listes Offres et Favoris : « Pourquoi ce score » chargé à l'ouverture, voir _concordance_detail),
+   discutable (vrai dans ces deux listes : bouton « Discuter » de cette offre, sans formulaire, voir discussion_controller). #}
 {% set candidature = candidature|default(null) %}
 {% set semblable = semblable|default(null) %}
 <article class="carte offre" id="offre-{{ offre.id }}" data-controller="postuler"{% if nouvelle %} data-nouvelle{% endif %}>
@@ -35,6 +36,9 @@
                 <a class="bouton secondaire" href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Voir l'annonce{% if offre.liens|length > 1 or lien.source not in ['himalayas', 'ajout'] %} ({{ lien.source == 'ajout' ? 'ajoutée à la main' : (sources[lien.source] ?? lien.source) }}){% endif %}</a>
             {% endif %}
         {% endfor %}
+        {% if discutable|default(false) %}
+            <button type="button" class="bouton secondaire" data-discussion-sujet="offre:{{ offre.id }}" data-discussion-pose aria-label="Discuter de cette offre avec l'IA : {{ offre.intitule }}">{{ ux_icon('lucide:message-circle', {'aria-hidden': 'true'}) }} Discuter</button>
+        {% endif %}
         {% if ecartable %}
             <form method="post" action="{{ path(offre.ecartee ? 'offre_retablir' : 'offre_ecarter', {id: offre.id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('offre-' ~ offre.id) }}">

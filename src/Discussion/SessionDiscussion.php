@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * La discussion en cours (une seule, un seul utilisateur) : identifiant de session de Claude, à reprendre avec --resume,
- * et l'offre dont on parle, désignée par son CV adapté.
+ * et ce dont on parle : un CV adapté, ou un sujet (offre, candidature, page). L'un exclut l'autre.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'discussion_session')]
@@ -30,6 +30,10 @@ class SessionDiscussion
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?VarianteCv $variante = null;
+
+    /** « offre:ID », « candidature:ID » ou « page:CLE » (SujetDiscussion). */
+    #[ORM\Column(type: Types::STRING, length: 40, nullable: true)]
+    private ?string $sujet = null;
 
     /** Empreinte sha256 du dernier contexte réellement transmis dans la session de Claude. */
     #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
@@ -54,14 +58,30 @@ class SessionDiscussion
     {
         if ($this->variante !== $variante) {
             $this->variante = $variante;
+            $this->sujet = null;
             $this->contexteNeuf = true;
         }
+    }
+
+    public function poserSujet(SujetDiscussion $sujet): void
+    {
+        if ($this->sujet !== $sujet->versChaine()) {
+            $this->sujet = $sujet->versChaine();
+            $this->variante = null;
+            $this->contexteNeuf = true;
+        }
+    }
+
+    public function getSujet(): ?string
+    {
+        return $this->sujet;
     }
 
     /** L'empreinte reste : la session de Claude a toujours le bloc, il faudra lui dire qu'on n'en parle plus. */
     public function retirerContexte(): void
     {
         $this->variante = null;
+        $this->sujet = null;
         $this->contexteNeuf = false;
     }
 

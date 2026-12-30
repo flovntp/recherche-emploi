@@ -1,10 +1,10 @@
-{# Offre dont on parle, juste au-dessus de la saisie ; la croix la retire sans toucher au brouillon ni au fil.
-   Variables : offre, jeton. Le texte coupé à l'écran reste entier pour les lecteurs d'écran et au survol. #}
-{% set sujet = offre.intitule ~ (offre.entreprise ? ' · ' ~ offre.entreprise : '') %}
+{# Sujet dont on parle (offre, candidature ou page), juste au-dessus de la saisie ; la croix le retire sans toucher au brouillon ni au fil.
+   Variables : contexte (libelle, offre nulle possible), jeton. Le texte coupé à l'écran reste entier pour les lecteurs d'écran et au survol. #}
+{% set retrait = contexte.offre ? 'Ne plus parler de cette offre' : 'Ne plus parler de ce sujet' %}
 <div class="disc-contexte">
-    <p title="À propos de : {{ sujet }}">À propos de : <strong>{{ sujet }}</strong></p>
+    <p title="À propos de : {{ contexte.libelle }}">À propos de : <strong>{{ contexte.libelle }}</strong></p>
     <form method="post" action="{{ path('discussion_contexte_retirer') }}">
         <input type="hidden" name="_token" value="{{ jeton }}">
-        <button class="bouton secondaire icone" type="submit" data-discussion-retirer aria-label="Ne plus parler de cette offre" title="Ne plus parler de cette offre">{{ ux_icon('lucide:x', {'aria-hidden': 'true'}) }}</button>
+        <button class="bouton secondaire icone" type="submit" data-discussion-retirer aria-label="{{ retrait }}" title="{{ retrait }}">{{ ux_icon('lucide:x', {'aria-hidden': 'true'}) }}</button>
     </form>
 </div>

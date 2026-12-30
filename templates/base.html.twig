@@ -64,5 +64,13 @@
                  data-action="pointerdown->largeur-panneau#debut pointermove->largeur-panneau#bouger lostpointercapture->largeur-panneau#fin keydown->largeur-panneau#touche focus->largeur-panneau#annoncer dblclick->largeur-panneau#origine"></div>
             <turbo-frame id="discussion" data-discussion-target="cadre" aria-busy="false"></turbo-frame>
         </aside>
+        {# Ce dont parle l'écran : sujet_discussion vaut 'offre:ID', 'candidature:ID' ou 'page:CLE' ; absent, la discussion s'ouvre sans sujet.
+           Envoyé à l'ouverture de la discussion ; les boutons « Discuter » des listes s'en servent aussi. En fin de page, après les formulaires de l'écran. #}
+        {% if sujet_discussion ?? null %}
+            <form method="post" action="{{ path('discussion_contexte') }}" data-turbo-frame="discussion" data-discussion-page hidden>
+                <input type="hidden" name="_token" value="{{ csrf_token('discussion') }}">
+                <input type="hidden" name="sujet" value="{{ sujet_discussion }}">
+            </form>
+        {% endif %}
     </body>
 </html>

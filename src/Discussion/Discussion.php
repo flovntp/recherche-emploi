@@ -18,6 +18,7 @@ class Discussion
     public const MESSAGE_MASQUE = 'Message masqué : il ressemblait à une clé ou à un jeton. Il n\'est pas conservé.';
     public const REFUS_SECRET = 'Je ne traite jamais de clé ni de jeton ici. Les clés se saisissent dans Réglages, qui les garde chiffrées.';
     public const VARIANTE_INCONNUE = 'Ce CV adapté n\'existe plus : générez-le de nouveau avec « Postuler », puis revenez en discuter.';
+    public const SUJET_INCONNU = 'Cette offre ou cette page n\'est plus disponible : la discussion continue sans elle.';
     private const NOM_FICHIER_MAX = 80;
 
     public function __construct(
@@ -76,6 +77,14 @@ class Discussion
     {
         if (!$this->historique->poserContexte($varianteId)) {
             $this->historique->ajouter(RoleMessage::Information, self::VARIANTE_INCONNUE);
+        }
+    }
+
+    /** La discussion porte désormais sur une offre, une candidature ou une page. Rien ne part vers l'IA. */
+    public function poserSujet(string $sujet): void
+    {
+        if (!$this->historique->poserSujet($sujet)) {
+            $this->historique->ajouter(RoleMessage::Information, self::SUJET_INCONNU);
         }
     }
 

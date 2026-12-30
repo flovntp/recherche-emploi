@@ -6,7 +6,7 @@ namespace App\Tests\Discussion;
 
 use App\Configuration\CoffreSecrets;
 use App\Discussion\ConfigMcpTemporaire;
-use App\Discussion\ContexteOffre;
+use App\Discussion\ContexteDiscussion;
 use App\Discussion\DecisionProposition;
 use App\Discussion\DetecteurSecret;
 use App\Discussion\Discussion;
@@ -75,7 +75,7 @@ abstract class BaseDiscussionTestCase extends BaseMcpTestCase
         $coffre = $this->service(CoffreSecrets::class);
         $registre = Montage::registre($fournisseur);
         $this->historique = new HistoriqueDiscussion($this->em, new MockClock('2026-12-26 10:00:00'), $coffre);
-        $tour = new TourIa($registre, $this->historique, new ConfigMcpTemporaire('/projet/exemple', 'test'), $this->em->getRepository(PropositionEcriture::class), $this->service(ContexteOffre::class));
+        $tour = new TourIa($registre, $this->historique, new ConfigMcpTemporaire('/projet/exemple', 'test'), $this->em->getRepository(PropositionEcriture::class), $this->service(ContexteDiscussion::class));
         $this->discussion = new Discussion($this->historique, $tour, new DetecteurSecret($coffre), new LecteurPdf());
         $this->decision = new DecisionProposition($this->em, $this->service(AppliqueurPropositions::class), $this->historique);
         $this->panneau = new PanneauDiscussion($this->historique, $registre, $tour, $this->em);

@@ -4,6 +4,7 @@
 
 {% set titre_ecran = recherche|default(null) ? 'Offres - ' ~ recherche.titre() : 'Offres' %}
 {% set retour_ecran = recherche|default(null) ? {chemin: path('recherches'), nom: 'Recherches enregistrées'} : null %}
+{% set sujet_discussion = 'page:offres' %}
 
 {% block title %}{{ titre_ecran }} · VNTP Emploi{% endblock %}
 
@@ -101,7 +102,7 @@
             {% for offre in offres %}
                 {% set analyse = analyses[offre.id] ?? null %}
                 {% set sous_seuil = analyse and recherche and recherche.seuilConcordance and analyse.score < recherche.seuilConcordance %}
-                {{ include('offre/_carte.html.twig', {nouvelle: offre.estNouvelle(reference), ecartable: true, detail_a_la_demande: true, candidature: candidatures[offre.id] ?? null, semblable: semblables[offre.id] ?? null}) }}
+                {{ include('offre/_carte.html.twig', {nouvelle: offre.estNouvelle(reference), ecartable: true, detail_a_la_demande: true, discutable: true, candidature: candidatures[offre.id] ?? null, semblable: semblables[offre.id] ?? null}) }}
             {% endfor %}
         </div>
     {% endif %}

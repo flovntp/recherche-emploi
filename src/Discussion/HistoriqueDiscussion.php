@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Discussion;
 
 use App\Bibliotheque\VarianteCv;
+use App\Candidature\Candidature;
 use App\Configuration\CoffreSecrets;
+use App\Offre\Offre;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
-/** Le fil de la discussion, la session de Claude et l'offre dont on parle, en base. Tout texte est masqué (secrets connus) avant d'être conservé. */
+/** Le fil de la discussion, la session de Claude et le sujet dont on parle, en base. Tout texte est masqué (secrets connus) avant d'être conservé. */
 class HistoriqueDiscussion
 {
     public function __construct(
@@ -94,6 +96,38 @@ class HistoriqueDiscussion
         return true;
     }
 
+    /** Faux : sujet mal formé, ou offre ou candidature introuvable ; rien n'est changé. */
+    public function poserSujet(string $valeur): bool
+    {
+        $sujet = SujetDiscussion::lire($valeur);
+        $contexte = null === $sujet ? null : $this->resoudre($sujet);
+        if (null === $contexte) {
+            return false;
+        }
+        $offre = $contexte->offre?->getId();
+        // La même offre que celle du CV adapté en contexte : on garde le CV choisi.
+        if (null !== $offre && $this->varianteEnContexte()?->getOffre()->getId() === $offre) {
+            return true;
+        }
+        // Une candidature liée à une offre revient à parler de l'offre.
+        $this->etat()->poserSujet(null === $offre ? $sujet : SujetDiscussion::offre($offre));
+        $this->em->flush();
+
+        return true;
+    }
+
+    /** Ce dont on parle, lu maintenant ; null s'il n'y a rien, ou si c'est supprimé entre-temps. */
+    public function contexte(): ?ContexteResolu
+    {
+        $variante = $this->varianteEnContexte();
+        if (null !== $variante) {
+            return ContexteResolu::offre($variante->getOffre(), $variante);
+        }
+        $sujet = SujetDiscussion::lire($this->etatEnregistre()?->getSujet() ?? '');
+
+        return null === $sujet ? null : $this->resoudre($sujet);
+    }
+
     public function retirerContexte(): void
     {
         $this->etat()->retirerContexte();
@@ -137,6 +171,32 @@ class HistoriqueDiscussion
         $etat->retirerContexte();
         $etat->setContexteEnvoye(null);
         $this->em->flush();
+    }
+
+    /** findOneBy interroge la base : une ligne supprimée n'est pas reprise de la mémoire de Doctrine. */
+    private function resoudre(SujetDiscussion $sujet): ?ContexteResolu
+    {
+        if (null !== $sujet->page) {
+            return ContexteResolu::page($sujet->page);
+        }
+        if (SujetDiscussion::OFFRE === $sujet->type) {
+            $offre = $this->em->getRepository(Offre::class)->findOneBy(['id' => $sujet->id]);
+
+            return null === $offre ? null : $this->surOffre($offre);
+        }
+        $candidature = $this->em->getRepository(Candidature::class)->findOneBy(['id' => $sujet->id]);
+        if (null === $candidature) {
+            return null;
+        }
+        $offre = $candidature->getOffre();
+
+        return null === $offre ? ContexteResolu::candidature($candidature) : $this->surOffre($offre);
+    }
+
+    /** Le CV adapté est cherché à chaque lecture : celui généré après le choix du sujet est pris. */
+    private function surOffre(Offre $offre): ContexteResolu
+    {
+        return ContexteResolu::offre($offre, $this->em->getRepository(VarianteCv::class)->derniere($offre));
     }
 
     private function etatEnregistre(): ?SessionDiscussion

@@ -10,18 +10,15 @@ export default class extends Controller {
     static values = { url: String };
 
     connect() {
-        this.surClic = (ev) => {
-            const bouton = ev.target.closest('[data-discussion-ouvrir]');
-            if (bouton) {
-                ev.preventDefault();
-                this.ouvert ? this.fermer() : this.ouvrir({ origine: bouton });
-            }
-        };
+        this.surClic = (ev) => this.cliquer(ev);
         this.surEnvoiContexte = (ev) => this.poserContexte(ev);
         this.surEnvoi = (ev) => this.suivreEnvoi(ev);
         this.surCadreCharge = () => this.marquerOccupation();
         this.surTouche = (ev) => ev.key === 'Escape' && this.ouvert && this.echap(ev);
-        this.surRendu = () => { this.marquerBoutons(); this.marquerOccupation(); this.majInertie(); };
+        this.surRendu = () => { this.oublierEcran(); this.marquerBoutons(); this.marquerOccupation(); this.majInertie(); };
+        // Turbo déplace le panneau d'une page à l'autre, ce qui remet le fil tout en haut : sa position est rendue.
+        this.surAvantPage = () => { this.defilement = this.ouvert && this.hasFilTarget ? this.filTarget.scrollTop : null; };
+        this.surPage = () => { if (null !== this.defilement && this.hasFilTarget) this.filTarget.scrollTop = this.defilement; };
         this.surChargement = () => this.apresChargement();
         this.surAvantRendu = (ev) => ev.target === this.cadreTarget && this.garderBrouillon();
         this.surCadreRendu = (ev) => ev.target === this.cadreTarget && this.rendreBrouillon();
@@ -29,6 +26,8 @@ export default class extends Controller {
         this.surDepot = (ev) => this.deposer(ev);
         document.addEventListener('click', this.surClic);
         document.addEventListener('keydown', this.surTouche);
+        document.addEventListener('turbo:before-render', this.surAvantPage);
+        document.addEventListener('turbo:render', this.surPage);
         document.addEventListener('turbo:render', this.surRendu);
         window.addEventListener('resize', this.surRendu);
         this.element.addEventListener('turbo:frame-load', this.surChargement);
@@ -49,6 +48,8 @@ export default class extends Controller {
         this.element.removeEventListener('turbo:submit-start', this.surEnvoi);
         document.removeEventListener('click', this.surClic);
         document.removeEventListener('keydown', this.surTouche);
+        document.removeEventListener('turbo:before-render', this.surAvantPage);
+        document.removeEventListener('turbo:render', this.surPage);
         document.removeEventListener('turbo:render', this.surRendu);
         window.removeEventListener('resize', this.surRendu);
         this.element.removeEventListener('turbo:frame-load', this.surChargement);
@@ -67,6 +68,48 @@ export default class extends Controller {
         return document.querySelectorAll('[data-discussion-ouvrir]');
     }
 
+    // Le formulaire caché de la page affichée, qui porte son sujet (absent si elle n'en a pas).
+    get formulairePage() {
+        return document.querySelector('body > form[data-discussion-page]');
+    }
+
+    get sujetPage() {
+        return this.formulairePage?.elements.sujet.value;
+    }
+
+    // « Discuter » d'une carte : parle de son offre. « Discuter » de la barre : ferme, ou ouvre sur le sujet de la page.
+    cliquer(ev) {
+        if (this.suivreLien(ev)) return;
+        const carte = ev.target.closest('[data-discussion-sujet]');
+        const barre = ev.target.closest('[data-discussion-ouvrir]');
+        if (!carte && !barre) return;
+        ev.preventDefault();
+        if (carte) this.ouvrirSur(carte, carte.dataset.discussionSujet);
+        else if (this.ouvert) this.fermer();
+        else if (this.sujetPage === this.ecranPose) this.ouvrir({ origine: barre });
+        else this.ouvrirSur(barre, this.sujetPage);
+    }
+
+    // Un lien du panneau change la page derrière : en plein écran, le panneau se ferme pour la montrer.
+    suivreLien(ev) {
+        const lien = ev.target.closest('a[data-turbo-frame="_top"]');
+        if (!lien || !this.element.contains(lien)) return false;
+        if (window.innerWidth < LARGEUR_BUREAU && !ev.metaKey && !ev.ctrlKey) this.fermer();
+        return true;
+    }
+
+    // Sur le même écran, rouvrir le panneau garde le sujet choisi (ou retiré) ; un autre écran ou une nouvelle discussion l'oublie.
+    oublierEcran() {
+        if (this.sujetPage !== this.ecranPose) this.ecranPose = null;
+    }
+
+    // Sans sujet à transmettre, le panneau s'ouvre simplement.
+    ouvrirSur(origine, sujet) {
+        const formulaire = this.formulairePage;
+        if (formulaire && sujet) this.ouvrirEtEnvoyer(formulaire, origine, sujet);
+        else this.ouvrir({ origine });
+    }
+
     // Ouverture : le focus entre dans la saisie (R37) ; le contenu est chargé à la première ouverture, rechargé ensuite,
     // sauf si un envoi apporte déjà le sien (charger: false) ou est encore en cours.
     ouvrir({ charger = true, origine = null } = {}) {
@@ -75,6 +118,7 @@ export default class extends Controller {
         document.documentElement.dataset.discussion = 'ouverte';
         this.marquerBoutons();
         this.majInertie();
+        this.allerALaFin();
         if (charger && !this.occupe) this.chargerCadre();
         if (this.hasSaisieTarget) this.saisieTarget.focus();
     }
@@ -98,27 +142,37 @@ export default class extends Controller {
         (visible ? origine : this.boutons[0])?.focus();
     }
 
-    // « En discuter avec l'IA » : le panneau s'ouvre ou reste ouvert, et le formulaire part depuis le panneau, hors du cadre
-    // « Postuler » : ni l'attente, ni l'échec, ni le verrou de ce cadre ne s'en mêlent.
+    // « En discuter avec l'IA » : intercepté, pour que ni l'attente, ni l'échec, ni le verrou du cadre « Postuler » ne s'en mêlent.
     poserContexte(ev) {
         const formulaire = ev.target.closest('form[data-discussion-contexte]');
         if (!formulaire || this.element.contains(formulaire)) return;
         ev.preventDefault();
         ev.stopPropagation();
-        this.ouvrir({ charger: false, origine: ev.submitter });
+        this.ouvrirEtEnvoyer(formulaire, ev.submitter);
+    }
+
+    // Le panneau s'ouvre ou reste ouvert, et une copie du formulaire (le relais) part depuis le panneau, avec le sujet donné
+    // à la place du sien. Si un envoi court déjà, rien n'est posé : le panneau s'ouvre seulement.
+    ouvrirEtEnvoyer(formulaire, origine, sujet = null) {
+        this.ouvrir({ charger: false, origine });
         if (this.occupe) return;
         this.occuper(true);
         const relais = formulaire.cloneNode(true);
         relais.hidden = true;
-        relais.addEventListener('turbo:submit-end', (fin) => this.finContexte(fin, relais), { once: true });
+        if (sujet) relais.elements.sujet.value = sujet;
+        const ecran = this.sujetPage;
+        relais.addEventListener('turbo:submit-end', (fin) => this.finContexte(fin, relais, ecran), { once: true });
         this.element.append(relais);
         relais.requestSubmit();
     }
 
-    finContexte(ev, relais) {
+    finContexte(ev, relais, ecran) {
         relais.remove();
-        if (ev.detail.success) return;
-        if (this.hasSaisieTarget) this.annoncer('L’offre n’a pas pu être ajoutée à la discussion. Réessayez.');
+        if (ev.detail.success) {
+            this.ecranPose = ecran;
+            return;
+        }
+        if (this.hasSaisieTarget) this.annoncer('Le sujet n’a pas pu être ajouté à la discussion. Réessayez.');
         else this.chargerCadre();
     }
 
@@ -126,6 +180,7 @@ export default class extends Controller {
     // L'écoute est posée sur le formulaire lui-même : elle entend la fin même s'il a déjà quitté la page.
     suivreEnvoi(ev) {
         this.occuper(true);
+        if (ev.target.matches('[data-discussion-nouvelle]')) this.ecranPose = null;
         ev.target.addEventListener('turbo:submit-end', () => this.occuper(false), { once: true });
     }
 
@@ -159,8 +214,12 @@ export default class extends Controller {
 
     apresChargement() {
         this.marquerOccupation();
-        if (this.hasFilTarget) this.filTarget.scrollTop = this.filTarget.scrollHeight;
+        this.allerALaFin();
         if (this.ouvert && this.hasSaisieTarget && !this.element.contains(document.activeElement)) this.saisieTarget.focus();
+    }
+
+    allerALaFin() {
+        if (this.hasFilTarget) this.filTarget.scrollTop = this.filTarget.scrollHeight;
     }
 
     // Une réponse ou une carte qui arrive remplace tout le panneau : le message en cours de frappe et le curseur sont gardés.
@@ -242,7 +301,7 @@ export default class extends Controller {
         auteur.textContent = 'Vous';
         bulle.append(auteur, document.createTextNode(texte));
         this.filTarget.append(bulle);
-        this.filTarget.scrollTop = this.filTarget.scrollHeight;
+        this.allerALaFin();
     }
 
     // CV (R44) : PDF de 5 Mo au plus, par le trombone ou en le glissant sur le panneau.

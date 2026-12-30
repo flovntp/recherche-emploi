@@ -4,7 +4,7 @@
 {% if role == 'utilisateur' or role == 'cv' %}
     <div class="bulle moi"><span class="petit">Vous</span>{% if role == 'cv' %}{{ ux_icon('lucide:paperclip', {'aria-hidden': 'true'}) }} {% endif %}{{ message.texte }}</div>
 {% elseif role == 'assistant' %}
-    <div class="bulle ia"><span class="petit">{{ fournisseur }}</span>{{ message.texte }}</div>
+    <div class="bulle ia"><span class="petit">{{ fournisseur }}</span>{% for morceau in message.texte|references %}{% if morceau.route %}<a href="{{ path(morceau.route, {id: morceau.id}) }}" data-turbo-frame="_top">{{ morceau.texte }}</a>{% else %}{{ morceau.texte }}{% endif %}{% endfor %}</div>
 {% elseif role == 'proposition' %}
     {% if ligne.vue %}{{ include('discussion/_carte.html.twig', {vue: ligne.vue, jeton: jeton}) }}{% endif %}
 {% elseif role == 'secret' %}

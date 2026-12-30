@@ -5,10 +5,14 @@
     ['Une mise à jour groupée', 'Acme Exemple m\'a rappelé pour un entretien RH mardi.'],
     ['Décaler une relance', 'Relance Acme Exemple le 4 janvier'],
 ] %}
+{% set offreEnContexte = contexte and contexte.offre %}
+{# Sans CV préparé pour l'offre, il n'y a pas encore de lettre à améliorer. #}
 {% set exemplesOffre = [
     ['Préparer l\'entretien', 'J\'aimerais préparer l\'entretien pour cette offre. Quelles questions risque-t-on de me poser, et comment y répondre à partir de mon parcours ?'],
     ['Points faibles de ma candidature', 'Quels sont les points faibles de ma candidature pour cette offre, et comment puis-je y répondre ?'],
-    ['Améliorer ma lettre', 'J\'aimerais améliorer ma lettre de motivation pour cette offre. Propose-moi une version retouchée, que je collerai moi-même.'],
+    contexte and contexte.variante
+        ? ['Améliorer ma lettre', 'J\'aimerais améliorer ma lettre de motivation pour cette offre. Propose-moi une version retouchée, que je collerai moi-même.']
+        : ['Cette offre me correspond-elle ?', 'Cette offre correspond-elle à mon profil ? Dis-moi mes points forts, ce qui me manque, et si elle vaut la peine de postuler.'],
 ] %}
 <turbo-frame id="discussion" data-discussion-fournisseur="{{ fournisseur }}">
     <div class="disc-tete">
@@ -27,7 +31,7 @@
     <div class="bandeau alerte pile disc-bandeau" id="disc-confirmation" role="group" aria-label="Confirmer la nouvelle discussion" data-discussion-target="confirmation" hidden>
         <span>Repartir de zéro ? L'historique de la discussion sera effacé. Ce qui est déjà noté reste noté.</span>
         <div class="actions-carte">
-            <form method="post" action="{{ path('discussion_nouvelle') }}">
+            <form method="post" action="{{ path('discussion_nouvelle') }}" data-discussion-nouvelle>
                 <input type="hidden" name="_token" value="{{ jeton }}">
                 <button class="bouton danger" type="submit">Effacer l'historique</button>
             </form>
@@ -45,21 +49,21 @@
     <div class="disc-fil" role="log" aria-live="polite" aria-label="Fil de la discussion" data-discussion-target="fil">
         {% if lignes is empty %}
             <div class="bulle ia"><span class="petit">{{ fournisseur }}</span>Bonjour ! Dites-moi ce qui a changé : profil, recherches, candidatures, échanges, relances, bibliothèque de CV. Je montre toujours ce que je vais noter, et rien n'est écrit sans votre confirmation. Vous pouvez aussi déposer un CV en PDF (trombone ou glisser-déposer).</div>
-            {% if not contexte %}
+            {% if not offreEnContexte %}
                 {{ include('discussion/_exemples.html.twig', {libelle: 'Exemples de messages', titre: 'Pour commencer, essayez :', exemples: exemples}) }}
             {% endif %}
         {% endif %}
         {% for ligne in lignes %}
             {{ include('discussion/_ligne.html.twig', {ligne: ligne, jeton: jeton, fournisseur: fournisseur, reessayable: reessayable and loop.last}) }}
         {% endfor %}
-        {% if contexte and contexteNeuf %}
+        {% if offreEnContexte and contexteNeuf %}
             {{ include('discussion/_exemples.html.twig', {libelle: 'Exemples de messages sur cette offre', titre: 'À propos de cette offre :', exemples: exemplesOffre}) }}
         {% endif %}
     </div>
 
     <div class="disc-pied">
         <div class="retour disc-annonce" id="disc-attente" role="status" data-discussion-target="attente" data-texte="{{ fournisseur }} réfléchit…"></div>
-        {% if contexte %}{{ include('discussion/_contexte.html.twig', {offre: contexte.offre, jeton: jeton}) }}{% endif %}
+        {% if contexte %}{{ include('discussion/_contexte.html.twig', {contexte: contexte, jeton: jeton}) }}{% endif %}
         <form id="disc-formulaire" method="post" action="{{ path('discussion_message') }}" data-discussion-target="formulaire"
               data-action="submit->discussion#verifier turbo:submit-start->discussion#debutEnvoi turbo:submit-end->discussion#finEnvoi keydown->discussion#touche">
             <input type="hidden" name="_token" value="{{ jeton }}">

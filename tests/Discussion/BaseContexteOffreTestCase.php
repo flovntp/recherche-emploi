@@ -30,7 +30,7 @@ abstract class BaseContexteOffreTestCase extends NavigateurTestCase
     protected const LETTRE = "Madame, Monsieur,\n\nMa lettre fictive pour Acme.\n\nCordialement,";
     protected const INSTRUCTIONS = 'Insister sur Symfony et rester sobre.';
     protected const RESUME = 'Profil solide pour Acme.';
-    protected const FIN_DU_CONTEXTE = "L'utilisateur ne parle plus de cette offre en particulier.";
+    protected const FIN_DU_CONTEXTE = "L'utilisateur ne parle plus de cette offre, de cette candidature ni de cette page en particulier.";
 
     protected Metier $metier;
     protected Offre $offre;
@@ -68,9 +68,11 @@ abstract class BaseContexteOffreTestCase extends NavigateurTestCase
     protected function varianteDe(Offre $offre, string $lettre = self::LETTRE, string $instructions = self::INSTRUCTIONS): VarianteCv
     {
         $this->reponsesIa([BibliothequeCvTest::reponseVariante($lettre)]);
-        // Doctrine est vidé entre deux requêtes : le métier est relu, celui du test est détaché.
+        // Doctrine est vidé entre deux requêtes : le métier et l'offre sont relus, ceux du test sont détachés.
         $metier = $this->em()->find(Metier::class, $this->metier->getId());
+        $offre = $this->em()->find(Offre::class, $offre->getId());
         self::assertNotNull($metier);
+        self::assertNotNull($offre);
 
         return $this->variante($metier, $offre, $instructions);
     }
@@ -135,6 +137,28 @@ abstract class BaseContexteOffreTestCase extends NavigateurTestCase
         $ligne = $this->em()->getConnection()->fetchAssociative('SELECT variante_id, contexte_envoye FROM discussion_session WHERE id = 1');
 
         return false === $ligne ? ['variante_id' => null, 'contexte_envoye' => null] : $ligne;
+    }
+
+    protected function poserSujet(string $sujet, ?string $jeton = null): void
+    {
+        $this->envoyerADiscussion('/contexte', ['sujet' => $sujet], $jeton);
+    }
+
+    /** Le sujet en base (null sans session ou sans sujet). */
+    protected function sujetEnBase(): ?string
+    {
+        $sujet = $this->em()->getConnection()->fetchOne('SELECT sujet FROM discussion_session WHERE id = 1');
+
+        return false === $sujet ? null : $sujet;
+    }
+
+    /** Rôle et texte de la dernière ligne du fil (null si le fil est vide). @return array{0: string, 1: string}|null */
+    protected function derniereLigne(): ?array
+    {
+        $messages = $this->historique()->messages();
+        $dernier = [] === $messages ? null : $messages[array_key_last($messages)];
+
+        return null === $dernier ? null : [$dernier->getRole()->value, $dernier->getTexte()];
     }
 
     /** Ce que l'IA a reçu au tour $tour (0 : le premier). */

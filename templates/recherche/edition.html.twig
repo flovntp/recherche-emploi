@@ -9,6 +9,7 @@
 {% endmacro %}
 
 {% set titre_ecran = recherche.id ? 'Modifier la recherche' : 'Nouvelle recherche' %}
+{% set sujet_discussion = 'page:recherches' %}
 {% set retour_ecran = {chemin: path('recherches'), nom: 'Recherches enregistrées'} %}
 
 {% block title %}{{ titre_ecran }} · VNTP Emploi{% endblock %}

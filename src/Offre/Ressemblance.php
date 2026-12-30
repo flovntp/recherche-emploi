@@ -21,10 +21,12 @@ final class Ressemblance
     /** Part minimale des mots du plus long intitulé qui doivent se retrouver dans le plus court. */
     private const PART_COMMUNE_MIN = 0.8;
 
-    /** Nom d'entreprise normalisé, sans forme juridique ; chaîne vide si inconnue. */
+    /** Nom d'entreprise normalisé, sans forme juridique ni précision entre parenthèses (« (pour un client) ») ; chaîne vide si inconnue. */
     public static function entreprise(?string $nom): string
     {
-        $mots = self::decouper(Empreinte::normaliser((string) $nom));
+        $complet = Empreinte::normaliser((string) $nom);
+        $sansPrecision = Empreinte::normaliser(preg_replace('/\([^()]*\)/u', ' ', (string) $nom) ?? '');
+        $mots = self::decouper('' === $sansPrecision ? $complet : $sansPrecision);
         $sansForme = array_diff($mots, self::FORMES_JURIDIQUES);
 
         return implode(' ', [] === $sansForme ? $mots : $sansForme);

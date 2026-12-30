@@ -58,6 +58,13 @@ final class DiscussionController extends AbstractController
     #[Route('/discussion/contexte', name: 'discussion_contexte', methods: ['POST'])]
     public function contexte(Request $request): Response
     {
+        $champs = $request->request->all();
+        if (array_key_exists('sujet', $champs)) {
+            // Un tableau devient un sujet mal formé, jamais une erreur 500.
+            $sujet = is_string($champs['sujet']) ? $champs['sujet'] : '';
+
+            return $this->agir($request, fn () => $this->discussion->poserSujet($sujet));
+        }
         $variante = (int) $request->request->get('variante');
 
         return $this->agir($request, fn () => $this->discussion->poserContexte($variante));

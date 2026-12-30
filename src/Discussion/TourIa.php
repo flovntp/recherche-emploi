@@ -25,7 +25,7 @@ class TourIa
         private readonly HistoriqueDiscussion $historique,
         private readonly ConfigMcpTemporaire $configMcp,
         private readonly PropositionRepository $propositions,
-        private readonly ContexteOffre $contexte,
+        private readonly ContexteDiscussion $contexte,
     ) {
     }
 
@@ -91,12 +91,10 @@ class TourIa
         return '' === $ajout ? $message : $ajout."\n\n".$message;
     }
 
-    /** Vide quand la discussion ne porte sur aucune offre. */
+    /** Vide quand la discussion ne porte sur rien. */
     private function blocContexte(): string
     {
-        $variante = $this->historique->varianteEnContexte();
-
-        return null === $variante ? '' : $this->contexte->bloc($variante);
+        return $this->contexte->bloc($this->historique->contexte());
     }
 
     private function tourTexte(FournisseurIa $fournisseur, string $message): string
