@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Candidature\AjouteurAuSuivi;
+use App\Candidature\RapprochementSuivi;
 use App\Devise\SalaireAffiche;
 use App\Offre\Concordance\AnalyseConcordanceRepository;
 use App\Offre\Offre;
@@ -36,7 +37,7 @@ final class FavoriController extends AbstractController
     }
 
     #[Route('/favoris', name: 'favoris', methods: ['GET'])]
-    public function index(AnalyseConcordanceRepository $analyses, SalaireAffiche $salaires, RegistreSources $sources): Response
+    public function index(AnalyseConcordanceRepository $analyses, SalaireAffiche $salaires, RegistreSources $sources, RapprochementSuivi $rapprochement): Response
     {
         $favoris = $this->offres->favoris();
 
@@ -45,6 +46,7 @@ final class FavoriController extends AbstractController
             'analyses' => $analyses->parOffres($favoris),
             'salaires' => $salaires->textes($favoris),
             'sources' => $sources->noms(),
+            ...$rapprochement->pour($favoris),
         ]);
     }
 

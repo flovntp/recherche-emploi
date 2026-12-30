@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Notification;
 
+use App\Candidature\RapprochementSuivi;
+use App\Candidature\StatutCandidature;
 use App\Notification\AbonnementPush;
 use App\Notification\AbonnementPushRepository;
 use App\Notification\EnvoiNotifications;
@@ -21,6 +23,7 @@ use App\Tests\Support\ConvertisseurFixe;
 use App\Tests\Support\FournisseurFactice;
 use App\Tests\Support\PasserelleFactice;
 use App\Tests\Support\ReponsesConcordance;
+use App\Tests\Support\SuiviFactice;
 use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Routing\Generator\UrlGenerator;
@@ -77,6 +80,7 @@ final class NotifierNouvellesOffresTest extends BaseDeDonneesTestCase
         return new NotifierNouvellesOffres(
             new FiltresRecherche(new ConvertisseurFixe()),
             $concordance ?? new EvaluateurConcordanceNul(),
+            self::getContainer()->get(RapprochementSuivi::class),
             new EnvoiNotifications($abonnements, $passerelle, $this->em, $horloge, new NullLogger()),
             $this->liensRechercheOffre(),
             new UrlGenerator($routes, new RequestContext()),
@@ -278,6 +282,70 @@ final class NotifierNouvellesOffresTest extends BaseDeDonneesTestCase
         foreach ($this->em->getRepository(RechercheOffre::class)->findAll() as $lien) {
             self::assertNull($lien->getNotifieeLe());
         }
+    }
+
+    private function suivreOffre1(StatutCandidature $statut = StatutCandidature::Envoyee, bool $liee = false): void
+    {
+        $offre = $liee ? $this->em->getRepository(Offre::class)->findOneBy(['intitule' => 'Développeur PHP 1']) : null;
+        SuiviFactice::candidature($this->em, 'Entreprise 1', 'Développeur PHP 1', $statut, $offre, SuiviFactice::ENVOI);
+    }
+
+    public function testUneSeuleOffreSemblableAuSuiviNeNotifiePas(): void
+    {
+        $this->abonner();
+        $this->suivreOffre1();
+        $passerelle = new PasserelleFactice();
+
+        ($this->ecouteur($passerelle))($this->passage($this->recherche(), [$this->offreBrute('1')]));
+
+        self::assertSame([], $passerelle->messages);
+    }
+
+    public function testUneOffreSemblableEtUneNeuveDonnentUneNotificationQuiNeCiteQueLaNeuve(): void
+    {
+        $this->abonner();
+        $this->suivreOffre1();
+        $recherche = $this->recherche();
+        $passerelle = new PasserelleFactice();
+        $evenement = $this->passage($recherche, [$this->offreBrute('1'), $this->offreBrute('2')]);
+        $neuve = array_values(array_filter($evenement->offres, static fn (Offre $o): bool => 'Développeur PHP 2' === $o->getIntitule()))[0];
+
+        ($this->ecouteur($passerelle))($evenement);
+
+        self::assertCount(1, $passerelle->messages);
+        $message = $passerelle->messages[0];
+        self::assertSame('1 nouvelle offre de Développeur PHP', $message->titre);
+        self::assertSame('/offres/'.$neuve->getId().'?recherche='.$recherche->getId(), $message->url);
+        self::assertStringContainsString('Développeur PHP 2 — Entreprise 2', $message->corps);
+        self::assertStringNotContainsString('Entreprise 1', $message->corps);
+    }
+
+    public function testUneOffreDejaAuSuiviNeNotifiePas(): void
+    {
+        $this->abonner();
+        $passerelle = new PasserelleFactice();
+        $evenement = $this->passage($this->recherche(), [$this->offreBrute('1')]);
+        $this->suivreOffre1(StatutCandidature::AEnvoyer, liee: true);
+
+        ($this->ecouteur($passerelle))($evenement);
+
+        self::assertSame([], $passerelle->messages);
+    }
+
+    public function testUneOffreSemblableNEstPasMarqueeNotifiee(): void
+    {
+        $this->abonner();
+        $this->suivreOffre1();
+        $evenement = $this->passage($this->recherche(), [$this->offreBrute('1'), $this->offreBrute('2')]);
+
+        ($this->ecouteur(new PasserelleFactice()))($evenement);
+
+        $this->em->clear();
+        $notifiees = [];
+        foreach ($this->em->getRepository(RechercheOffre::class)->findAll() as $lien) {
+            $notifiees[$lien->getOffre()->getIntitule()] = null !== $lien->getNotifieeLe();
+        }
+        self::assertSame(['Développeur PHP 1' => false, 'Développeur PHP 2' => true], $notifiees);
     }
 
     public function testUnAbonnementRepondu410EstSupprime(): void

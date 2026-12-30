@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Candidature\RapprochementSuivi;
 use App\Devise\SalaireAffiche;
 use App\Devise\TriSalaire;
 use App\Offre\Concordance\AnalyseConcordanceRepository;
@@ -44,6 +45,7 @@ final class OffreController extends AbstractController
         private readonly SalaireAffiche $salaireAffiche,
         private readonly RetourCarte $retourCarte,
         private readonly TriSalaire $triSalaire,
+        private readonly RapprochementSuivi $rapprochement,
     ) {
     }
 
@@ -75,6 +77,7 @@ final class OffreController extends AbstractController
             'offres' => $liste,
             'analyses' => array_intersect_key($analyses, array_flip(array_map(static fn (Offre $o): ?int => $o->getId(), $liste))),
             'salaires' => $this->salaireAffiche->textes($liste),
+            ...$this->rapprochement->pour($liste),
             'reference' => $reference,
             'sources' => $this->sources->noms(),
             'sourceEnZoneConfiguree' => $this->sources->aUneSourceEnZone(),
@@ -101,6 +104,7 @@ final class OffreController extends AbstractController
             'analyse' => $analyse,
             'sous_seuil' => $this->filtresRecherche->sousLeSeuil($recherche?->getSeuilConcordance(), $analyse?->getScore()),
             'salaires' => $this->salaireAffiche->textes([$offre]),
+            ...$this->rapprochement->pour([$offre]),
             'sources' => $this->sources->noms(),
             'actionsConcordance' => $this->actionsConcordanceDisponibles($routeur),
         ]);

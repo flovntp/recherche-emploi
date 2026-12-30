@@ -12,6 +12,8 @@
     {% set salaires = salaires|default({}) %}
     {% set actionsConcordance = actionsConcordance|default(false) %}
     {% set recherche = recherche|default(null) %}
+    {% set candidatures = candidatures|default({}) %}
+    {% set semblables = semblables|default({}) %}
     {% if recherche %}
         <div class="contexte carte">
             <span class="petit doux">
@@ -99,7 +101,7 @@
             {% for offre in offres %}
                 {% set analyse = analyses[offre.id] ?? null %}
                 {% set sous_seuil = analyse and recherche and recherche.seuilConcordance and analyse.score < recherche.seuilConcordance %}
-                {{ include('offre/_carte.html.twig', {nouvelle: offre.estNouvelle(reference), ecartable: true}) }}
+                {{ include('offre/_carte.html.twig', {nouvelle: offre.estNouvelle(reference), ecartable: true, candidature: candidatures[offre.id] ?? null, semblable: semblables[offre.id] ?? null}) }}
             {% endfor %}
         </div>
     {% endif %}

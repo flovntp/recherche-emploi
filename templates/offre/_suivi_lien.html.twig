@@ -1,0 +1,19 @@
+{# Repère « déjà dans le suivi » d'une offre : au plus un lien, vers sa candidature envoyée, sinon vers une candidature qui lui
+   ressemble. Variables : candidature et semblable (nulles possibles), depuis (facultative) : rien sur la page d'une candidature.
+   Le texte dit tout, l'icône est décorative. #}
+{% set envoyee = candidature and candidature.statut.estEnvoyee %}
+{% if depuis|default(null) != 'suivi' and (envoyee or semblable) %}
+    {% set liee = envoyee ? candidature : semblable %}
+    {% set envoi = liee.dateEnvoi ? liee.dateEnvoi|date('d/m/Y') : null %}
+    {% if envoyee %}
+        {% set statut = liee.statut.value %}
+        {% set texte = not envoi ? statut : (statut == 'Envoyée' ? 'Envoyée le ' ~ envoi : statut ~ ' · envoyée le ' ~ envoi) %}
+    {% elseif liee.statut.estEnvoyee %}
+        {% set texte = envoi ? 'Ressemble à votre candidature du ' ~ envoi : 'Ressemble à une candidature de votre suivi' %}
+    {% else %}
+        {% set texte = 'Ressemble à une offre de votre suivi' %}
+    {% endif %}
+    <p class="suivi-offre petit" data-suivi="{{ envoyee ? 'envoyee' : 'semblable' }}">
+        <a href="{{ path('suivi_detail', {id: liee.id}) }}">{{ ux_icon(envoyee ? 'lucide:circle-check' : 'lucide:info', {'aria-hidden': 'true'}) }}{{ texte }}</a>
+    </p>
+{% endif %}

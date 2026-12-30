@@ -8,5 +8,7 @@
 {% block title %}{{ offre.intitule }} · VNTP Emploi{% endblock %}
 
 {% block body %}
-    {{ include('offre/_carte.html.twig', {nouvelle: false, ecartable: true, depuis: 'offre'}) }}
+    {% set candidatures = candidatures|default({}) %}
+    {% set semblables = semblables|default({}) %}
+    {{ include('offre/_carte.html.twig', {nouvelle: false, ecartable: true, depuis: 'offre', candidature: candidatures[offre.id] ?? null, semblable: semblables[offre.id] ?? null}) }}
 {% endblock %}

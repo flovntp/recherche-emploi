@@ -1,7 +1,9 @@
 {# Une offre dans une liste (Offres, Favoris) ou sur sa page. Variables : offre, analyse, sous_seuil, recherche (nulle possible), actionsConcordance,
    salaires (en euros, par offre), sources, nouvelle (badge), ecartable (bouton Écarter ou Rétablir) ; facultatives : depuis
-   (écran d'origine, voir _depuis) et candidature (celle de cette offre, sur la page du suivi). #}
+   (écran d'origine, voir _depuis), candidature (celle de cette offre : toutes les listes, sa page et la page du suivi ; règle le
+   bouton Postuler et le repère _suivi_lien) et semblable (une autre candidature qui lui ressemble : listes et page de l'offre). #}
 {% set candidature = candidature|default(null) %}
+{% set semblable = semblable|default(null) %}
 <article class="carte offre" id="offre-{{ offre.id }}" data-controller="postuler"{% if nouvelle %} data-nouvelle{% endif %}>
     <div class="titre-offre">
         <h2>{{ offre.intitule }}</h2>
@@ -20,6 +22,7 @@
             {{ include('offre/_favori.html.twig') }}
         </div>
     </div>
+    {{ include('offre/_suivi_lien.html.twig') }}
     {{ include('offre/_concordance.html.twig', {offre: offre, analyse: analyse, sous_seuil: sous_seuil, recherche: recherche, actionsConcordance: actionsConcordance}) }}
     <div id="offre-resume-{{ offre.id }}">{{ include('offre/_resume.html.twig') }}</div>
     <div class="rangee actions">

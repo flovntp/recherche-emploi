@@ -16,11 +16,17 @@ final class Empreinte
     {
         $morceaux = [
             self::normaliser((string) $entreprise),
-            self::normaliser(preg_replace(self::MENTION_GENRE, ' ', $intitule) ?? $intitule),
+            self::intitule($intitule),
             $remote ? self::CLE_REMOTE : self::normaliser(preg_replace(self::BRUIT_LIEU, ' ', self::commune((string) $lieu)) ?? ''),
         ];
 
         return sha1(implode('|', $morceaux));
+    }
+
+    /** Intitulé normalisé, sans la mention « H/F ». */
+    public static function intitule(string $intitule): string
+    {
+        return self::normaliser(preg_replace(self::MENTION_GENRE, ' ', $intitule) ?? $intitule);
     }
 
     /** « Lyon, Rhône » (Adzuna) et « Lyon (69) » (autres sources) désignent la même commune : on ne garde que ce qui précède la première virgule. */

@@ -462,6 +462,11 @@ fieldset.carte legend { font-weight: 700; padding: 0 6px; }
 .offre[tabindex="-1"]:focus { outline: none; }
 .tete-offre { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .infos-offre { flex: 1; min-width: 0; }
+/* Repère « déjà dans le suivi » : un lien souligné (icône et texte, pas la couleur seule), 44 px sous le doigt ; la marge
+   basse négative reprend l'espace que la concordance laisse au-dessus d'elle. */
+.suivi-offre { display: flex; margin-bottom: -.5rem; }
+.suivi-offre a { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--cible); font-weight: 600; }
+.suivi-offre svg { flex: none; width: 1rem; height: 1rem; }
 .offre .actions { margin-top: .625rem; }
 .offre .actions > form { margin-left: auto; } /* Écarter tout à droite, loin de Postuler, même passé à la ligne */
 .badges-offre, .offre .etiquettes { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }

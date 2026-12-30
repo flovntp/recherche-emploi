@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notification;
 
+use App\Candidature\RapprochementSuivi;
 use App\Offre\Concordance\EvaluateurConcordance;
 use App\Offre\Offre;
 use App\Recherche\FiltresRecherche;
@@ -16,13 +17,16 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Une seule notification groupée par recherche et par passage : « N nouvelles offres de <titre> », pour les offres
- * nouvelles qui passent les filtres (salaire, concordance). Un échec n'interrompt jamais la veille : il est journalisé.
+ * nouvelles qui passent les filtres (salaire, concordance). Les offres déjà au suivi, ou semblables à une candidature, sont
+ * écartées : ni comptées, ni citées, ni marquées notifiées ; s'il n'en reste aucune, pas de notification.
+ * Un échec n'interrompt jamais la veille : il est journalisé.
  */
 final class NotifierNouvellesOffres
 {
     public function __construct(
         private readonly FiltresRecherche $filtres,
         private readonly EvaluateurConcordance $concordance,
+        private readonly RapprochementSuivi $rapprochement,
         private readonly EnvoiNotifications $envoi,
         private readonly RechercheOffreRepository $liens,
         private readonly UrlGeneratorInterface $urls,
@@ -51,6 +55,7 @@ final class NotifierNouvellesOffres
             $evenement->offres,
             fn (Offre $offre): bool => $this->filtres->passe($recherche, $offre, $this->concordance->score($recherche, $offre)),
         ));
+        $retenues = $this->rapprochement->inconnues($retenues);
         if ([] === $retenues) {
             return;
         }
