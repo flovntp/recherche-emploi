@@ -40,8 +40,24 @@ class StockagePdf
 
     public function lire(string $cheminRelatif): ?string
     {
+        $chemin = $this->fichierExistant($cheminRelatif);
+
+        return null === $chemin ? null : (string) file_get_contents($chemin);
+    }
+
+    /** Date de dernière écriture du fichier, dans le fuseau de l'appli ; null s'il manque. */
+    public function dateEcriture(string $cheminRelatif): ?\DateTimeImmutable
+    {
+        $chemin = $this->fichierExistant($cheminRelatif);
+
+        return null === $chemin ? null : (new \DateTimeImmutable('@'.filemtime($chemin)))
+            ->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+    }
+
+    private function fichierExistant(string $cheminRelatif): ?string
+    {
         $chemin = $this->depot->cheminAbsolu($cheminRelatif);
 
-        return is_file($chemin) ? (string) file_get_contents($chemin) : null;
+        return is_file($chemin) ? $chemin : null;
     }
 }

@@ -1,0 +1,8 @@
+{# Corps d'une lettre : partagé par le PDF et la page de relecture. Variables : offre, date (nulle possible), libelles, texte. #}
+    <p>{{ offre.entreprise }}</p>
+{% if date %}    <p class="periode">{{ date|date('d/m/Y') }}</p>
+{% endif %}
+    <p><strong>{{ libelles.objet }} : {{ offre.intitule }}</strong></p>
+    {% for paragraphe in texte|split("\n\n") %}
+        <p>{{ paragraphe|nl2br }}</p>
+    {% endfor %}

@@ -23,6 +23,8 @@ final class FiltreOffres
     public ?int $recherche = null;
     /** Masque les offres dont la concordance calculée est sous le seuil de la recherche (case proposée seulement avec un seuil). */
     public bool $masquerSousSeuil = false;
+    /** Ordre de la liste : un choix d'affichage, pas un filtre (hors de nombreActifs()). */
+    public TriOffres $tri = TriOffres::Ajout;
 
     /** Nombre de filtres ajoutés (pastille de l'icône filtre). « Masquer les expirées », cochée d'office, ne compte pas. */
     public function nombreActifs(): int

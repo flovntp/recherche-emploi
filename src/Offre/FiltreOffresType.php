@@ -7,6 +7,7 @@ namespace App\Offre;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\SearchType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -28,7 +29,15 @@ final class FiltreOffresType extends AbstractType
             ])
             ->add('nouvellesSeulement', CheckboxType::class, ['label' => 'Nouvelles seulement', 'required' => false])
             ->add('masquerExpirees', CheckboxType::class, ['label' => 'Masquer les expirées', 'required' => false])
-            ->add('ecartees', CheckboxType::class, ['label' => 'Voir les offres écartées', 'required' => false]);
+            ->add('ecartees', CheckboxType::class, ['label' => 'Voir les offres écartées', 'required' => false])
+            ->add('tri', EnumType::class, [
+                'class' => TriOffres::class,
+                'choice_label' => static fn (TriOffres $tri): string => $tri->libelle(),
+                'label' => 'Trier par',
+                'required' => true,
+                'placeholder' => false,
+                'empty_data' => TriOffres::Ajout->value, // ancienne adresse, sans le champ « tri »
+            ]);
         if ($options['avec_seuil']) {
             $builder->add('masquerSousSeuil', CheckboxType::class, ['label' => 'Masquer les offres sous ce seuil', 'required' => false]);
         }

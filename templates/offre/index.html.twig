@@ -35,6 +35,11 @@
                 <span data-compte="offres">{{ offres|length }} offre{{ offres|length > 1 ? 's' : '' }}</span>
                 {% if nouvelles %}<span data-compte="nouvelles"><twig:Badge couleur="bleu">{{ nouvelles }} nouvelle{{ nouvelles > 1 ? 's' : '' }}</twig:Badge></span>{% endif %}
             </p>
+            {# Tri toujours visible, hors du panneau : l'attribut form le rattache au formulaire, filtres et recherche compris. #}
+            <div class="filtres-tri">
+                {{ form_label(formulaire.tri) }}
+                {{ form_widget(formulaire.tri, {attr: {form: 'formulaire-offres', 'data-controller': 'soumission-auto', 'data-action': 'change->soumission-auto#soumettre'}}) }}
+            </div>
             <div class="rangee">
                 <a class="bouton secondaire filtres-bouton" href="{{ path('favoris') }}">
                     {{ ux_icon('lucide:heart', {'aria-hidden': 'true'}) }}<span class="sr-only">Mes favoris</span>
@@ -48,7 +53,7 @@
             </div>
         </div>
         <div class="carte" id="filtres-offres" data-filtres-target="panneau"{% if not filtres_ouverts %} hidden{% endif %}>
-            {{ form_start(formulaire, {attr: {class: 'pile compact'}}) }}
+            {{ form_start(formulaire, {attr: {id: 'formulaire-offres', class: 'pile compact'}}) }}
                 {{ form_errors(formulaire) }}
                 {% if recherche %}<input type="hidden" name="recherche" value="{{ recherche.id }}">{% endif %}
                 {{ form_row(formulaire.texte) }}

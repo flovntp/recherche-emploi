@@ -3,7 +3,12 @@
 <div class="cartes resultat">
     <section class="partie">
         <h3>CV adapté</h3>
-        <div class="apercu-cv">{% include 'bibliotheque/_cv_corps.html.twig' with {contenu: variante.contenu, libelles: variante.libelles, niveau: 4} only %}</div>
+        {# Replié à 8 lignes (« texte-replie ») ; sans JavaScript, le CV reste entier. #}
+        <div class="apercu-cv texte-replie" data-controller="texte-replie" data-texte-replie-lignes-value="8" data-action="click->texte-replie#deplier">
+            {% include 'bibliotheque/_cv_corps.html.twig' with {contenu: variante.contenu, libelles: variante.libelles, niveau: 4} only %}
+            {{ include('offre/_voir_plus.html.twig') }}
+        </div>
+        <twig:FichierTelechargeable sujet="le CV adapté" :nom="variante.cvFichier|split('/')|last" :url="path('telecharger_cv_variante', {id: variante.id})" :apercu="path('apercu_cv_variante', {id: variante.id})" />
     </section>
     <section class="partie">
         <h3>Lettre de motivation</h3>
@@ -15,12 +20,12 @@
             </div>
             {% if not figee %}<button type="submit" class="bouton secondaire">Enregistrer la lettre</button>{% endif %}
         </form>
+        <twig:FichierTelechargeable sujet="la lettre" :nom="variante.lettreFichier|split('/')|last" :url="path('telecharger_lettre', {id: variante.id})" :apercu="path('apercu_lettre', {id: variante.id})" />
+        {% if not figee %}<p class="doux petit">Visualiser et Télécharger reprennent la dernière lettre enregistrée.</p>{% endif %}
     </section>
 </div>
 
 <div class="rangee">
-    <twig:FichierTelechargeable :nom="variante.cvFichier|split('/')|last" :url="path('telecharger_cv_variante', {id: variante.id})" />
-    <twig:FichierTelechargeable :nom="variante.lettreFichier|split('/')|last" :url="path('telecharger_lettre', {id: variante.id})" />
     {# Ouvre la discussion à propos de cette offre ; rien ne part vers l'IA. discussion_controller.js l'envoie hors du cadre « Postuler ». #}
     <form method="post" action="{{ path('discussion_contexte') }}" data-turbo-frame="discussion" data-discussion-contexte>
         <input type="hidden" name="_token" value="{{ csrf_token('discussion') }}">

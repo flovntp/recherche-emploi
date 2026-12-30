@@ -1,13 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
 
-const LIGNES_SANS_BOUTON = 4;
-
-// Texte coupé à 3 lignes par la feuille de style. S'il en fait 4 au plus, il est montré en entier : le couper ne gagnerait
-// rien. Au-delà, « … voir plus » le déplie sur place. Le compte est refait quand la largeur change (rotation, panneau).
+// Texte coupé par la feuille de style à « lignes » lignes (3 par défaut). S'il n'en fait qu'une de plus au maximum, il est
+// montré en entier : le couper ne gagnerait rien. Au-delà, « … voir plus » le déplie sur place. Le compte est refait quand
+// la largeur change (rotation, panneau).
 export default class extends Controller {
     static targets = ['bouton'];
+    static values = { lignes: { type: Number, default: 3 } };
 
     connect() {
+        this.element.style.setProperty('--lignes-repli', this.lignesValue);
         this.observateur = new ResizeObserver(() => this.mesurer());
         this.observateur.observe(this.element);
     }
@@ -22,7 +23,7 @@ export default class extends Controller {
         }
         this.boutonTarget.hidden = true; // hors du compte
         const lignes = Math.round(this.element.scrollHeight / parseFloat(getComputedStyle(this.element).lineHeight));
-        const court = lignes <= LIGNES_SANS_BOUTON;
+        const court = lignes <= this.lignesValue + 1;
         this.element.classList.toggle('entier', court);
         this.boutonTarget.hidden = court;
     }

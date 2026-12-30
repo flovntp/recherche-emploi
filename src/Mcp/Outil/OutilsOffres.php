@@ -35,7 +35,7 @@ class OutilsOffres implements OutilMcp
      * @param string|null $source nom de la source (par exemple adzuna, remotive)
      * @param int|null    $limite nombre maximal d'offres rendues, de 1 à 50 (20 par défaut)
      */
-    #[McpTool(name: 'chercher_offres', description: 'Cherche parmi les offres déjà trouvées par la veille (les plus récentes d\'abord ; offres écartées et expirées exclues). Résultats bornés à 50. Le numéro « id » d\'une offre sert à proposer_candidature.', annotations: new ToolAnnotations(readOnlyHint: true))]
+    #[McpTool(name: 'chercher_offres', description: 'Cherche parmi les offres déjà trouvées par la veille (les dernières ajoutées d\'abord ; offres écartées et expirées exclues). Résultats bornés à 50. Le numéro « id » d\'une offre sert à proposer_candidature.', annotations: new ToolAnnotations(readOnlyHint: true))]
     public function chercherOffres(
         ?string $texte = null,
         ?string $contrat = null,

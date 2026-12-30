@@ -31,8 +31,8 @@ final class ArbreCvTest extends NavigateurTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('Développeur PHP', $this->texte($arbre->filter('.arbre-racine h2')));
-        self::assertCount(3, $arbre->filter('.arbre-racine .cv-actions a'));
-        $this->verifierRacine($arbre);
+        self::assertCount(4, $arbre->filter('.arbre-racine .cv-actions a'), 'PDF, son téléchargement, Modifier, Régénérer');
+        $this->verifierRacine($arbre, $metierId);
         self::assertSame('2 variantes', $this->texte($arbre->filter('details.arbre-variantes[open] > summary')));
         $branches = $arbre->filter('ul.arbre-branches > li');
         self::assertCount(2, $branches);
@@ -93,13 +93,14 @@ final class ArbreCvTest extends NavigateurTestCase
         return $this->client->request('GET', '/bibliotheque')->filter('section.arbre-cv');
     }
 
-    private function verifierRacine(Crawler $arbre): void
+    private function verifierRacine(Crawler $arbre, ?int $metierId): void
     {
         $racine = $arbre->filter('.arbre-racine');
         $pdf = $this->lien($racine, 'PDF');
         self::assertCount(1, $pdf);
-        self::assertNotNull($pdf->attr('download'));
-        self::assertNotSame('', (string) $pdf->attr('href'));
+        self::assertNull($pdf->attr('download'), 'le lien PDF ouvre la relecture');
+        self::assertSame('/bibliotheque/metier/'.$metierId.'/cv', $pdf->attr('href'));
+        $this->verifierTelechargements($racine, ['/bibliotheque/metier/'.$metierId.'/cv.pdf']);
         self::assertCount(1, $this->lien($racine, 'Modifier'));
         self::assertCount(1, $this->lien($racine, 'Régénérer'));
     }
@@ -110,14 +111,36 @@ final class ArbreCvTest extends NavigateurTestCase
         self::assertSame($entreprise, $this->texte($titre));
         self::assertSame(\sprintf('/offres/%d/postuler?metier=%d', $offreId, $metierId), $titre->attr('href'));
         self::assertSame($intitule, $this->texte($branche->filter('.cv-intitule')));
-        self::assertCount(1, $this->lien($branche, 'CV'));
-        $lettre = $this->lien($branche, 'Lettre');
-        self::assertNotNull($lettre->attr('download'));
-        self::assertStringStartsWith('Télécharger', (string) $lettre->attr('title'));
+        $varianteId = $this->varianteDe($branche);
+        foreach (['CV' => 'cv', 'Lettre' => 'lettre'] as $texte => $document) {
+            $lien = $this->lien($branche, $texte);
+            self::assertCount(1, $lien, $texte);
+            self::assertNull($lien->attr('download'), $texte.' ouvre la relecture');
+            self::assertSame('/bibliotheque/variante/'.$varianteId.'/'.$document, $lien->attr('href'));
+        }
+        $this->verifierTelechargements($branche, ['/bibliotheque/variante/'.$varianteId.'/cv.pdf', '/bibliotheque/variante/'.$varianteId.'/lettre.pdf']);
         $annonce = $this->lien($branche, 'Annonce');
         self::assertSame($url, $annonce->attr('href'));
         self::assertSame('_blank', $annonce->attr('target'));
         self::assertSame('noopener noreferrer', $annonce->attr('rel'));
+    }
+
+    /** Les liens à icône seule (avec download et un title « Télécharger… ») de cette zone, dans l'ordre, vers ces PDF. @param list<string> $hrefs */
+    private function verifierTelechargements(Crawler $zone, array $hrefs): void
+    {
+        $liens = $zone->filter('.cv-actions a[download]');
+        self::assertSame($hrefs, $liens->each(static fn (Crawler $a): ?string => $a->attr('href')));
+        foreach ($liens as $i => $noeud) {
+            self::assertStringStartsWith('Télécharger', (string) $liens->eq($i)->attr('title'));
+        }
+    }
+
+    /** L'identifiant de la variante, lu dans le lien « CV » de sa branche. */
+    private function varianteDe(Crawler $branche): int
+    {
+        self::assertSame(1, preg_match('#/bibliotheque/variante/(\d+)/cv$#', (string) $this->lien($branche, 'CV')->attr('href'), $m));
+
+        return (int) $m[1];
     }
 
     /** La branche de cette entreprise, quel que soit l'ordre d'affichage (la plus récente d'abord). */

@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{# Relecture d'un CV ou d'une lettre avant envoi : le contenu du PDF, sans ouvrir le PDF (appli installée : pas de bouton retour).
+   Variables : type ('cv' ou 'lettre'), titre, profil, contenu, lettre, libelles, offre, date, nom, telechargement, retour. #}
+{% set titre_ecran = titre %}
+{% set retour_ecran = retour %}
+
+{% block title %}{{ titre }} · VNTP Emploi{% endblock %}
+
+{% block body %}
+    <twig:FichierTelechargeable :nom="nom" :url="telechargement" :partage="true" />
+    <article class="carte feuille">
+        {% include 'bibliotheque/_pdf_contact.html.twig' with {profil: profil, niveau: 2} only %}
+        {% if 'cv' == type %}
+            {% include 'bibliotheque/_cv_corps.html.twig' with {contenu: contenu, libelles: libelles, niveau: 3} only %}
+        {% else %}
+            {% include 'bibliotheque/_lettre_corps.html.twig' with {offre: offre, date: date, libelles: libelles, texte: lettre} only %}
+        {% endif %}
+    </article>
+{% endblock %}

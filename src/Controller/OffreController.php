@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Devise\SalaireAffiche;
+use App\Devise\TriSalaire;
 use App\Offre\Concordance\AnalyseConcordanceRepository;
 use App\Offre\FiltreOffres;
 use App\Offre\FiltreOffresType;
@@ -13,6 +14,7 @@ use App\Offre\OffreRepository;
 use App\Offre\RegistreSources;
 use App\Offre\RetourCarte;
 use App\Offre\SuiviVisites;
+use App\Offre\TriOffres;
 use App\Recherche\FiltresRecherche;
 use App\Recherche\Recherche;
 use App\Recherche\RechercheRepository;
@@ -41,6 +43,7 @@ final class OffreController extends AbstractController
         private readonly FiltresRecherche $filtresRecherche,
         private readonly SalaireAffiche $salaireAffiche,
         private readonly RetourCarte $retourCarte,
+        private readonly TriSalaire $triSalaire,
     ) {
     }
 
@@ -61,6 +64,7 @@ final class OffreController extends AbstractController
         $formulaire->handleRequest($request);
         $liste = !$formulaire->isSubmitted() || $formulaire->isValid() ? $this->offres->rechercher($filtre, $reference) : [];
         $liste = $this->filtrerSalaire($liste, null === $recherche ? $recherches->toutes() : [$recherche]);
+        $liste = TriOffres::Salaire === $filtre->tri ? $this->triSalaire->trier($liste) : $liste;
         $analyses = $this->analyses->parOffres($liste);
         if ($filtre->masquerSousSeuil) {
             $liste = $this->filtresRecherche->sansSousLeSeuil($liste, $analyses, $seuil);

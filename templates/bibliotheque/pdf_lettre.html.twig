@@ -7,11 +7,6 @@
 </head>
 <body>
     {% include 'bibliotheque/_pdf_contact.html.twig' %}
-    <p>{{ offre.entreprise }}</p>
-    <p class="periode">{{ date|date('d/m/Y') }}</p>
-    <p><strong>{{ libelles.objet }} : {{ offre.intitule }}</strong></p>
-    {% for paragraphe in texte|split("\n\n") %}
-        <p>{{ paragraphe|nl2br }}</p>
-    {% endfor %}
+{% include 'bibliotheque/_lettre_corps.html.twig' %}
 </body>
 </html>

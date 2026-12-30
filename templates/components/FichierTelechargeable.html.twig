@@ -1,5 +1,16 @@
-{# Lien de téléchargement d'un PDF : annonce le nom du fichier (R12). Le lien passe par un contrôleur, jamais par un chemin.
-   Avec un libellé (arbre des CV), lien compact : icône et libellé, le nom du fichier reste dit par title et aria-label. #}
-{% props nom, url, libelle = null %}
-{% set compact = libelle ? {title: 'Télécharger ' ~ nom, 'aria-label': libelle ~ ' : télécharger ' ~ nom} : {} %}
-<a {{ attributes.defaults({class: 'bouton secondaire', href: url, download: nom}|merge(compact)) }}>{% if libelle %}{{ ux_icon('lucide:download', {'aria-hidden': 'true'}) }} {{ libelle }}{% else %}<span class="insecable">Télécharger</span> <span class="mono petit">{{ nom }}</span>{% endif %}</a>
+{# Un PDF : relire (si « apercu »), télécharger, partager (si « partage »). Le nom du fichier est annoncé (R12) ; les liens
+   passent par un contrôleur, jamais par un chemin, et marchent sans JavaScript (« fichier-pdf » ne fait que les compléter).
+   Avec un libellé (arbre des CV), paire accolée : le libellé ouvre la relecture, l'icône seule télécharge.
+   « sujet » : ce qu'on visualise, pour le nom accessible quand il n'y a pas de libellé. #}
+{% props nom, url, apercu = null, sujet = '', libelle = null, partage = false %}
+{% set voir = libelle ? libelle ~ ' : visualiser ' ~ nom : 'Visualiser ' ~ sujet %}
+<span {{ attributes.defaults({class: libelle ? 'paire-fichier accolee' : 'paire-fichier rangee', 'data-controller': 'fichier-pdf', 'data-fichier-pdf-url-value': url, 'data-fichier-pdf-nom-value': nom}) }}>
+    {% if partage %}
+        <button type="button" class="bouton" hidden data-fichier-pdf-target="partage" data-action="fichier-pdf#partager">{{ ux_icon('lucide:share', {'aria-hidden': 'true'}) }} Partager</button>
+    {% endif %}
+    {% if apercu %}
+        <a class="bouton secondaire" href="{{ apercu }}" data-turbo-frame="_top" title="{{ libelle ? 'Visualiser ' ~ nom : voir }}" aria-label="{{ voir }}">{{ ux_icon('lucide:eye', {'aria-hidden': 'true'}) }} {{ libelle ?? 'Visualiser' }}</a>
+    {% endif %}
+    <a class="bouton secondaire" href="{{ url }}" download="{{ nom }}" title="Télécharger {{ nom }}" aria-label="Télécharger {{ nom }}" data-action="fichier-pdf#telecharger">{{ ux_icon('lucide:download', {'aria-hidden': 'true'}) }}{% if not libelle %} Télécharger{% endif %}</a>
+    <span class="fichier-etat petit" role="status" data-fichier-pdf-target="message"></span>
+</span>

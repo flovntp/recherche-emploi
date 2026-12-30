@@ -439,7 +439,13 @@ fieldset.carte legend { font-weight: 700; padding: 0 6px; }
 
 /* Filtres de la liste des offres : icône à droite du nombre d'offres, pastille du nombre de filtres, formulaire au clic. */
 .filtres { display: flex; flex-direction: column; gap: .75rem; }
-.filtres-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.filtres-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.filtres-tete p { flex: 1 1 auto; }
+/* Tri : 16 px, sinon iPhone zoome au focus. Sur téléphone, le compteur a sa ligne, le tri et les icônes partagent la suivante. */
+.filtres-tri { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.filtres-tri label { flex: none; font-size: .875rem; font-weight: 400; color: var(--doux); }
+@media (max-width: 640px) { .filtres-tete p { flex-basis: 100%; } .filtres-tri { flex: 1; } }
+.filtres-tri select { min-width: 0; max-width: 100%; min-height: var(--cible); padding: 0 .5rem; border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); color: var(--texte); font: 16px var(--police); }
 .filtres-tete p .badge { margin-left: 4px; }
 .bouton.filtres-bouton { width: var(--bouton); padding: 0; }
 .filtres-bouton[aria-expanded="true"] { background: var(--accent-doux); border-color: var(--accent); }
@@ -467,8 +473,8 @@ fieldset.carte legend { font-weight: 700; padding: 0 6px; }
 .favori .bouton svg { width: .9375rem; height: .9375rem; }
 .favori .bouton[aria-pressed="true"] { color: var(--alerte); border-color: var(--alerte); }
 .favori .bouton[aria-pressed="true"] path { fill: currentColor; }
-/* Texte à 3 lignes ; « … voir plus » recouvre la fin de la troisième. Sans JavaScript, le texte reste entier. */
-@media (scripting: enabled) { .texte-replie:not(.entier) { position: relative; max-height: 3lh; overflow: hidden; cursor: pointer; } }
+/* Texte à 3 lignes (ou --lignes-repli) ; « … voir plus » recouvre la fin de la dernière. Sans JavaScript, le texte reste entier. */
+@media (scripting: enabled) { .texte-replie:not(.entier) { position: relative; max-height: calc(var(--lignes-repli, 3) * 1lh); overflow: hidden; cursor: pointer; } }
 .voir-plus { appearance: none; border: 0; padding: 0; background: var(--surface); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
 .texte-replie:not(.entier) .voir-plus { position: absolute; right: 0; bottom: 0; padding-left: 4px; box-shadow: -12px 0 10px var(--surface); }
 .voir-plus::after { content: ""; position: absolute; inset: -20px 0 0 -8px; } /* sous le doigt : plus haut que la ligne */
@@ -538,3 +544,28 @@ fieldset.carte legend { font-weight: 700; padding: 0 6px; }
 .partie { display: flex; flex-direction: column; gap: 8px; min-width: 0; border-top: 1px solid var(--bord); padding-top: .75rem; }
 .apercu-cv { display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
 .apercu-cv ul { margin: 0; padding-left: 1.25rem; }
+/* CV replié : la colonne et ses espacements restent une fois déplié. Titres et listes ne tombent pas sur la grille des
+   lignes : « voir plus » est un fondu sur toute la largeur, qui masque la ligne coupée. */
+.apercu-cv.texte-replie.entier { display: flex; }
+.apercu-cv .voir-plus { align-self: flex-end; }
+.apercu-cv.texte-replie:not(.entier) .voir-plus { left: 0; padding-top: 1.5lh; text-align: right; box-shadow: none; background: linear-gradient(transparent, var(--surface) 75%); }
+
+/* PDF : relire, télécharger, partager. Dans l'arbre, deux moitiés accolées de 44 px sous le doigt. */
+.paire-fichier .bouton[hidden] { display: none; }
+.paire-fichier .bouton[aria-busy="true"] { opacity: .6; cursor: progress; }
+.paire-fichier.accolee { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+.accolee .bouton { border-radius: 999px 0 0 999px; }
+.accolee .bouton::after { inset: -5px 0; }
+.accolee .bouton + .bouton { width: var(--cible); margin-left: -1px; padding: 0; border-radius: 0 999px 999px 0; }
+.fichier-etat { width: 0; min-width: 100%; }
+.fichier-etat:empty { position: absolute; }
+
+/* Page de relecture : la feuille reprend le contenu du PDF. */
+.feuille { width: 100%; max-width: 48rem; align-self: center; padding: 1.25rem 1rem; }
+.feuille h2 { font-size: 1.375rem; }
+.feuille h3 { font-size: 1.0625rem; margin: .75rem 0 .375rem; }
+.feuille h4 { margin: 1rem 0 .5rem; padding-bottom: 2px; border-bottom: 1px solid var(--bord); font-size: .875rem; text-transform: uppercase; }
+.feuille p { margin: 0 0 .5rem; }
+.feuille ul { margin: 0 0 .5rem; padding-left: 1.25rem; }
+.feuille .bloc { margin-bottom: .75rem; }
+.feuille :is(.contact, .periode) { color: var(--doux); }

@@ -204,8 +204,36 @@ final class PostulerCarteTest extends NavigateurTestCase
         self::assertStringContainsString('CV adapté et lettre générés', $cadre->text());
         self::assertSame(1, substr_count($page->filter('body')->text(), 'CV adapté et lettre générés'), 'le message n\'est affiché que dans le cadre');
         self::assertStringContainsString('Ma lettre fictive.', $cadre->filter('textarea[name="lettre"]')->text());
-        self::assertCount(1, $cadre->filter('a[href="/bibliotheque/variante/'.$variante->getId().'/cv.pdf"]'));
-        self::assertCount(1, $cadre->filter('a[href="/bibliotheque/variante/'.$variante->getId().'/lettre.pdf"]'));
+        $this->verifierLiensDesDocuments($cadre, $variante);
+    }
+
+    /** Sous le CV et sous la lettre : « Visualiser » (relecture, hors du cadre) et « Télécharger » (le PDF, avec download). */
+    private function verifierLiensDesDocuments(Crawler $cadre, VarianteCv $variante): void
+    {
+        $base = '/bibliotheque/variante/'.$variante->getId();
+        foreach (['cv', 'lettre'] as $document) {
+            $visualiser = $cadre->filter('a[href="'.$base.'/'.$document.'"]');
+            self::assertCount(1, $visualiser, 'visualiser '.$document);
+            self::assertSame('Visualiser', trim($visualiser->text()));
+            self::assertSame('_top', $visualiser->attr('data-turbo-frame'));
+            $telecharger = $cadre->filter('a[href="'.$base.'/'.$document.'.pdf"]');
+            self::assertCount(1, $telecharger, 'télécharger '.$document);
+            self::assertStringContainsString('Télécharger', $telecharger->text());
+            self::assertNotNull($telecharger->attr('download'));
+        }
+    }
+
+    public function testLeCvAdapteEstReplieAvecVoirPlus(): void
+    {
+        $metier = $this->metierPret();
+        $this->genererVariante($metier);
+
+        $cadre = $this->cadre($this->page($metier->getId()), $this->offre);
+
+        $apercu = $cadre->filter('.apercu-cv');
+        self::assertCount(1, $apercu);
+        self::assertStringContainsString('texte-replie', (string) $apercu->attr('data-controller'));
+        self::assertCount(1, $apercu->filter('button.voir-plus'));
     }
 
     public function testUneErreurDeLIaDonne502EtGardeLeMetierEtLesInstructions(): void
@@ -342,8 +370,7 @@ final class PostulerCarteTest extends NavigateurTestCase
 
         self::assertResponseIsSuccessful();
         $cadre = $this->cadre($page, $this->offre);
-        self::assertCount(1, $cadre->filter('a[href="/bibliotheque/variante/'.$variante->getId().'/cv.pdf"]'));
-        self::assertCount(1, $cadre->filter('a[href="/bibliotheque/variante/'.$variante->getId().'/lettre.pdf"]'));
+        $this->verifierLiensDesDocuments($cadre, $variante);
         self::assertStringContainsString('Votre offre m\'intéresse beaucoup.', $cadre->text().$cadre->filter('textarea')->text());
     }
 

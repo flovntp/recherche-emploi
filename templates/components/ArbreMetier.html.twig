@@ -9,7 +9,7 @@
         </div>
         {% if metier.aUnCvDeBase %}
             <div class="cv-actions">
-                <twig:FichierTelechargeable libelle="PDF" :nom="metier.cvFichier|split('/')|last" :url="path('telecharger_cv_base', {id: metier.id})" />
+                <twig:FichierTelechargeable libelle="PDF" :nom="metier.cvFichier|split('/')|last" :url="path('telecharger_cv_base', {id: metier.id})" :apercu="path('apercu_cv_base', {id: metier.id})" />
                 <a class="bouton secondaire" href="{{ path('bibliotheque_modifier', {id: metier.id}) }}">Modifier</a>
                 <a class="bouton danger" href="{{ path('bibliotheque_regenerer_confirmer', {id: metier.id}) }}" aria-label="Régénérer le CV de base par l'IA">Régénérer</a>
             </div>
@@ -40,8 +40,8 @@
                                 <span class="doux petit">{{ variante.creeLe|date('d/m/Y') }}</span>
                             </div>
                             <div class="cv-actions">
-                                <twig:FichierTelechargeable libelle="CV" :nom="variante.cvFichier|split('/')|last" :url="path('telecharger_cv_variante', {id: variante.id})" />
-                                <twig:FichierTelechargeable libelle="Lettre" :nom="variante.lettreFichier|split('/')|last" :url="path('telecharger_lettre', {id: variante.id})" />
+                                <twig:FichierTelechargeable libelle="CV" :nom="variante.cvFichier|split('/')|last" :url="path('telecharger_cv_variante', {id: variante.id})" :apercu="path('apercu_cv_variante', {id: variante.id})" />
+                                <twig:FichierTelechargeable libelle="Lettre" :nom="variante.lettreFichier|split('/')|last" :url="path('telecharger_lettre', {id: variante.id})" :apercu="path('apercu_lettre', {id: variante.id})" />
                                 {% if lien and lien.url %}<a class="bouton lien" href="{{ lien.url }}" target="_blank" rel="noopener noreferrer">Annonce</a>{% endif %}
                             </div>
                         </div>

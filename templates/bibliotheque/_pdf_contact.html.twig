@@ -1,3 +1,4 @@
-{# Nom et coordonnées du candidat, en tête du CV et de la lettre. Variable : profil. #}
-<h1>{{ profil.nomComplet }}</h1>
+{# Nom et coordonnées du candidat, en tête du CV et de la lettre. Variables : profil, niveau (facultatif : niveau du titre,
+   1 dans les PDF ; la page de relecture a déjà son h1). #}
+<h{{ niveau|default(1) }}>{{ profil.nomComplet }}</h{{ niveau|default(1) }}>
 <p class="contact">{{ [profil.email, profil.telephone, profil.ville]|filter(v => v)|join(' · ') }}</p>
