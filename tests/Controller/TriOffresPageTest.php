@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Offre\EnregistreurOffres;
 use App\Offre\Offre;
 use App\Offre\OffreBrute;
+use App\Offre\OffreRepository;
 use App\Recherche\Recherche;
 use App\Recherche\RechercheOffre;
 use App\Tests\Support\NavigateurTestCase;
@@ -109,6 +110,31 @@ final class TriOffresPageTest extends NavigateurTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['Initech', 'Acme', 'Globex'], $this->ordre($page));
         self::assertSame(['salaire'], $page->filter('select[name="tri"] option[selected]')->each(static fn (Crawler $o): ?string => $o->attr('value')));
+    }
+
+    public function testUnSalaireEcritSeulementEnTexteResteEnTeteAuDelaDeLaLimite(): void
+    {
+        $brute = static fn (string $id, ?string $texte, ?int $montant): OffreBrute => new OffreBrute(
+            source: 'jobicy',
+            idExterne: $id,
+            intitule: 'Développeur '.$id,
+            entreprise: $id,
+            remote: true,
+            salaireTexte: $texte,
+            salaireMin: $montant,
+            salaireMax: $montant,
+            salaireDevise: null === $montant ? null : 'EUR',
+        );
+        $lot = array_map(static fn (int $i): OffreBrute => $brute('Umbrella '.$i, null, 50000), range(1, OffreRepository::LIMITE));
+        $enregistreur = static::getContainer()->get(EnregistreurOffres::class);
+        $enregistreur->enregistrerLot($lot, new \DateTimeImmutable('2026-12-24 14:00:00'));
+        // Vue avant toutes les autres et sans montant enregistré : elle manquerait si la base coupait la liste avant le tri.
+        $hooli = $enregistreur->enregistrerLot([$brute('Hooli', '190 000 € par an', null)], new \DateTimeImmutable('2026-12-20 08:00:00'))->offres[0];
+
+        $cartes = $this->client->request('GET', '/offres?tri=salaire')->filter('article.offre');
+
+        self::assertCount(OffreRepository::LIMITE, $cartes);
+        self::assertSame('offre-'.$hooli->getId(), $cartes->first()->attr('id'));
     }
 
     public function testLeTriParDateDeLAnnonceMetLaPlusRecenteEnPremier(): void

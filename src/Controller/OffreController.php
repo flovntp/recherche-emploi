@@ -64,7 +64,7 @@ final class OffreController extends AbstractController
         $formulaire->handleRequest($request);
         $liste = !$formulaire->isSubmitted() || $formulaire->isValid() ? $this->offres->rechercher($filtre, $reference) : [];
         $liste = $this->filtrerSalaire($liste, null === $recherche ? $recherches->toutes() : [$recherche]);
-        $liste = TriOffres::Salaire === $filtre->tri ? $this->triSalaire->trier($liste) : $liste;
+        $liste = TriOffres::Salaire === $filtre->tri ? array_slice($this->triSalaire->trier($liste), 0, OffreRepository::LIMITE) : $liste;
         $analyses = $this->analyses->parOffres($liste);
         if ($filtre->masquerSousSeuil) {
             $liste = $this->filtresRecherche->sansSousLeSeuil($liste, $analyses, $seuil);

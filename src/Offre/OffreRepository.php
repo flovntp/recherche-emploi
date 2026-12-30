@@ -35,11 +35,16 @@ class OffreRepository extends ServiceEntityRepository
             ->getQuery()->getOneOrNullResult();
     }
 
-    /** @return list<Offre> */
+    /**
+     * Au plus LIMITE offres, sauf pour le tri par salaire : son ordre dépend du taux de change et du salaire lu dans le
+     * texte, que la base ne sait pas comparer. Toutes les offres sont alors rendues, à TriSalaire de les classer avant la coupe.
+     *
+     * @return list<Offre>
+     */
     public function rechercher(FiltreOffres $filtre, ?\DateTimeImmutable $referenceNouvelles): array
     {
         $qb = $this->createQueryBuilder('o')
-            ->setMaxResults(self::LIMITE);
+            ->setMaxResults(TriOffres::Salaire === $filtre->tri ? null : self::LIMITE);
         $this->trier($qb, $filtre->tri);
         $this->appliquerTexte($qb, $filtre);
         $this->appliquerAttributs($qb, $filtre);
@@ -51,22 +56,14 @@ class OffreRepository extends ServiceEntityRepository
         return array_values($qb->getQuery()->getResult());
     }
 
-    /**
-     * L'ordre de la liste, qui décide aussi des offres gardées par LIMITE. Pour le salaire, il est approximatif (devises
-     * différentes, montants écrits dans le seul texte) : TriSalaire fait ensuite l'ordre final.
-     */
+    /** L'ordre de la liste, qui décide aussi des offres gardées par LIMITE ; TriSalaire garde celui-ci à salaire égal. */
     private function trier(QueryBuilder $qb, TriOffres $tri): void
     {
         match ($tri) {
             // La date d'ajout décide du badge « Nouvelle » : les nouvelles offres sont donc en tête.
-            TriOffres::Ajout => $qb->addOrderBy('o.premiereVue', 'DESC'),
+            TriOffres::Ajout, TriOffres::Salaire => $qb->addOrderBy('o.premiereVue', 'DESC'),
             TriOffres::Annonce => $qb->addSelect('COALESCE(o.publieeLe, o.premiereVue) AS HIDDEN date_tri')
                 ->addOrderBy('date_tri', 'DESC'),
-            TriOffres::Salaire => $qb->addSelect('CASE WHEN o.salaireMin IS NULL AND o.salaireMax IS NULL AND o.salaireTexte IS NULL THEN 1 ELSE 0 END AS HIDDEN sans_salaire')
-                ->addSelect('COALESCE(o.salaireMax, o.salaireMin, 0) AS HIDDEN montant_tri')
-                ->addOrderBy('sans_salaire', 'ASC')
-                ->addOrderBy('montant_tri', 'DESC')
-                ->addOrderBy('o.premiereVue', 'DESC'),
         };
         $qb->addOrderBy('o.id', 'DESC');
     }

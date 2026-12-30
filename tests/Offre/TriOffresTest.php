@@ -7,6 +7,7 @@ namespace App\Tests\Offre;
 use App\Offre\FiltreOffres;
 use App\Offre\Offre;
 use App\Offre\OffreBrute;
+use App\Offre\OffreRepository;
 use App\Offre\TriOffres;
 use App\Tests\Support\BaseDeDonneesTestCase;
 
@@ -88,15 +89,12 @@ final class TriOffresTest extends BaseDeDonneesTestCase
         self::assertSame(['recente', 'sans-date', 'vieille'], $this->ordre(TriOffres::Annonce));
     }
 
-    public function testParSalaireLesOffresSansSalaireVontALaFinMemeSiEllesSontLesPlusRecentes(): void
+    public function testParSalaireToutesLesOffresSontRenduesPourEtreClasseesAvantLaCoupe(): void
     {
-        $this->enregistrer([$this->offreBrute('bas', null, 40000, 45000), $this->offreBrute('haut', null, 80000, 90000)], '2026-12-20 08:00:00');
-        $this->enregistrer([$this->offreBrute('sans')], '2026-12-24 12:00:00');
+        $brutes = array_map(fn (int $i): OffreBrute => $this->offreBrute('n'.$i), range(1, OffreRepository::LIMITE + 1));
+        $this->enregistrer($brutes, '2026-12-24 12:00:00');
 
-        $ordre = $this->ordre(TriOffres::Salaire);
-
-        self::assertCount(3, $ordre);
-        self::assertSame('sans', $ordre[2]);
-        self::assertSame('sans', $this->ordre(TriOffres::Ajout)[0], 'par date d\'ajout, elle serait la première');
+        self::assertCount(OffreRepository::LIMITE + 1, $this->ordre(TriOffres::Salaire));
+        self::assertCount(OffreRepository::LIMITE, $this->ordre(TriOffres::Ajout));
     }
 }
