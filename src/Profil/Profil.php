@@ -228,6 +228,10 @@ class Profil
 
     public function removeExperience(Experience $experience): void
     {
+        // Par Doctrine : SQLite n'applique pas « ON DELETE SET NULL », la question viserait une expérience disparue.
+        foreach ($this->questions as $question) {
+            $question->oublierExperience($experience);
+        }
         $this->experiences->removeElement($experience);
     }
 

@@ -69,6 +69,14 @@ class QuestionProfil
         return $this->experience;
     }
 
+    /** L'expérience est retirée du profil : si la question portait sur elle, elle devient générale. */
+    public function oublierExperience(Experience $experience): void
+    {
+        if ($this->experience === $experience) {
+            $this->experience = null;
+        }
+    }
+
     public function getChamp(): string
     {
         return $this->champ;
