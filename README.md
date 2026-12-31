@@ -673,8 +673,8 @@ Sans Docker :
 
 ```bash
 git clone https://github.com/flovntp/recherche-emploi emploi && cd emploi
+cp .env.example .env   # avant composer install, qui le lit ; adaptez les valeurs (le .env n'est jamais versionné)
 composer install
-cp .env.example .env   # puis adaptez les valeurs (le .env n'est jamais versionné)
 php bin/console app:secrets:generer-cle   # affiche la clé maîtresse (voir ci-dessous)
 php bin/console doctrine:migrations:migrate
 symfony server:start   # ou : php -S 127.0.0.1:8000 -t public
