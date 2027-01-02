@@ -262,6 +262,28 @@ class Offre
         return $this->liens;
     }
 
+    /**
+     * Un seul lien par source, celui vu le plus récemment : une même source peut renvoyer la même offre plusieurs fois.
+     * Les autres restent en base pour reconnaître l'offre ; seuls les liens avec adresse comptent.
+     *
+     * @return list<OffreSource>
+     */
+    public function liensAffiches(): array
+    {
+        $parSource = [];
+        foreach ($this->liens as $lien) {
+            if (null === $lien->getUrl() || '' === $lien->getUrl()) {
+                continue;
+            }
+            $retenu = $parSource[$lien->getSource()] ?? null;
+            if (null === $retenu || $lien->getDerniereVue() > $retenu->getDerniereVue()) {
+                $parSource[$lien->getSource()] = $lien;
+            }
+        }
+
+        return array_values($parSource);
+    }
+
     public function ajouterLien(OffreSource $lien): void
     {
         $this->liens->add($lien);
